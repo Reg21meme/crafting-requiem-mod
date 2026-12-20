@@ -45,3 +45,7 @@ previews/
 # Python
 __pycache__/
 *.pyc
+
+# Raw audio uploads (converted copies go into assets/craftingrequiem/sounds/)
+audio/*
+!audio/README.md

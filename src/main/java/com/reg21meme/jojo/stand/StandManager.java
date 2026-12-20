@@ -1,5 +1,6 @@
 package com.reg21meme.jojo.stand;
 
+import com.reg21meme.jojo.config.ModCommonConfig;
 import com.reg21meme.jojo.entity.StandEntity;
 import com.reg21meme.jojo.network.SyncStandDataPayload;
 import com.reg21meme.jojo.registry.ModAttachments;
@@ -44,6 +45,10 @@ public final class StandManager {
         StandEntity current = getSummoned(player);
         if (current != null && !current.isRetracting()) {
             current.retract();
+            if (ModCommonConfig.STAND_UNSUMMON_EFFECT.get()) {
+                // follows the player: the Stand is gone before the sound ends
+                StandSounds.playStandSound(player, type.get().sounds().unsummonEffect());
+            }
             return true;
         }
         if (current != null) {
@@ -51,6 +56,14 @@ public final class StandManager {
         }
         StandEntity stand = StandEntity.summon(player, type.get());
         data(player).setSummonedEntityId(stand.getId());
+        // voice and effect start together, on the tick the Stand appears
+        if (ModCommonConfig.STAND_SUMMON_VOICE.get()) {
+            StandSounds.playVoice(player, type.get().sounds().summonVoice());
+        }
+        if (ModCommonConfig.STAND_SUMMON_EFFECT.get()) {
+            // follows the Stand, so it stops if the Stand is put away before it ends
+            StandSounds.playStandSound(stand, type.get().sounds().summonEffect());
+        }
         return true;
     }
 

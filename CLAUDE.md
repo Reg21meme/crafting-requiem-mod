@@ -12,22 +12,25 @@ A JoJo's Bizarre Adventure inspired Minecraft mod (Stands and their abilities).
 - **GeckoLib** 4.9.6 (`software.bernie.geckolib:geckolib-neoforge-1.21.1`, Cloudsmith maven) is a required dependency, listed in `neoforge.mods.toml`. Use it for Stand models and animations.
 - **Versions** all live in `gradle.properties`. `src/main/templates/META-INF/neoforge.mods.toml` is filled in from those values. Never write a literal `${...}` in that template, even in a comment.
 - **Registries** are in `registry/`: ModItems, ModBlocks, ModEntities, ModSounds, ModCreativeTabs (one tab, `craftingrequiem`, which shows every ModItems entry automatically), ModParticles, ModEffects, ModAttachments (NeoForge data attachments for per-player data). Each one has a `register(IEventBus)` method that the main class calls.
-- **Config:** `config/ModCommonConfig` (`ModConfig.Type.COMMON`) is saved as `run/config/craftingrequiem-common.toml`. Its one setting is `logStartupMessage`. Config lang keys are `craftingrequiem.configuration.<name>`.
+- **Config:** `config/ModCommonConfig` (`ModConfig.Type.COMMON`) is saved as `run/config/craftingrequiem-common.toml`. Settings: `logStartupMessage`, and on/off switches for the summon sounds: `standSummonVoice`, `standSummonEffect`, `standUnsummonEffect` (all default true, checked by the server in `StandManager.toggleSummon`). Config lang keys are `craftingrequiem.configuration.<name>`.
 - **Colors:** `ModColors`.
 - **GitHub:** https://github.com/Reg21meme/crafting-requiem-mod (public). Default branch `main`.
 - **Stand system (built):**
-  - `stand/`: `StandType` (tier + entity type), `StandTier`, `StandData` (the player attachment), `StandManager` (give/clear/summon/sync, server side), `StandEvents` (sync on login, respawn and dimension change).
+  - `stand/`: `StandType` (tier + entity type + `Sounds`: summon voice, summon effect, unsummon effect), `StandSounds` (who hears what), `SoundTakes` (several takes of one sound; the server picks one, never the same twice in a row), `StandTier`, `StandData` (the player attachment), `StandManager` (give/clear/summon/sync, server side), `StandEvents` (sync on login, respawn and dimension change).
   - `registry/ModStands` is a custom registry of `StandType`.
   - `entity/StandEntity` is a GeckoLib entity that is never saved. It follows behind the owner's right shoulder, comes out of and goes back into the body (`EMERGE_TICKS`/`RETRACT_TICKS`), and discards itself when the owner leaves, dies or changes dimension.
+    - The server keeps it exactly at its spot. The client draws it trailing slightly behind (it catches up smoothly, snaps after teleports), turning after the owner, and leaning into the owner's movement (`getRenderPosition`/`getRenderYaw`/`getLean`).
+    - Animation controller: `summon` once, then loop `idle`; while retracting, `unsummon` (held on its last frame).
   - `network/`: `SummonStandPayload` (G key → server) and `SyncStandDataPayload` (server → owner).
-  - `client/StandRenderer` is generic for humanoid Stands. It hides Stands from players without a Stand, follows the owner's interpolated position every frame, fades with the emerge progress, and renders at the player's 0.9375 scale.
+  - `client/StandRenderer` is generic for humanoid Stands. It hides Stands from players without a Stand, draws the entity's client-side trailing position, yaw and lean, fades with the emerge progress, and renders at the player's 0.9375 scale.
+  - `client/StandModel`: on top of the animations, the Stand's head follows part of the owner's look (pitch and yaw).
   - `client/ModKeyMappings` (G = summon), `client/ClientStandEvents`.
   - `command/ModCommands`: `/jojo stand give <stand> [players]` and `/jojo stand clear [players]` (op level 2).
 - **Adding a humanoid Stand:**
   1. Register an entity in `ModEntities.registerStand(...)`.
   2. Register a `StandType` in `ModStands`.
   3. Register its renderer in `CraftingRequiemClient`.
-  4. Write a `tools/<stand>/` script for its geo, texture and animation. The animation needs an `animation.<name>.idle` loop.
+  4. Write a `tools/<stand>/` script for its geo, texture and animations. The animation file needs `animation.<name>.summon` (0.4s, once, ending on the idle's first frame), `.idle` (loop) and `.unsummon` (0.3s, hold on last frame), all moving the same bones; a GameTest checks this.
 - **GameTests:** `gametest/*GameTest.java`, annotated `@GameTestHolder(CraftingRequiem.MODID)` + `@PrefixGameTestTemplate(false)`. A template name `foo` resolves to `data/craftingrequiem/structure/foo.nbt`. Structures are made by `tools/structures/make_structures.py` (`empty_3x3x3` exists). Never reference a GameTest class from main code: the `jar` task excludes them.
 
 ## Commands (Windows, from the repo root)
@@ -39,6 +42,14 @@ A JoJo's Bizarre Adventure inspired Minecraft mod (Stands and their abilities).
   - `tools/common/geo_preview.py` renders GeckoLib models exactly like GeckoLib does (same UV and rotation rules), so its previews are trustworthy.
   - `tools/common/png.py` is a tiny stdlib PNG writer.
 - If a first build fails with a flaky download error, run it again before changing anything.
+- **Audio:** the user drops raw files (mp3/wav/ogg/flac) in `audio/` (git-ignored except its README). Convert them with Python `soundfile` (already installed, no ffmpeg needed) to mono OGG Vorbis in `assets/craftingrequiem/sounds/`, then register them in `ModSounds` and `sounds.json`. Only add sounds when the user asks.
+  - User-made sounds (e.g. Stand summon sounds) go in their own folder, such as `sounds/<stand>/`, not in `sounds/stand/`.
+  - **Shared Stand sounds** (every Stand uses them) are synthesized by `python tools/sounds/make_stand_sounds.py`. It writes the files to `sounds/stand/` and a spectrogram to `previews/sounds/`, and merges only its own `sounds.json` entries, keeping all others. The events are `stand.chop` (fast swipes, not punches, 3 variants), `stand.chop_hit` (2), `stand.block` (guard up), `stand.block_hit` (2) and `stand.guard_break`. They are `ModSounds.STAND_*`.
+  - **User recordings** are imported by `python tools/sounds/import_user_sounds.py`: add the group and its takes to its `IMPORTS` table. It converts to mono, trims the silence at both ends (so a sound starts the moment it is played), sets every take of a group to the same loudness (BS.1770; voices -14 LUFS; effects 4 dB under that, measured over their first 1.3 s, the part that plays under the voice, because effects are loudest there; a mix check prints the voice-over-effect gap for every pair), limits peaks to -1 dBFS, cuts every effect (not voices) longer than 2.5 s to 2.5 s with a 0.4 s fade (`EFFECT_MAX`; shorter ones are untouched), and writes `sounds/<folder>/`, `sounds.json` and a waveform preview per group. Every take is its own sound event (`<folder>.<name>`, e.g. `king_crimson.summon_voice2`) sharing the group's subtitle; register the group in `ModSounds` with `takes(name, count)`, which gives a `SoundTakes`. A take can also be a *variation* of a recording (third tuple element: `deeper`, `higher`, `echo`, ...), so a sound with one recording can still alternate. The raw files are git-ignored, so the script only runs on the user's machine.
+  - **King Crimson** (`StandType.Sounds` in `ModStands`):
+    - Summon (G): the voice (`summon_voice`, 3 takes, everyone hears it) and the effect (`summon_effect`, 4 takes, Stand users only) start together on the tick the Stand appears. The effect follows the Stand, so it stops if the Stand is put away first.
+    - Unsummon (G again): `unsummon_effect` (4 takes, Stand users only: the recording, plus deeper, higher and echo versions the import script makes from it) starts on the tick the Stand starts going back in. It follows the player, because the Stand is gone before it ends.
+  - `SoundGameTest` checks that every `ModSounds` entry has a `sounds.json` entry, a subtitle in `en_us.json` and all of its .ogg files.
 
 ## Rules
 - Never commit or push unless asked.
@@ -61,6 +72,7 @@ Work happens one step at a time. The user says when to start each step; don't bu
 
 ### Core Stand rules
 - **Only Stand users see Stands.** A client renders Stand entities only if the local player has a Stand. Stands can still hit non-users, who just take damage from "nothing".
+- **Only Stand users hear Stands.** Sounds the Stand makes (e.g. a Stand summon sound) go through `StandSounds.playStandSound`, which sends them only to Stand users in range. The user's own **voice** (calling the Stand out) goes through `StandSounds.playVoice`, and everyone nearby hears it. When a sound has several takes, the server picks one (`SoundTakes`: random, never the same take twice in a row), so every listener hears the same take.
 - **Server decides everything.** Keys only send "pressed slot X" (plus held state / movement direction). The server checks cooldowns and does all effects. Single player is the same code (integrated server).
 - **No stamina.** Abilities only have cooldowns.
 - Every number below is a COMMON config value (`ModCommonConfig`), so it can be tuned without rebuilding.
@@ -102,7 +114,7 @@ Model: `tools/king_crimson/make_king_crimson.py`.
 - Three small white abdomen rings that wrap all the way round the waist (a bulge at the front, narrowing toward the belt; the top segment's front is arched/curved like a ribcage), belt, layered shoulder pads, bracers, knee guards, white boots with green soles, white hands with green fingertips.
 - Head: crimson hood covered in the same diamond lattice as the body (not straight stripes), and a rounded face hole with a **white** face: **no eyebrows, no nose**, small **rectangular** green eyes with black pupils, and a small frowning mouth of clenched teeth.
 - Epitaph on the forehead: a **round pink face set straight onto King Crimson's head inside a grey ring** (no white frame; the ring's top is flush with the top of the head). It domes out toward the viewer: a thin rim plus a raised top that holds the whole face, so the eyes and mouth are on one level. It looks mad without eyebrows: **round** green eyes with a dark lid shadow inside them that slopes down toward the middle, small pupils set low and inward, and bared clenched teeth in a frown.
-- Idle animation: floating bob, loose arms.
+- Animations: summon (bursts out with arms flung wide, head back, then settles), idle (floating bob, loose arms, bent elbows and knees), unsummon (curls up as it goes back in).
 
 | Input | Ability | Tier | Cooldown |
 |---|---|---|---|
@@ -181,6 +193,7 @@ Model: `tools/king_crimson/make_king_crimson.py`.
 ### Build order
 1. ~~King Crimson model + idle animation + previews~~ (done; the head may get more polish)
 2. ~~Stand framework: registry, StandData, `/jojo stand` commands, StandEntity follow, G summon, visibility rule~~ (done, GameTests pass)
+   - ~~Summon polish: summon/unsummon animations, trailing follow, movement lean, head follows the owner's look~~ (done)
 3. Click handling: Chop + Block (front-only, block breakers)
 4. Donut Punch + stacking Bleeding
 5. Time Skip (directional)

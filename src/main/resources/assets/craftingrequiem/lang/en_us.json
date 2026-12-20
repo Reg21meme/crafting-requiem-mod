@@ -3,6 +3,9 @@
   "item.craftingrequiem.test_item": "Test Item",
   "craftingrequiem.configuration.title": "Crafting Requiem Config",
   "craftingrequiem.configuration.logStartupMessage": "Log Startup Message",
+  "craftingrequiem.configuration.standSummonVoice": "Stand Summon Voice",
+  "craftingrequiem.configuration.standSummonEffect": "Stand Summon Effect",
+  "craftingrequiem.configuration.standUnsummonEffect": "Stand Unsummon Effect",
   "entity.craftingrequiem.king_crimson": "King Crimson",
   "stand.craftingrequiem.king_crimson": "King Crimson",
   "key.categories.craftingrequiem": "Crafting Requiem",
@@ -10,5 +13,13 @@
   "message.craftingrequiem.no_stand": "You don't have a Stand.",
   "commands.craftingrequiem.stand.give.success": "Gave %s to %s",
   "commands.craftingrequiem.stand.clear.success": "Removed the Stand from %s",
-  "commands.craftingrequiem.stand.unknown": "Unknown Stand: %s"
+  "commands.craftingrequiem.stand.unknown": "Unknown Stand: %s",
+  "subtitles.craftingrequiem.stand.chop": "Stand swipes",
+  "subtitles.craftingrequiem.stand.chop_hit": "Stand chop hits",
+  "subtitles.craftingrequiem.stand.block": "Stand guards",
+  "subtitles.craftingrequiem.stand.block_hit": "Stand blocks a hit",
+  "subtitles.craftingrequiem.stand.guard_break": "Guard breaks",
+  "subtitles.craftingrequiem.king_crimson.summon_voice": "Someone calls King Crimson",
+  "subtitles.craftingrequiem.king_crimson.summon_effect": "King Crimson appears",
+  "subtitles.craftingrequiem.king_crimson.unsummon_effect": "King Crimson vanishes"
 }

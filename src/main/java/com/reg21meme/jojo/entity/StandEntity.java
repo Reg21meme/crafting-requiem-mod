@@ -27,26 +27,61 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * A summoned Stand. It floats behind its owner's right shoulder, comes out of the owner's body
  * when summoned and goes back in when put away. It is never saved: it only exists while summoned.
  *
- * <p>Both sides compute the position from the owner every tick, and the renderer recomputes it
- * from the owner's interpolated position every frame, so it never lags or jitters.
+ * <p>The server keeps it exactly at its spot behind the owner every tick. The client draws it a
+ * little behind that spot: it trails the owner when they move or turn and catches up smoothly, and
+ * it leans into the owner's movement ({@link #getRenderPosition}, {@link #getRenderYaw},
+ * {@link #getLean}).
+ *
+ * <p>Animations: "summon" plays while it comes out, then the "idle" loop takes over; "unsummon"
+ * plays (and holds its last frame) while it goes back in. The controller picks one of the three
+ * every tick instead of queueing summon-then-idle, because GeckoLib drops the queued idle for a
+ * frame at the hand-over and the model snaps to its rest pose.
  */
 public class StandEntity extends Entity implements GeoEntity {
     public static final int EMERGE_TICKS = 8;
     public static final int RETRACT_TICKS = 6;
+    /** Length of the "summon" animation (0.4 s); after it the idle loop starts. */
+    public static final int SUMMON_TICKS = 8;
     /** Resting spot relative to the owner, in blocks: to the right, behind, and up. */
     private static final double SIDE = 0.45;
     private static final double BACK = 0.7;
     private static final double UP = 0.1;
+    /** Client only: how much of the way to its spot the Stand closes each tick (lower = floatier). */
+    private static final double FOLLOW_SMOOTHING = 0.35;
+    /** Client only: the most the Stand may trail behind its spot, in blocks. */
+    private static final double MAX_TRAIL = 1.5;
+    /** Client only: past this distance (in blocks) it snaps to its spot, e.g. after a teleport. */
+    private static final double SNAP_DISTANCE = 8.0;
+    private static final float TURN_SMOOTHING = 0.3f;
+    /** Client only: forward lean at sprinting speed, and the most it leans back, in degrees. */
+    private static final float SPRINT_LEAN = 14f;
+    private static final float MAX_LEAN = 18f;
+    private static final float MAX_BACK_LEAN = 6f;
+    private static final float LEAN_SMOOTHING = 0.2f;
+    /** Horizontal blocks per tick of a sprinting player. */
+    private static final double SPRINT_SPEED = 0.28;
 
     private static final EntityDataAccessor<Integer> OWNER_ID = SynchedEntityData.defineId(StandEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> RETRACTING = SynchedEntityData.defineId(StandEntity.class, EntityDataSerializers.BOOLEAN);
 
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
     @Nullable
+    private RawAnimation summonAnimation;
+    @Nullable
     private RawAnimation idleAnimation;
+    @Nullable
+    private RawAnimation unsummonAnimation;
     /** 0 = inside the owner's body, 1 = fully out. */
     private float emerge;
     private float emergeO;
+    // client-side drawing state (see the class comment)
+    @Nullable
+    private Vec3 renderPos;
+    private Vec3 renderPosO = Vec3.ZERO;
+    private float renderYaw;
+    private float renderYawO;
+    private float lean;
+    private float leanO;
 
     public StandEntity(EntityType<? extends StandEntity> type, Level level) {
         super(type, level);
@@ -119,7 +154,55 @@ public class StandEntity extends Entity implements GeoEntity {
             setPos(followPosition(owner.position(), yaw, emerge));
             setYRot(yaw);
             setXRot(0);
+            if (level().isClientSide) {
+                updateRenderState(owner);
+            }
         }
+    }
+
+    /** Client: trail toward the spot behind the owner, turn after them, and lean into their movement. */
+    private void updateRenderState(Player owner) {
+        Vec3 target = position();
+        float targetYaw = owner.yBodyRot;
+        if (renderPos == null || renderPos.distanceToSqr(target) > SNAP_DISTANCE * SNAP_DISTANCE) {
+            renderPos = renderPosO = target;
+            renderYaw = renderYawO = targetYaw;
+            lean = leanO = 0f;
+            return;
+        }
+        renderPosO = renderPos;
+        Vec3 next = renderPos.lerp(target, FOLLOW_SMOOTHING);
+        Vec3 trail = next.subtract(target);
+        if (trail.lengthSqr() > MAX_TRAIL * MAX_TRAIL) {
+            next = target.add(trail.normalize().scale(MAX_TRAIL));
+        }
+        renderPos = next;
+
+        renderYawO = renderYaw;
+        renderYaw += Mth.wrapDegrees(targetYaw - renderYaw) * TURN_SMOOTHING;
+
+        // lean forward when the owner moves the way they face, a little back when they back up
+        double rad = Math.toRadians(targetYaw);
+        double forward = (owner.getX() - owner.xo) * -Math.sin(rad) + (owner.getZ() - owner.zo) * Math.cos(rad);
+        float targetLean = Mth.clamp((float) (forward / SPRINT_SPEED) * SPRINT_LEAN, -MAX_BACK_LEAN, MAX_LEAN);
+        leanO = lean;
+        lean += (targetLean - lean) * LEAN_SMOOTHING;
+    }
+
+    /** Client: where to draw the Stand (it trails its spot slightly); null before its first tick. */
+    @Nullable
+    public Vec3 getRenderPosition(float partialTick) {
+        return renderPos == null ? null : renderPosO.lerp(renderPos, partialTick);
+    }
+
+    /** Client: which way to draw the Stand facing (it turns after its owner). */
+    public float getRenderYaw(float partialTick) {
+        return Mth.rotLerp(partialTick, renderYawO, renderYaw);
+    }
+
+    /** Client: forward lean in degrees (negative leans back). */
+    public float getLean(float partialTick) {
+        return Mth.lerp(partialTick, leanO, lean);
     }
 
     /** Where the Stand floats for a given owner position, body yaw and emerge progress. */
@@ -182,16 +265,44 @@ public class StandEntity extends Entity implements GeoEntity {
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>(this, "main", 0, state -> state.setAndContinue(idleAnimation())));
+        controllers.add(new AnimationController<>(this, "main", 2, state -> state.setAndContinue(currentAnimation())));
     }
 
-    /** Each Stand's animation file has an "animation.&lt;entity id path&gt;.idle" loop. */
+    private RawAnimation currentAnimation() {
+        if (isRetracting()) {
+            return unsummonAnimation();
+        }
+        return tickCount < SUMMON_TICKS ? summonAnimation() : idleAnimation();
+    }
+
+    /**
+     * Each Stand's animation file has "animation.&lt;entity id path&gt;.summon" (played while it
+     * comes out, ending on the idle's first frame), ".idle" (looped after that) and ".unsummon"
+     * (played while it goes back in).
+     */
+    private String animationName(String animation) {
+        return "animation." + BuiltInRegistries.ENTITY_TYPE.getKey(getType()).getPath() + "." + animation;
+    }
+
+    private RawAnimation summonAnimation() {
+        if (summonAnimation == null) {
+            summonAnimation = RawAnimation.begin().thenPlayAndHold(animationName("summon"));
+        }
+        return summonAnimation;
+    }
+
     private RawAnimation idleAnimation() {
         if (idleAnimation == null) {
-            String name = BuiltInRegistries.ENTITY_TYPE.getKey(getType()).getPath();
-            idleAnimation = RawAnimation.begin().thenLoop("animation." + name + ".idle");
+            idleAnimation = RawAnimation.begin().thenLoop(animationName("idle"));
         }
         return idleAnimation;
+    }
+
+    private RawAnimation unsummonAnimation() {
+        if (unsummonAnimation == null) {
+            unsummonAnimation = RawAnimation.begin().thenPlayAndHold(animationName("unsummon"));
+        }
+        return unsummonAnimation;
     }
 
     @Override

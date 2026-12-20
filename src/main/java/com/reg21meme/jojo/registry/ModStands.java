@@ -16,7 +16,8 @@ public final class ModStands {
     public static final Registry<StandType> REGISTRY = STANDS.makeRegistry(builder -> builder.sync(true));
 
     public static final DeferredHolder<StandType, StandType> KING_CRIMSON = STANDS.register("king_crimson",
-            () -> new StandType(StandTier.A, ModEntities.KING_CRIMSON));
+            () -> new StandType(StandTier.A, ModEntities.KING_CRIMSON, new StandType.Sounds(
+                    ModSounds.KING_CRIMSON_SUMMON_VOICE, ModSounds.KING_CRIMSON_SUMMON_EFFECT, ModSounds.KING_CRIMSON_UNSUMMON_EFFECT)));
 
     public static void register(IEventBus modEventBus) {
         STANDS.register(modEventBus);

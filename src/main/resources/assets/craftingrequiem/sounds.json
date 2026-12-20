@@ -1,0 +1,102 @@
+{
+  "stand.chop": {
+    "subtitle": "subtitles.craftingrequiem.stand.chop",
+    "sounds": [
+      "craftingrequiem:stand/chop1",
+      "craftingrequiem:stand/chop2",
+      "craftingrequiem:stand/chop3"
+    ]
+  },
+  "stand.chop_hit": {
+    "subtitle": "subtitles.craftingrequiem.stand.chop_hit",
+    "sounds": [
+      "craftingrequiem:stand/chop_hit1",
+      "craftingrequiem:stand/chop_hit2"
+    ]
+  },
+  "stand.block": {
+    "subtitle": "subtitles.craftingrequiem.stand.block",
+    "sounds": [
+      "craftingrequiem:stand/block"
+    ]
+  },
+  "stand.block_hit": {
+    "subtitle": "subtitles.craftingrequiem.stand.block_hit",
+    "sounds": [
+      "craftingrequiem:stand/block_hit1",
+      "craftingrequiem:stand/block_hit2"
+    ]
+  },
+  "stand.guard_break": {
+    "subtitle": "subtitles.craftingrequiem.stand.guard_break",
+    "sounds": [
+      "craftingrequiem:stand/guard_break"
+    ]
+  },
+  "king_crimson.summon_voice1": {
+    "subtitle": "subtitles.craftingrequiem.king_crimson.summon_voice",
+    "sounds": [
+      "craftingrequiem:king_crimson/summon_voice1"
+    ]
+  },
+  "king_crimson.summon_voice2": {
+    "subtitle": "subtitles.craftingrequiem.king_crimson.summon_voice",
+    "sounds": [
+      "craftingrequiem:king_crimson/summon_voice2"
+    ]
+  },
+  "king_crimson.summon_voice3": {
+    "subtitle": "subtitles.craftingrequiem.king_crimson.summon_voice",
+    "sounds": [
+      "craftingrequiem:king_crimson/summon_voice3"
+    ]
+  },
+  "king_crimson.summon_effect1": {
+    "subtitle": "subtitles.craftingrequiem.king_crimson.summon_effect",
+    "sounds": [
+      "craftingrequiem:king_crimson/summon_effect1"
+    ]
+  },
+  "king_crimson.summon_effect2": {
+    "subtitle": "subtitles.craftingrequiem.king_crimson.summon_effect",
+    "sounds": [
+      "craftingrequiem:king_crimson/summon_effect2"
+    ]
+  },
+  "king_crimson.summon_effect3": {
+    "subtitle": "subtitles.craftingrequiem.king_crimson.summon_effect",
+    "sounds": [
+      "craftingrequiem:king_crimson/summon_effect3"
+    ]
+  },
+  "king_crimson.summon_effect4": {
+    "subtitle": "subtitles.craftingrequiem.king_crimson.summon_effect",
+    "sounds": [
+      "craftingrequiem:king_crimson/summon_effect4"
+    ]
+  },
+  "king_crimson.unsummon_effect1": {
+    "subtitle": "subtitles.craftingrequiem.king_crimson.unsummon_effect",
+    "sounds": [
+      "craftingrequiem:king_crimson/unsummon_effect1"
+    ]
+  },
+  "king_crimson.unsummon_effect2": {
+    "subtitle": "subtitles.craftingrequiem.king_crimson.unsummon_effect",
+    "sounds": [
+      "craftingrequiem:king_crimson/unsummon_effect2"
+    ]
+  },
+  "king_crimson.unsummon_effect3": {
+    "subtitle": "subtitles.craftingrequiem.king_crimson.unsummon_effect",
+    "sounds": [
+      "craftingrequiem:king_crimson/unsummon_effect3"
+    ]
+  },
+  "king_crimson.unsummon_effect4": {
+    "subtitle": "subtitles.craftingrequiem.king_crimson.unsummon_effect",
+    "sounds": [
+      "craftingrequiem:king_crimson/unsummon_effect4"
+    ]
+  }
+}

@@ -1,4 +1,4 @@
-"""King Crimson: GeckoLib model, texture, idle animation and preview renders.
+"""King Crimson: GeckoLib model, texture, animations (idle, summon, unsummon) and preview renders.
 
 Run from the repo root:  python tools/king_crimson/make_king_crimson.py
 
@@ -17,6 +17,7 @@ Outputs:
   previews/king_crimson/views.png    (front / 3-4 / side / back / back 3-4)
   previews/king_crimson/head.png     (the head, large, from four angles)
   previews/king_crimson/idle.png     (idle animation frames)
+  previews/king_crimson/summon.png   (summon and unsummon animation frames)
   previews/king_crimson/texture.png  (the texture sheet, enlarged)
 
 Coordinates are Bedrock/Blockbench pixels: feet at y=0, the front faces -Z (north),
@@ -784,17 +785,96 @@ def idle_pose(t):
     }
 
 
-def build_animation():
+# Summon plays once while the Stand comes out of the owner's body (StandEntity.EMERGE_TICKS = 8
+# ticks = 0.4 s), then the idle loop takes over. Unsummon plays while it goes back in
+# (RETRACT_TICKS = 6 ticks = 0.3 s) and holds its last frame until the Stand is gone.
+SUMMON_LENGTH = 0.4
+UNSUMMON_LENGTH = 0.3
+ANIM_STEP = 0.05   # seconds between generated keyframes
+
+# Rising out: chest thrown forward, head back, legs trailing; the arms stay down by its sides.
+SUMMON_START = {
+    "root": {"position": [0, -2.0, 0]},
+    "body": {"rotation": [-14, 0, 0]},
+    "head": {"rotation": [-20, 0, 0]},
+    "right_arm": {"rotation": [12, 0, 4]},
+    "left_arm": {"rotation": [12, 0, -4]},
+    "right_forearm": {"rotation": [-6, 0, 0]},
+    "left_forearm": {"rotation": [-6, 0, 0]},
+    "right_hand": {"rotation": [-4, 0, 0]},
+    "left_hand": {"rotation": [-4, 0, 0]},
+    "right_leg": {"rotation": [12, 0, 8]},
+    "left_leg": {"rotation": [12, 0, -8]},
+    "right_shin": {"rotation": [20, 0, 0]},
+    "left_shin": {"rotation": [20, 0, 0]},
+}
+
+# Going back in: curling up, hunched, arms pulled in across the chest, knees drawn up.
+UNSUMMON_END = {
+    "root": {"position": [0, 1.0, 0]},
+    "body": {"rotation": [24, 0, 0]},
+    "head": {"rotation": [22, 0, 0]},
+    "right_arm": {"rotation": [-55, -20, -10]},
+    "left_arm": {"rotation": [-55, 20, 10]},
+    "right_forearm": {"rotation": [-80, 0, 0]},
+    "left_forearm": {"rotation": [-80, 0, 0]},
+    "right_hand": {"rotation": [-20, 0, 0]},
+    "left_hand": {"rotation": [-20, 0, 0]},
+    "right_leg": {"rotation": [-40, 0, 2]},
+    "left_leg": {"rotation": [-40, 0, -2]},
+    "right_shin": {"rotation": [70, 0, 0]},
+    "left_shin": {"rotation": [70, 0, 0]},
+}
+
+
+def blend_pose(a, b, w):
+    return {bone: {ch: [x + (y - x) * w for x, y in zip(a[bone][ch], b[bone][ch])] for ch in a[bone]}
+            for bone in a}
+
+
+def ease_out_cubic(x):
+    return 1 - (1 - x) ** 3
+
+
+def ease_in_cubic(x):
+    return x ** 3
+
+
+def summon_pose(t):
+    """Summon pose at time t (seconds): from the burst-out pose into the first idle frame."""
+    return blend_pose(SUMMON_START, idle_pose(0), ease_out_cubic(min(1.0, t / SUMMON_LENGTH)))
+
+
+def unsummon_pose(t):
+    """Unsummon pose at time t (seconds): from the first idle frame into the curled-up pose."""
+    return blend_pose(idle_pose(0), UNSUMMON_END, ease_in_cubic(min(1.0, t / UNSUMMON_LENGTH)))
+
+
+def keyframes(pose_fn, length, steps):
     bones = {}
-    for k in range(IDLE_STEPS + 1):
-        t = IDLE_LENGTH * k / IDLE_STEPS
-        for bone, channels in idle_pose(t).items():
+    for k in range(steps + 1):
+        t = length * k / steps
+        for bone, channels in pose_fn(t).items():
             for channel, value in channels.items():
                 bones.setdefault(bone, {}).setdefault(channel, {})[f"{t:.2f}"] = [round(v, 3) for v in value]
+    return bones
+
+
+def build_animation():
+    """Every animation moves the same bones and channels, so switching between them is clean
+    (the Java side also adds the owner's look direction on top of the head bone)."""
     return {
         "format_version": "1.8.0",
         "animations": {
-            "animation." + NAME + ".idle": {"loop": True, "animation_length": IDLE_LENGTH, "bones": bones},
+            "animation." + NAME + ".idle": {
+                "loop": True, "animation_length": IDLE_LENGTH,
+                "bones": keyframes(idle_pose, IDLE_LENGTH, IDLE_STEPS)},
+            "animation." + NAME + ".summon": {
+                "loop": False, "animation_length": SUMMON_LENGTH,
+                "bones": keyframes(summon_pose, SUMMON_LENGTH, round(SUMMON_LENGTH / ANIM_STEP))},
+            "animation." + NAME + ".unsummon": {
+                "loop": "hold_on_last_frame", "animation_length": UNSUMMON_LENGTH,
+                "bones": keyframes(unsummon_pose, UNSUMMON_LENGTH, round(UNSUMMON_LENGTH / ANIM_STEP))},
         },
     }
 
@@ -833,6 +913,14 @@ def main():
         frames.append(geo_preview.render(GEO_OUT, TEX_OUT, 25, pose=idle_pose(t), px_per_block=170, size=(300, 440)))
         labels.append(f"idle t={t:.0f}s")
     geo_preview.contact_sheet(frames, labels).save(os.path.join(PREVIEW_DIR, "idle.png"))
+
+    frames, labels = [], []
+    for name, fn, times in (("summon", summon_pose, (0.0, 0.1, 0.2, 0.4)),
+                            ("unsummon", unsummon_pose, (0.1, 0.2, 0.3))):
+        for t in times:
+            frames.append(geo_preview.render(GEO_OUT, TEX_OUT, 25, pose=fn(t), px_per_block=150, size=(300, 440)))
+            labels.append(f"{name} t={t:.1f}s")
+    geo_preview.contact_sheet(frames, labels).save(os.path.join(PREVIEW_DIR, "summon.png"))
     tex.resize((TEX_W * 3, TEX_H * 3), Image.NEAREST).save(os.path.join(PREVIEW_DIR, "texture.png"))
     print("wrote previews to", os.path.relpath(PREVIEW_DIR, ROOT))
 

@@ -16,7 +16,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
-import software.bernie.geckolib.model.DefaultedEntityGeoModel;
 import software.bernie.geckolib.renderer.GeoEntityRenderer;
 import software.bernie.geckolib.util.Color;
 
@@ -26,16 +25,20 @@ import software.bernie.geckolib.util.Color;
  *
  * <ul>
  *   <li>Only players who have a Stand can see Stands.</li>
- *   <li>Every frame the Stand is placed from its owner's interpolated position, so it follows smoothly.</li>
+ *   <li>It is drawn where the entity's client-side follow puts it: trailing a little behind its spot
+ *       when the owner moves or turns, turning after the owner, and leaning into their movement.</li>
  *   <li>It fades in while coming out of the owner's body and fades out going back in.</li>
+ *   <li>Its head turns toward where the owner looks ({@link StandModel}).</li>
  * </ul>
  */
 public class StandRenderer extends GeoEntityRenderer<StandEntity> {
     /** Humanoid Stands are exactly player sized (the player model renders at 15/16 scale). */
     public static final float PLAYER_SCALE = 0.9375f;
+    /** The Stand leans about this height (model units, about waist height). */
+    private static final float LEAN_PIVOT = 1.0f;
 
     public StandRenderer(EntityRendererProvider.Context context, String name) {
-        super(context, new DefaultedEntityGeoModel<>(CraftingRequiem.id(name)));
+        super(context, new StandModel(CraftingRequiem.id(name)));
         withScale(PLAYER_SCALE);
         this.shadowRadius = 0f;
     }
@@ -62,8 +65,11 @@ public class StandRenderer extends GeoEntityRenderer<StandEntity> {
         if (owner == mc.getCameraEntity() && mc.options.getCameraType().isFirstPerson() && progress < 1f) {
             return; // don't fill the owner's screen while it passes through their head
         }
-        Vec3 target = StandEntity.followPosition(owner.getPosition(partialTick), ownerYaw(owner, partialTick), progress);
-        Vec3 offset = target.subtract(entity.getPosition(partialTick));
+        Vec3 drawn = entity.getRenderPosition(partialTick);
+        if (drawn == null) {
+            drawn = StandEntity.followPosition(owner.getPosition(partialTick), ownerYaw(owner, partialTick), progress);
+        }
+        Vec3 offset = drawn.subtract(entity.getPosition(partialTick));
         poseStack.pushPose();
         poseStack.translate(offset.x, offset.y, offset.z);
         super.render(entity, entityYaw, partialTick, poseStack, bufferSource, packedLight);
@@ -73,10 +79,18 @@ public class StandRenderer extends GeoEntityRenderer<StandEntity> {
     @Override
     protected void applyRotations(StandEntity entity, PoseStack poseStack, float ageInTicks, float rotationYaw,
                                   float partialTick, float nativeScale) {
-        // GeckoLib only turns living entities; Stands face the way their owner's body faces
-        Player owner = entity.getOwner();
-        float yaw = owner != null ? ownerYaw(owner, partialTick) : Mth.rotLerp(partialTick, entity.yRotO, entity.getYRot());
+        // GeckoLib only turns living entities; Stands turn after the way their owner's body faces
+        float yaw = entity.getRenderPosition(partialTick) != null
+                ? entity.getRenderYaw(partialTick)
+                : Mth.rotLerp(partialTick, entity.yRotO, entity.getYRot());
         poseStack.mulPose(Axis.YP.rotationDegrees(180f - yaw));
+        // lean into the owner's movement; the model faces -Z here, so a negative X turn tips it forward
+        float lean = entity.getLean(partialTick);
+        if (lean != 0f) {
+            poseStack.translate(0, LEAN_PIVOT, 0);
+            poseStack.mulPose(Axis.XP.rotationDegrees(-lean));
+            poseStack.translate(0, -LEAN_PIVOT, 0);
+        }
     }
 
     private static float ownerYaw(Player owner, float partialTick) {

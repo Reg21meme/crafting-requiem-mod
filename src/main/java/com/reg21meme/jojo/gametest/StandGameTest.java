@@ -1,9 +1,17 @@
 package com.reg21meme.jojo.gametest;
 
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import com.reg21meme.jojo.CraftingRequiem;
 import com.reg21meme.jojo.entity.StandEntity;
 import com.reg21meme.jojo.registry.ModStands;
 import com.reg21meme.jojo.stand.StandManager;
+import com.reg21meme.jojo.stand.StandType;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
@@ -26,6 +34,27 @@ public class StandGameTest {
 
     private static void removePlayer(GameTestHelper helper, ServerPlayer player) {
         helper.getLevel().getServer().getPlayerList().remove(player);
+    }
+
+    /** Summoning plays "summon" then loops "idle"; putting away plays "unsummon" (see StandEntity). */
+    @GameTest(template = "empty_3x3x3")
+    public static void everyStandHasSummonIdleAndUnsummonAnimations(GameTestHelper helper) {
+        for (StandType type : ModStands.REGISTRY) {
+            String name = BuiltInRegistries.ENTITY_TYPE.getKey(type.entityType()).getPath();
+            String file = "/assets/" + CraftingRequiem.MODID + "/animations/entity/" + name + ".animation.json";
+            try (InputStream in = CraftingRequiem.class.getResourceAsStream(file)) {
+                helper.assertTrue(in != null, "missing animation file " + file);
+                JsonObject animations = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8))
+                        .getAsJsonObject().getAsJsonObject("animations");
+                for (String animation : new String[] {"summon", "idle", "unsummon"}) {
+                    String key = "animation." + name + "." + animation;
+                    helper.assertTrue(animations.has(key), file + " has no " + key);
+                }
+            } catch (IOException e) {
+                helper.fail("could not read " + file + ": " + e);
+            }
+        }
+        helper.succeed();
     }
 
     @GameTest(template = "empty_3x3x3", timeoutTicks = 100)
