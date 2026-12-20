@@ -1,0 +1,35 @@
+package com.reg21meme.jojo.registry;
+
+import com.reg21meme.jojo.CraftingRequiem;
+import com.reg21meme.jojo.entity.StandEntity;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobCategory;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.registries.DeferredRegister;
+
+public final class ModEntities {
+    public static final DeferredRegister<EntityType<?>> ENTITY_TYPES =
+            DeferredRegister.create(Registries.ENTITY_TYPE, CraftingRequiem.MODID);
+
+    public static final DeferredHolder<EntityType<?>, EntityType<StandEntity>> KING_CRIMSON = registerStand("king_crimson");
+
+    /** Stand entities: player-sized, never saved, not summonable with /summon. */
+    private static DeferredHolder<EntityType<?>, EntityType<StandEntity>> registerStand(String name) {
+        return ENTITY_TYPES.register(name, () -> EntityType.Builder.<StandEntity>of(StandEntity::new, MobCategory.MISC)
+                .sized(0.6f, 1.8f)
+                .noSave()
+                .noSummon()
+                .fireImmune()
+                .clientTrackingRange(10)
+                .updateInterval(1)
+                .build(name));
+    }
+
+    public static void register(IEventBus modEventBus) {
+        ENTITY_TYPES.register(modEventBus);
+    }
+
+    private ModEntities() {}
+}

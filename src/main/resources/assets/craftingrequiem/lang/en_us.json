@@ -1,0 +1,14 @@
+{
+  "itemGroup.craftingrequiem": "Crafting Requiem",
+  "item.craftingrequiem.test_item": "Test Item",
+  "craftingrequiem.configuration.title": "Crafting Requiem Config",
+  "craftingrequiem.configuration.logStartupMessage": "Log Startup Message",
+  "entity.craftingrequiem.king_crimson": "King Crimson",
+  "stand.craftingrequiem.king_crimson": "King Crimson",
+  "key.categories.craftingrequiem": "Crafting Requiem",
+  "key.craftingrequiem.summon_stand": "Summon Stand",
+  "message.craftingrequiem.no_stand": "You don't have a Stand.",
+  "commands.craftingrequiem.stand.give.success": "Gave %s to %s",
+  "commands.craftingrequiem.stand.clear.success": "Removed the Stand from %s",
+  "commands.craftingrequiem.stand.unknown": "Unknown Stand: %s"
+}
