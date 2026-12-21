@@ -26,6 +26,7 @@ public final class StandType {
     @Nullable
     private final BasicAttack basicAttack;
     private final Map<AbilitySlot, StandAbility> abilities;
+    private final List<StandPassive> passives;
 
     /**
      * What plays when the Stand comes out and goes back in (see {@link StandSounds} for who hears what).
@@ -74,6 +75,14 @@ public final class StandType {
      */
     public StandType(StandTier tier, Supplier<? extends EntityType<? extends StandEntity>> entityType,
                      Sounds sounds, @Nullable BasicAttack basicAttack, Map<AbilitySlot, StandAbility> abilities) {
+        this(tier, entityType, sounds, basicAttack, abilities, List.of());
+    }
+
+    /** @param passives what it gives its user all the time while it is out ({@link StandPassive}) */
+    public StandType(StandTier tier, Supplier<? extends EntityType<? extends StandEntity>> entityType,
+                     Sounds sounds, @Nullable BasicAttack basicAttack, Map<AbilitySlot, StandAbility> abilities,
+                     List<StandPassive> passives) {
+        this.passives = List.copyOf(passives);
         this.tier = tier;
         this.entityType = entityType;
         this.sounds = sounds;
@@ -124,6 +133,11 @@ public final class StandType {
     /** Every ability the Stand has, by slot (read-only). */
     public Map<AbilitySlot, StandAbility> abilities() {
         return java.util.Collections.unmodifiableMap(abilities);
+    }
+
+    /** What it gives its user all the time while it is out (read-only). */
+    public List<StandPassive> passives() {
+        return passives;
     }
 
     /** The ability on a Z/X/C/V slot, if the Stand has one there. */

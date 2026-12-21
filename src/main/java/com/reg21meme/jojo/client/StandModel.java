@@ -47,6 +47,10 @@ public class StandModel extends DefaultedEntityGeoModel<StandEntity> {
         // GeckoLib bones use negated pitch and yaw (the same as its own head turning).
         head.setRotX(head.getRotX() - pitch * follow * Mth.DEG_TO_RAD);
         head.setRotY(head.getRotY() - yaw * follow * Mth.DEG_TO_RAD);
+        // Setting a rotation marks the bone as changed, and GeckoLib only puts a bone its animations don't move
+        // (Made in Heaven's still head) back to its rest pose on the next frame if it isn't marked: without
+        // this, the look was added again on top of the last frame's every frame and the head spun round.
+        head.resetStateChanges();
     }
 
     /**

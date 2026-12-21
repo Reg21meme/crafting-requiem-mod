@@ -1,0 +1,39 @@
+package com.reg21meme.jojo.stand.madeinheaven;
+
+import com.reg21meme.jojo.CraftingRequiem;
+import com.reg21meme.jojo.config.ModCommonConfig;
+import com.reg21meme.jojo.stand.MovementBoosts;
+import com.reg21meme.jojo.stand.StandPassive;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+
+/**
+ * Made in Heaven's passive: while it is out, its user moves {@code madeInHeavenSpeedBonus} faster (1.5 = 2.5x the
+ * speed) and jumps {@code madeInHeavenJumpBonus} blocks higher. Attribute modifiers, so there are no particles; the
+ * field of view ignores the extra speed (client {@code StandSpeedFov}).
+ */
+public final class AcceleratedTime implements StandPassive {
+    public static final AcceleratedTime PASSIVE = new AcceleratedTime();
+    public static final ResourceLocation SPEED_ID = CraftingRequiem.id("accelerated_time_speed");
+    public static final ResourceLocation JUMP_ID = CraftingRequiem.id("accelerated_time_jump");
+
+    private AcceleratedTime() {}
+
+    @Override
+    public String name() {
+        return "accelerated_time";
+    }
+
+    @Override
+    public void update(ServerPlayer player, boolean on) {
+        double has = MovementBoosts.speedBonus(player, SPEED_ID);
+        if (on) {
+            double wanted = ModCommonConfig.MADE_IN_HEAVEN_SPEED_BONUS.get();
+            if (has != wanted) { // just summoned, or the speed setting changed
+                MovementBoosts.add(player, SPEED_ID, wanted, JUMP_ID, ModCommonConfig.MADE_IN_HEAVEN_JUMP_BONUS.get());
+            }
+        } else if (has >= 0) {
+            MovementBoosts.remove(player, SPEED_ID, JUMP_ID);
+        }
+    }
+}

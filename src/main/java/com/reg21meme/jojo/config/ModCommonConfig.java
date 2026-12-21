@@ -154,6 +154,14 @@ public final class ModCommonConfig {
                     "them as its target and can't pick them again (even if the user hits it). 0 = none.")
             .defineInRange("epitaphDazeTicks", 40, 0, 1200);
 
+    public static final ModConfigSpec.DoubleValue MADE_IN_HEAVEN_SPEED_BONUS = BUILDER
+            .comment("Extra walking speed while Made in Heaven is out (its passive): 1.5 = +150% (2.5x as fast).")
+            .defineInRange("madeInHeavenSpeedBonus", 1.5, 0.0, 9.0);
+
+    public static final ModConfigSpec.DoubleValue MADE_IN_HEAVEN_JUMP_BONUS = BUILDER
+            .comment("How many blocks higher the user jumps while Made in Heaven is out (its passive).")
+            .defineInRange("madeInHeavenJumpBonus", 1.0, 0.0, 4.0);
+
     public static final ModConfigSpec SPEC = BUILDER.build();
 
     private ModCommonConfig() {}

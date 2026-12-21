@@ -57,8 +57,13 @@ public class StandRenderer extends GeoEntityRenderer<StandEntity> {
     private static final double UPPER_BODY = 1.55;
 
     public StandRenderer(EntityRendererProvider.Context context, String name) {
+        this(context, name, PLAYER_SCALE);
+    }
+
+    /** @param scale how big its model is drawn (humanoid Stands: {@link #PLAYER_SCALE}) */
+    public StandRenderer(EntityRendererProvider.Context context, String name, float scale) {
         super(context, new StandModel(CraftingRequiem.id(name)));
-        withScale(PLAYER_SCALE);
+        withScale(scale);
         this.shadowRadius = 0f;
         addRenderLayer(new StandGhostLayer(this));
     }

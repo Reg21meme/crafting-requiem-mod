@@ -99,9 +99,10 @@ public final class ClientStandEvents {
             return;
         }
         boolean active = standTakesClicks(mc);
-        boolean attackHeld = active && ModKeyMappings.STAND_ATTACK.isDown();
+        boolean attacks = active && hasBasicAttack(mc);
+        boolean attackHeld = attacks && ModKeyMappings.STAND_ATTACK.isDown();
         boolean blockHeld = active && ModKeyMappings.STAND_BLOCK.isDown();
-        pressed &= active;
+        pressed &= attacks;
         StandEntity stand = ownStand(mc);
         if (stand != null) {
             stand.predictInput(pressed || attackHeld, blockHeld);
@@ -159,10 +160,16 @@ public final class ClientStandEvents {
         Minecraft mc = Minecraft.getInstance();
         KeyMapping standKey = event.isAttack() ? ModKeyMappings.STAND_ATTACK
                 : event.isUseItem() ? ModKeyMappings.STAND_BLOCK : null;
-        if (standKey != null && standKey.getKey().equals(event.getKeyMapping().getKey()) && standTakesClicks(mc)) {
+        if (standKey != null && standKey.getKey().equals(event.getKeyMapping().getKey()) && standTakesClicks(mc)
+                && (!event.isAttack() || hasBasicAttack(mc))) { // a Stand with no basic attack leaves left click alone
             event.setCanceled(true);
             event.setSwingHand(false);
         }
+    }
+
+    /** Whether the local player's Stand has a basic attack (left click); Block (right click) every Stand has. */
+    private static boolean hasBasicAttack(Minecraft mc) {
+        return mc.player != null && StandManager.getStand(mc.player).flatMap(StandType::basicAttack).isPresent();
     }
 
     /** The Stand gets the mouse: it is out (not going back in), the hand is empty, and no screen is open. */

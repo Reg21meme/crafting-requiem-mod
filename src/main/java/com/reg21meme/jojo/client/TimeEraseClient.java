@@ -8,18 +8,12 @@ import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import it.unimi.dsi.fastutil.ints.IntSet;
 import java.util.List;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.ai.attributes.AttributeInstance;
-import net.minecraft.world.entity.ai.attributes.AttributeModifier;
-import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
-import net.neoforged.neoforge.client.event.ComputeFovModifierEvent;
 import net.neoforged.neoforge.client.event.RenderPlayerEvent;
 
 /**
@@ -56,8 +50,6 @@ public final class TimeEraseClient {
     private static final int BORDER_IN_TICKS = 10;
     /** Ticks before the sweep's middle that the floating pieces start slamming back at the end. */
     private static final int GROUND_RETURN_LEAD = 5;
-
-    private static final ResourceLocation SPEED_MODIFIER = CraftingRequiem.id("time_erase_speed");
 
     // the local player's own Time Erase
     private static boolean active;
@@ -198,25 +190,6 @@ public final class TimeEraseClient {
         if (event.getEntity() != Minecraft.getInstance().player && ErasedPlayers.isErased(event.getEntity())) {
             event.setCanceled(true);
         }
-    }
-
-    /** Twice the speed would also widen the view a lot: keep the field of view as it would be without it. */
-    @SubscribeEvent
-    static void onComputeFov(ComputeFovModifierEvent event) {
-        LocalPlayer player = Minecraft.getInstance().player;
-        if (event.getPlayer() != player || player == null) {
-            return;
-        }
-        AttributeInstance speed = player.getAttribute(Attributes.MOVEMENT_SPEED);
-        AttributeModifier bonus = speed == null ? null : speed.getModifier(SPEED_MODIFIER);
-        float walking = player.getAbilities().getWalkingSpeed();
-        if (bonus == null || walking == 0f) {
-            return;
-        }
-        // vanilla multiplies the view by (speed / walking speed + 1) / 2
-        float with = (float) speed.getValue() / walking;
-        float without = with / (float) (1.0 + bonus.amount());
-        event.setNewFovModifier(event.getNewFovModifier() * (without + 1f) / (with + 1f));
     }
 
     @SubscribeEvent

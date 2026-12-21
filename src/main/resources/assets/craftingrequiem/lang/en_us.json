@@ -8,6 +8,9 @@
   "craftingrequiem.configuration.standUnsummonEffect": "Stand Unsummon Effect",
   "entity.craftingrequiem.king_crimson": "King Crimson",
   "stand.craftingrequiem.king_crimson": "King Crimson",
+  "entity.craftingrequiem.made_in_heaven": "Made in Heaven",
+  "stand.craftingrequiem.made_in_heaven": "Made in Heaven",
+  "ability.craftingrequiem.accelerated_time": "Accelerated Time",
   "key.categories.craftingrequiem": "Crafting Requiem",
   "key.craftingrequiem.summon_stand": "Summon Stand",
   "message.craftingrequiem.no_stand": "You don't have a Stand.",
@@ -83,5 +86,7 @@
   "craftingrequiem.configuration.epitaphSidestepDistance": "Epitaph Sidestep Distance",
   "craftingrequiem.configuration.epitaphSlownessTicks": "Epitaph Slowness Duration (ticks)",
   "craftingrequiem.configuration.epitaphSlownessLevel": "Epitaph Slowness Level",
-  "craftingrequiem.configuration.epitaphDazeTicks": "Epitaph Daze Duration (ticks)"
+  "craftingrequiem.configuration.epitaphDazeTicks": "Epitaph Daze Duration (ticks)",
+  "craftingrequiem.configuration.madeInHeavenSpeedBonus": "Made in Heaven Speed Bonus",
+  "craftingrequiem.configuration.madeInHeavenJumpBonus": "Made in Heaven Jump Bonus (blocks)"
 }

@@ -12,6 +12,7 @@ import com.reg21meme.jojo.stand.AbilitySlot;
 import com.reg21meme.jojo.stand.StandAbilities;
 import com.reg21meme.jojo.stand.StandAbility;
 import com.reg21meme.jojo.stand.StandManager;
+import com.reg21meme.jojo.stand.MovementBoosts;
 import com.reg21meme.jojo.stand.StandSounds;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -34,9 +35,6 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.ai.attributes.AttributeInstance;
-import net.minecraft.world.entity.ai.attributes.AttributeModifier;
-import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.AbstractArrow;
@@ -305,59 +303,12 @@ public final class TimeErase {
     // ------------------------------------------------------------------ the user's speed and jump
 
     private static void addModifiers(ServerPlayer player) {
-        AttributeInstance speed = player.getAttribute(Attributes.MOVEMENT_SPEED);
-        if (speed != null) {
-            speed.removeModifier(SPEED_ID);
-            speed.addTransientModifier(new AttributeModifier(SPEED_ID, ModCommonConfig.TIME_ERASE_SPEED_BONUS.get(),
-                    AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
-        }
-        AttributeInstance jump = player.getAttribute(Attributes.JUMP_STRENGTH);
-        if (jump != null) {
-            jump.removeModifier(JUMP_ID);
-            double gravity = player.getAttributeValue(Attributes.GRAVITY);
-            double strength = jump.getValue();
-            double higher = strengthForHeight(jumpHeight(strength, gravity) + ModCommonConfig.TIME_ERASE_JUMP_BONUS.get(), gravity);
-            jump.addTransientModifier(new AttributeModifier(JUMP_ID, higher - strength, AttributeModifier.Operation.ADD_VALUE));
-        }
+        MovementBoosts.add(player, SPEED_ID, ModCommonConfig.TIME_ERASE_SPEED_BONUS.get(),
+                JUMP_ID, ModCommonConfig.TIME_ERASE_JUMP_BONUS.get());
     }
 
     private static void removeModifiers(ServerPlayer player) {
-        AttributeInstance speed = player.getAttribute(Attributes.MOVEMENT_SPEED);
-        if (speed != null) {
-            speed.removeModifier(SPEED_ID);
-        }
-        AttributeInstance jump = player.getAttribute(Attributes.JUMP_STRENGTH);
-        if (jump != null) {
-            jump.removeModifier(JUMP_ID);
-        }
-    }
-
-    /** How many blocks high a jump of this strength goes (Minecraft's jump: drag 0.98 every tick). */
-    public static double jumpHeight(double strength, double gravity) {
-        double y = 0;
-        double best = 0;
-        double velocity = strength;
-        for (int tick = 0; tick < 200 && velocity > 0; tick++) {
-            y += velocity;
-            best = Math.max(best, y);
-            velocity = (velocity - gravity) * 0.98;
-        }
-        return best;
-    }
-
-    /** The jump strength that jumps {@code height} blocks high. */
-    public static double strengthForHeight(double height, double gravity) {
-        double low = 0;
-        double high = 4;
-        for (int step = 0; step < 50; step++) {
-            double middle = (low + high) / 2;
-            if (jumpHeight(middle, gravity) < height) {
-                low = middle;
-            } else {
-                high = middle;
-            }
-        }
-        return (low + high) / 2;
+        MovementBoosts.remove(player, SPEED_ID, JUMP_ID);
     }
 
     // ------------------------------------------------------------------ who knows about it

@@ -14,6 +14,7 @@ public final class ModEntities {
             DeferredRegister.create(Registries.ENTITY_TYPE, CraftingRequiem.MODID);
 
     public static final DeferredHolder<EntityType<?>, EntityType<StandEntity>> KING_CRIMSON = registerStand("king_crimson");
+    public static final DeferredHolder<EntityType<?>, EntityType<StandEntity>> MADE_IN_HEAVEN = registerStand("made_in_heaven");
 
     /** Stand entities: player-sized, never saved, not summonable with /summon. */
     private static DeferredHolder<EntityType<?>, EntityType<StandEntity>> registerStand(String name) {

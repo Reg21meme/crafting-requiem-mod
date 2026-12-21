@@ -29,6 +29,8 @@ public class CraftingRequiemClient {
 
     private static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(ModEntities.KING_CRIMSON.get(), context -> new StandRenderer(context, "king_crimson"));
+        // the rider is player sized, so it is drawn at the player's scale too
+        event.registerEntityRenderer(ModEntities.MADE_IN_HEAVEN.get(), context -> new StandRenderer(context, "made_in_heaven"));
     }
 
     private static void registerParticles(RegisterParticleProvidersEvent event) {

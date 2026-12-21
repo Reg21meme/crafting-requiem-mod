@@ -11,6 +11,7 @@ import com.reg21meme.jojo.stand.kingcrimson.DonutPunch;
 import com.reg21meme.jojo.stand.kingcrimson.Epitaph;
 import com.reg21meme.jojo.stand.kingcrimson.TimeErase;
 import com.reg21meme.jojo.stand.kingcrimson.TimeSkip;
+import com.reg21meme.jojo.stand.madeinheaven.AcceleratedTime;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.core.Registry;
@@ -44,6 +45,14 @@ public final class ModStands {
                             AbilitySlot.S_TIER, new StandAbility("time_erase", AbilityTier.S,
                                     ModCommonConfig.TIME_ERASE_COOLDOWN::get, false, TimeErase::use, TimeErase.TOGGLE,
                                     TimeErase.ANIMATION))));
+
+    /**
+     * Made in Heaven, an S-tier Stand. For now a plain white box (the user's choice: its centaur model comes later),
+     * with its passive; its basic attack and abilities are still to come.
+     */
+    public static final DeferredHolder<StandType, StandType> MADE_IN_HEAVEN = STANDS.register("made_in_heaven",
+            () -> new StandType(StandTier.S, ModEntities.MADE_IN_HEAVEN, StandType.Sounds.NONE, null, Map.of(),
+                    List.of(AcceleratedTime.PASSIVE)));
 
     public static void register(IEventBus modEventBus) {
         STANDS.register(modEventBus);

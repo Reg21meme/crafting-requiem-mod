@@ -7,6 +7,7 @@ import com.reg21meme.jojo.stand.AbilityInput;
 import com.reg21meme.jojo.stand.AbilitySlot;
 import com.reg21meme.jojo.stand.StandAbilities;
 import com.reg21meme.jojo.stand.StandCombat;
+import com.reg21meme.jojo.stand.MovementBoosts;
 import com.reg21meme.jojo.stand.StandManager;
 import com.reg21meme.jojo.stand.kingcrimson.ErasedPlayers;
 import com.reg21meme.jojo.stand.kingcrimson.TimeErase;
@@ -106,7 +107,7 @@ public class TimeEraseGameTest {
         AttributeInstance speed = user.getAttribute(Attributes.MOVEMENT_SPEED);
         AttributeInstance jump = user.getAttribute(Attributes.JUMP_STRENGTH);
         double gravity = user.getAttributeValue(Attributes.GRAVITY);
-        double jumpBefore = TimeErase.jumpHeight(jump.getValue(), gravity);
+        double jumpBefore = MovementBoosts.jumpHeight(jump.getValue(), gravity);
 
         helper.assertTrue(pressV(user, 0) == StandAbilities.Result.USED, "V did not start Time Erase");
         helper.assertTrue(TimeErase.isActive(user), "Time Erase is not on");
@@ -118,7 +119,7 @@ public class TimeEraseGameTest {
         helper.assertTrue(ErasedPlayers.isErased(user) && user.isInvisible(), "the user is not erased and invisible");
         helper.assertFalse(user.isPickable(), "the user can still be aimed at");
         helper.assertTrue(speed.getModifier(TimeErase.SPEED_ID) != null, "no speed bonus");
-        double jumpDuring = TimeErase.jumpHeight(jump.getValue(), gravity);
+        double jumpDuring = MovementBoosts.jumpHeight(jump.getValue(), gravity);
         double expected = jumpBefore + ModCommonConfig.TIME_ERASE_JUMP_BONUS.get();
         helper.assertTrue(Math.abs(jumpDuring - expected) < 0.01, "jumps " + jumpDuring + " high, not " + expected);
 
