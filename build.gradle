@@ -80,6 +80,14 @@ neoForge {
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
         }
 
+        // Dev only: plays Time Erase in a copy of run/saves/New World, saves screenshots to run/screenshots/tour_*.png
+        // and quits (client/dev/ScreenshotTour).
+        screenshotClient {
+            client()
+            programArguments.addAll '--quickPlaySingleplayer', 'CR Screenshots', '--width', '1280', '--height', '720'
+            systemProperty 'craftingrequiem.screenshotTour', 'true'
+        }
+
         data {
             data()
             // example of overriding the workingDirectory set in configureEach above, uncomment if you want to use it
@@ -131,6 +139,7 @@ dependencies {
 // GameTest classes (*GameTest.java) are dev-only and stay out of the mod jar.
 tasks.named('jar', Jar).configure {
     exclude('**/*GameTest.class', '**/*GameTest$*.class')
+    exclude('com/reg21meme/jojo/client/dev/**') // the dev-only screenshot tour
 }
 
 // This block of code expands all declared replace properties in the specified resource targets.
@@ -184,4 +193,18 @@ idea {
         downloadSources = true
         downloadJavadoc = true
     }
+}
+
+// The screenshot tour plays in a fresh copy of the dev world, so the real one is never touched.
+def clearTourScreenshots = tasks.register('clearTourScreenshots', Delete) {
+    delete fileTree('run/screenshots') { include 'tour_*.png' }
+}
+def prepareScreenshotWorld = tasks.register('prepareScreenshotWorld', Sync) {
+    dependsOn clearTourScreenshots
+    from 'run/saves/New World'
+    into 'run/saves/CR Screenshots'
+    exclude 'session.lock'
+}
+tasks.matching { it.name == 'runScreenshotClient' }.configureEach {
+    dependsOn prepareScreenshotWorld
 }

@@ -1,14 +1,15 @@
-"""Synthesizes the shared Stand sound effects that every Stand uses.
+"""Synthesizes the Stand combat sound effects.
 
-  stand.chop         fast hand-blade swipes (whooshes, not punches), 3 variants
-  stand.chop_hit     a crisp slap when the chop lands, 2 variants
-  stand.block        the guard going up
-  stand.block_hit    a hit absorbed by the guard, 2 variants
-  stand.guard_break  a block breaker smashing through the guard
+  king_crimson.chop       King Crimson's chop: fast hand-blade swipes (whooshes, not punches), 3 takes
+  king_crimson.chop_hit   the chop landing: a crisp slap, 2 takes
+  stand.block             shared by every Stand: the guard going up
+  stand.block_hit         shared: a hit absorbed by the guard, 2 takes
+  stand.guard_break       shared: a block breaker smashing through the guard
 
-Writes mono OGG Vorbis into assets/craftingrequiem/sounds/stand/, merges the
-events into sounds.json (keeping every other entry, such as Stand summon
-sounds), and draws waveforms + spectrograms into previews/sounds/.
+Every take is its own sound event ("<group><n>", e.g. king_crimson.chop2) sharing the group's subtitle;
+the mod's SoundTakes picks one, never the same twice in a row. Writes mono OGG Vorbis into
+assets/craftingrequiem/sounds/<folder>/, merges the events into sounds.json (keeping every other
+entry), and draws waveforms + spectrograms into previews/sounds/.
 
 Run from the repo root:  python tools/sounds/make_stand_sounds.py
 """
@@ -21,8 +22,6 @@ import soundfile as sf
 ROOT = Path(__file__).resolve().parents[2]
 NAMESPACE = "craftingrequiem"
 ASSETS = ROOT / "src/main/resources/assets" / NAMESPACE
-SOUND_FOLDER = "stand"
-SOUND_DIR = ASSETS / "sounds" / SOUND_FOLDER
 SOUNDS_JSON = ASSETS / "sounds.json"
 PREVIEW_DIR = ROOT / "previews" / "sounds"
 
@@ -176,47 +175,41 @@ def guard_break(seed):
     return finish(thump + crack + crackle + sweep + ring, 0.89)
 
 
-# event -> list of (file name, samples)
+# group ("<folder>.<name>") -> its takes; take n is the event "<group>n" and the file "<folder>/<name>n.ogg"
 def build():
     return {
-        "stand.chop": [
-            ("chop1", chop(101, 0.060, 2400.0)),
-            ("chop2", chop(202, 0.068, 2100.0)),
-            ("chop3", chop(303, 0.054, 2700.0)),
-        ],
-        "stand.chop_hit": [
-            ("chop_hit1", chop_hit(404, 230.0)),
-            ("chop_hit2", chop_hit(505, 200.0)),
-        ],
-        "stand.block": [
-            ("block", block(606)),
-        ],
-        "stand.block_hit": [
-            ("block_hit1", block_hit(707, 1.0)),
-            ("block_hit2", block_hit(808, 1.08)),
-        ],
-        "stand.guard_break": [
-            ("guard_break", guard_break(909)),
-        ],
+        "king_crimson.chop": [chop(101, 0.060, 2400.0), chop(202, 0.068, 2100.0), chop(303, 0.054, 2700.0)],
+        "king_crimson.chop_hit": [chop_hit(404, 230.0), chop_hit(505, 200.0)],
+        "stand.block": [block(606)],
+        "stand.block_hit": [block_hit(707, 1.0), block_hit(808, 1.08)],
+        "stand.guard_break": [guard_break(909)],
     }
+
+
+def takes(groups):
+    """(group, event, folder, file name, samples) for every take."""
+    for group, samples in groups.items():
+        folder, name = group.split(".", 1)
+        for n, take in enumerate(samples, start=1):
+            yield group, f"{group}{n}", folder, f"{name}{n}", take
 
 
 # ---------------------------------------------------------------- output
 
-def write_sounds(events):
-    SOUND_DIR.mkdir(parents=True, exist_ok=True)
-    for files in events.values():
-        for name, samples in files:
-            sf.write(SOUND_DIR / f"{name}.ogg", samples.astype(np.float32), SR, format="OGG", subtype="VORBIS")
+def write_sounds(groups):
+    for _, _, folder, name, samples in takes(groups):
+        (ASSETS / "sounds" / folder).mkdir(parents=True, exist_ok=True)
+        sf.write(ASSETS / "sounds" / folder / f"{name}.ogg", samples.astype(np.float32), SR,
+                 format="OGG", subtype="VORBIS")
 
 
-def merge_sounds_json(events):
+def merge_sounds_json(groups):
     """Adds or replaces only this script's events; everything else in sounds.json is kept."""
     data = json.loads(SOUNDS_JSON.read_text(encoding="utf-8")) if SOUNDS_JSON.exists() else {}
-    for event, files in events.items():
+    for group, event, folder, name, _ in takes(groups):
         data[event] = {
-            "subtitle": f"subtitles.{NAMESPACE}.{event}",
-            "sounds": [f"{NAMESPACE}:{SOUND_FOLDER}/{name}" for name, _ in files],
+            "subtitle": f"subtitles.{NAMESPACE}.{group}",
+            "sounds": [f"{NAMESPACE}:{folder}/{name}"],
         }
     SOUNDS_JSON.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
 
@@ -227,7 +220,7 @@ def write_preview(events):
     import matplotlib.pyplot as plt
 
     PREVIEW_DIR.mkdir(parents=True, exist_ok=True)
-    rows = [(name, samples) for files in events.values() for name, samples in files]
+    rows = [(event, samples) for _, event, _, _, samples in takes(events)]
     fig, axes = plt.subplots(len(rows), 2, figsize=(12, 1.9 * len(rows)), gridspec_kw={"width_ratios": [1, 2]})
     for (name, samples), (wave_ax, spec_ax) in zip(rows, axes):
         t = np.arange(len(samples)) / SR
@@ -252,11 +245,10 @@ def main():
     write_sounds(events)
     merge_sounds_json(events)
     write_preview(events)
-    for event, files in events.items():
-        for name, samples in files:
-            rms = 20 * np.log10(np.sqrt(np.mean(samples ** 2)))
-            print(f"{event:18s} {name:12s} {len(samples) / SR:.2f}s  rms {rms:6.1f} dBFS")
-    print(f"wrote {SOUND_DIR.relative_to(ROOT)}, {SOUNDS_JSON.relative_to(ROOT)}, {PREVIEW_DIR.relative_to(ROOT)}")
+    for _, event, folder, name, samples in takes(events):
+        rms = 20 * np.log10(np.sqrt(np.mean(samples ** 2)))
+        print(f"{event:24s} {folder}/{name}.ogg  {len(samples) / SR:.2f}s  rms {rms:6.1f} dBFS")
+    print(f"wrote {SOUNDS_JSON.relative_to(ROOT)} and {PREVIEW_DIR.relative_to(ROOT)}")
 
 
 if __name__ == "__main__":

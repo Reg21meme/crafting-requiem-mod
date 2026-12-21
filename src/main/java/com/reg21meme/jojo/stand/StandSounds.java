@@ -5,6 +5,7 @@ import javax.annotation.Nullable;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.protocol.game.ClientboundSoundEntityPacket;
+import net.minecraft.network.protocol.game.ClientboundStopSoundPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
@@ -27,8 +28,16 @@ public final class StandSounds {
 
     /** The player's own voice: everyone in range hears it, Stand user or not. Does nothing for null. */
     public static void playVoice(ServerPlayer speaker, @Nullable SoundTakes voice) {
-        if (voice != null) {
-            speaker.level().playSound(null, speaker, voice.next(speaker.getRandom()), SoundSource.PLAYERS, 1f, 1f);
+        playForEveryone(speaker, voice);
+    }
+
+    /**
+     * A sound everyone in range hears, Stand user or not, following {@code source}: voices, and combat
+     * sounds such as a chop landing or a hit on a guard. Does nothing for null.
+     */
+    public static void playForEveryone(Entity source, @Nullable SoundTakes sound) {
+        if (sound != null && !source.level().isClientSide) {
+            source.level().playSound(null, source, sound.next(source.getRandom()), SoundSource.PLAYERS, 1f, 1f);
         }
     }
 
@@ -50,6 +59,18 @@ public final class StandSounds {
         for (ServerPlayer listener : standUsersInRange(level, source.position(), sound.getRange(volume))) {
             listener.connection.send(packet);
         }
+    }
+
+    /** A sound only {@code listener} hears, following them: one that goes with something on their own screen. */
+    public static void playTo(ServerPlayer listener, SoundEvent sound) {
+        Holder<SoundEvent> holder = BuiltInRegistries.SOUND_EVENT.wrapAsHolder(sound);
+        listener.connection.send(new ClientboundSoundEntityPacket(
+                holder, SoundSource.PLAYERS, listener, 1f, 1f, listener.getRandom().nextLong()));
+    }
+
+    /** Stops {@code sound} for {@code listener} (every playing copy of it in the players' sound category). */
+    public static void stopFor(ServerPlayer listener, SoundEvent sound) {
+        listener.connection.send(new ClientboundStopSoundPacket(sound.getLocation(), SoundSource.PLAYERS));
     }
 
     /** The players within {@code range} of {@code pos} who have a Stand. */

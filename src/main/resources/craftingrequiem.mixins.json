@@ -1,0 +1,19 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.reg21meme.jojo.client.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "CompositeRenderTypeAccessor",
+    "CompositeStateAccessor",
+    "EntityGlowColourMixin",
+    "EntityShowSelfMixin",
+    "KeyMappingMixin",
+    "MinecraftMixin",
+    "TextureStateShardInvoker",
+    "WalkAnimationStateAccessor"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

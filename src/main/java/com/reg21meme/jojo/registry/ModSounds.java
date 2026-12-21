@@ -14,26 +14,52 @@ public final class ModSounds {
     public static final DeferredRegister<SoundEvent> SOUND_EVENTS =
             DeferredRegister.create(Registries.SOUND_EVENT, CraftingRequiem.MODID);
 
-    // Shared by every Stand. Made by tools/sounds/make_stand_sounds.py (files + sounds.json entries).
-    /** The basic attack swinging: a fast swipe, not a punch. */
-    public static final DeferredHolder<SoundEvent, SoundEvent> STAND_CHOP = register("stand.chop");
-    /** The basic attack landing. */
-    public static final DeferredHolder<SoundEvent, SoundEvent> STAND_CHOP_HIT = register("stand.chop_hit");
-    /** The guard going up. */
-    public static final DeferredHolder<SoundEvent, SoundEvent> STAND_BLOCK = register("stand.block");
-    /** A hit absorbed by the guard. */
-    public static final DeferredHolder<SoundEvent, SoundEvent> STAND_BLOCK_HIT = register("stand.block_hit");
-    /** A block breaker smashing through the guard. */
-    public static final DeferredHolder<SoundEvent, SoundEvent> STAND_GUARD_BREAK = register("stand.guard_break");
+    // Each take is its own event ("<name>1", "<name>2", ...); SoundTakes picks one, never the same one
+    // twice in a row. Synthesized ones come from tools/sounds/make_stand_sounds.py, recorded ones from
+    // tools/sounds/import_user_sounds.py (both write the files and the sounds.json entries).
 
-    // One Stand each, from the user's recordings (tools/sounds/import_user_sounds.py). Each take is its
-    // own event ("<name>1", "<name>2", ...); SoundTakes picks one and never the same one twice in a row.
+    // Block: shared by every Stand. Everyone nearby hears these.
+    /** The guard going up. */
+    public static final SoundTakes STAND_BLOCK = takes("stand.block", 1);
+    /** A hit absorbed by the guard. */
+    public static final SoundTakes STAND_BLOCK_HIT = takes("stand.block_hit", 2);
+    /** A block breaker smashing through the guard. */
+    public static final SoundTakes STAND_GUARD_BREAK = takes("stand.guard_break", 1);
+
+    // King Crimson
+    /** King Crimson's basic attack swinging: a fast swipe, not a punch. Everyone nearby hears it. */
+    public static final SoundTakes KING_CRIMSON_CHOP = takes("king_crimson.chop", 3);
+    /** King Crimson's chop landing. Everyone nearby hears it. */
+    public static final SoundTakes KING_CRIMSON_CHOP_HIT = takes("king_crimson.chop_hit", 2);
     /** King Crimson's user calling it out. Everyone nearby hears it. */
     public static final SoundTakes KING_CRIMSON_SUMMON_VOICE = takes("king_crimson.summon_voice", 3);
     /** King Crimson coming out, at the same moment as the voice. Only Stand users hear it. */
     public static final SoundTakes KING_CRIMSON_SUMMON_EFFECT = takes("king_crimson.summon_effect", 4);
     /** King Crimson going back in (the recording, plus deeper, higher and echo versions). Only Stand users hear it. */
     public static final SoundTakes KING_CRIMSON_UNSUMMON_EFFECT = takes("king_crimson.unsummon_effect", 4);
+    /**
+     * King Crimson's Time Skip (X), following the user to where they land. Only Stand users hear it.
+     * The same take plays again 25% of the time (the user's choice), the other one 75%.
+     */
+    public static final SoundTakes KING_CRIMSON_TIME_SKIP_EFFECT = takes("king_crimson.time_skip_effect", 2).repeating(0.25);
+    /**
+     * King Crimson's Time Erase (V): the long effect under the shout, heard only by the user (9.5 s, ending as
+     * the time runs out). If they end Time Erase early it stops and they hear the ending effect instead.
+     */
+    public static final SoundTakes KING_CRIMSON_TIME_ERASE_USER_EFFECT = takes("king_crimson.time_erase_user_effect", 1);
+    /** King Crimson's Time Erase ending, with the pink sweep: the other Stand users near it, and the user only if they end it early. */
+    public static final SoundTakes KING_CRIMSON_TIME_ERASE_END_EFFECT = takes("king_crimson.time_erase_end_effect", 1);
+    /** King Crimson's user as Epitaph (C) opens. Everyone nearby hears it. */
+    public static final SoundTakes KING_CRIMSON_EPITAPH_VOICE = takes("king_crimson.epitaph_voice", 1);
+    /**
+     * King Crimson's Epitaph (C) opening, under the voice: heard only by the user, all of it (4-5 s, shorter than
+     * the window). If the window closes early (C again, a dodge, G, ...) it stops there.
+     */
+    public static final SoundTakes KING_CRIMSON_EPITAPH_EFFECT = takes("king_crimson.epitaph_effect", 3);
+    /** King Crimson's user as Donut Punch (Z) is pressed, hit or miss. Everyone nearby hears it. */
+    public static final SoundTakes KING_CRIMSON_DONUT_PUNCH_VOICE = takes("king_crimson.donut_punch_voice", 3);
+    /** Donut Punch (Z) going through its target, only when it hits (nothing on a miss). Everyone nearby hears it. */
+    public static final SoundTakes KING_CRIMSON_DONUT_PUNCH_EFFECT = takes("king_crimson.donut_punch_effect", 3);
 
     private static SoundTakes takes(String name, int count) {
         List<DeferredHolder<SoundEvent, SoundEvent>> takes = new ArrayList<>();

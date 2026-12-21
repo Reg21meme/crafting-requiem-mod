@@ -31,3 +31,10 @@ description='''${mod_description}'''
     versionRange="${geckolib_version_range}"
     ordering="AFTER"
     side="BOTH"
+
+# Mixins (client only: lets Stand Attack/Block share the mouse buttons without showing as conflicts)
+[[mixins]]
+config="craftingrequiem.mixins.json"
+
+[[mixins]]
+config="craftingrequiem.common.mixins.json"

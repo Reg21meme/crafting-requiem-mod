@@ -8,5 +8,49 @@ public final class ModColors {
     /** Stands render untinted; only their alpha changes while they come out or go back in. */
     public static final int STAND_TINT = 0xFFFFFFFF;
 
+    // ---- King Crimson's Time Erase (the user's view; the shaders get these as uniforms)
+    /** Outline of every captured mob and player, seen through walls. */
+    public static final int TIME_ERASE_OUTLINE = 0xFFFF1E3C;
+    /** The see-through ghost standing where a captured mob or player will be snapped back to. */
+    public static final int TIME_ERASE_GHOST = 0x80FF2E63;
+    /** Black ink on the edges of the blocks that touch air, and of the floating ground. */
+    public static final int TIME_ERASE_INK = 0xFF000000;
+    /** The hole a floating piece of ground leaves behind. */
+    public static final int TIME_ERASE_HOLE = 0xF00A0414;
+    /** The world, darkened and pushed toward purple (multiplied in). */
+    public static final int TIME_ERASE_GRADE = 0xFFB880EB;
+    /** Space: the near-black base, the two nebula hazes, and the big stars' glows. */
+    public static final int TIME_ERASE_SPACE = 0xFF030107;
+    public static final int TIME_ERASE_NEBULA = 0xFF26104A;
+    public static final int TIME_ERASE_NEBULA_RED = 0xFF3A0A2C;
+    public static final int TIME_ERASE_STAR_PINK = 0xFFFF8CCC;
+    public static final int TIME_ERASE_STAR_BLUE = 0xFF99B3FF;
+    /** The jagged aura on the screen edges, from its root at the edge to its tip, and its dark speckles. */
+    public static final int TIME_ERASE_AURA_ROOT = 0xFF73001A;
+    public static final int TIME_ERASE_AURA_HOT = 0xFFFF2E6B;
+    public static final int TIME_ERASE_AURA_TIP = 0xFFFF9ED2;
+    public static final int TIME_ERASE_AURA_SPECKLE = 0xFF140008;
+
+    // ---- King Crimson's Donut Punch and Bleeding
+    /** Bleeding's colour in the effect list. */
+    public static final int BLEEDING = 0xFF9E0B16;
+    /** A drop of blood dripping from a bleeding mob or player. */
+    public static final int BLEED_DRIP = 0xFF8A0610;
+    /** The spray of blood out of the target's back when a Donut Punch goes through. */
+    public static final int DONUT_PUNCH_SPRAY = 0xFFB0101C;
+
+    // ---- King Crimson's Epitaph (the user's view)
+    /** The red pulse on the screen edges while Epitaph is open. */
+    public static final int EPITAPH_PULSE = 0xFFD01030;
+    /** The flash when Epitaph dodges a hit. */
+    public static final int EPITAPH_FLASH = 0xFFFF4A6E;
+    /** The ring of dots round Epitaph's face at the top of the screen: the time left, and the time gone. */
+    public static final int EPITAPH_RING_LEFT = 0xFFFF3355;
+    public static final int EPITAPH_RING_GONE = 0x66300810;
+    /** The time left's inner and outer edge pixels, in the pixel-art ring. */
+    public static final int EPITAPH_RING_EDGE = 0xFFA81430;
+    /** The red afterimage Stand users see where the user was before Epitaph's dodge. */
+    public static final int EPITAPH_AFTERIMAGE = 0xFFE8325A;
+
     private ModColors() {}
 }

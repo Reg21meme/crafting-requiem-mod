@@ -9,7 +9,7 @@ For every event in IMPORTS, each take is:
      under the voice, so the effect is clearly there but never drowns the words,
   4. kept under PEAK_CEILING by a gentle look-ahead limiter (a quiet take with sharp peaks can be
      raised without clipping),
-  5. written as OGG Vorbis into assets/craftingrequiem/sounds/<folder>/.
+  5. written as OGG Vorbis (best quality) into assets/craftingrequiem/sounds/<folder>/.
 
 Every take is its own sound event (<folder>.<name>) in sounds.json (all other entries are kept),
 sharing the group's subtitle. The server picks the take (SoundTakes in the mod), so the same take
@@ -27,7 +27,7 @@ from pathlib import Path
 import numpy as np
 import soundfile as sf
 from scipy.ndimage import minimum_filter1d
-from scipy.signal import butter, lfilter, resample_poly, sosfilt
+from scipy.signal import butter, fftconvolve, lfilter, resample_poly, sosfilt
 
 ROOT = Path(__file__).resolve().parents[2]
 NAMESPACE = "craftingrequiem"
@@ -49,6 +49,8 @@ TAIL = 0.10              # seconds kept after the last sound
 FADE_IN = 0.005
 FADE_OUT = 0.04
 CUT_FADE = 0.4           # seconds of fade-out when a take is cut to max_seconds, so it dies away
+VORBIS_COMPRESSION = 0.0  # libsndfile's scale: 0 = best quality (~230 kbps mono). Its default (~130 kbps) adds
+                          # audible grit to noisy sounds such as whooshes, and the files stay small either way
 
 
 @dataclass
@@ -57,6 +59,7 @@ class Import:
     folder: str           # assets/<ns>/sounds/<folder>/; each take's event is "<folder>.<name>"
     lufs: float           # every take of the group is set to this loudness...
     takes: list           # [(file in audio/, output name[, variation]), ...]; a variation makes a new
+                          # (files are sorted by Stand: "king_crimson/..." is audio/king_crimson/...)
                           # take from a recording (see "variations" below)
     window: float = None  # ...measured over only the first `window` seconds (None: the whole take)
     max_seconds: float = None  # a take longer than this is cut to it and fades out; shorter takes are untouched
@@ -99,31 +102,178 @@ def echo(x):
     return layered((x, 1.0, 0.0), (lowpass(x, 2500), 0.35, 0.09), (lowpass(x, 1500), 0.18, 0.18))
 
 
+def without_end(fraction):
+    """Drops the last `fraction` of a recording, e.g. a click left at the end of a badly cut file.
+
+    It runs before the silence trim, so the take still ends on its own tail and fade.
+    """
+    def cut(x):
+        return x[:int(len(x) * (1 - fraction))]
+    return cut
+
+
+def without_start(seconds):
+    """Drops the first `seconds` of a recording, e.g. a faint lead-in the silence trim keeps.
+
+    It runs before the silence trim, so the take still starts with the usual lead-in and fade.
+    """
+    def cut(x):
+        return x[int(seconds * SR):]
+    return cut
+
+
+def louder_from(seconds, db, ramp=0.2):
+    """Everything after `seconds` (in the recording) `db` louder, rising over `ramp` seconds.
+
+    Loudness is set over the start of a take (its window), so this lifts a later part against it.
+    """
+    def lift(x):
+        t = np.arange(len(x)) / SR
+        rise = np.clip((t - seconds) / ramp, 0, 1)
+        return x * (1 + (10 ** (db / 20) - 1) * (0.5 - 0.5 * np.cos(np.pi * rise)))
+    return lift
+
+
+def looped(at, back, crossfade=0.06):
+    """Plays to `at` seconds, then jumps back `back` seconds and plays on to the end: the part in between
+    plays twice, so the take is `back` seconds longer and nothing is cut.
+
+    Pick a spot where the sound matches itself `back` seconds earlier, so the crossfaded seam can't be heard.
+    """
+    def loop(x):
+        b, a, h = int(at * SR), int((at - back) * SR), int(crossfade * SR / 2)
+        fade = np.linspace(0, 1, 2 * h)
+        seam = x[b - h:b + h] * (1 - fade) + x[a - h:a + h] * fade
+        return np.concatenate([x[:b - h], seam, x[a + h:]])
+    return loop
+
+
+# Clean-up for rough recordings (low-bitrate MP3s, cut hard at both ends). Combine steps with then().
+
+def then(*steps):
+    """Runs several variations one after the other."""
+    def run(x):
+        for step in steps:
+            x = step(x)
+        return x
+    return run
+
+
+def soften_grit(x):
+    """About -6 dB above 8 kHz (a gentle shelf, not a cut): tames a low-bitrate MP3's sizzle."""
+    return x - 0.5 * sosfilt(butter(2, 8000, btype="highpass", fs=SR, output="sos"), x)
+
+
+def soft_edges(x):
+    """A 12 ms fade-in where the sound starts and a 70 ms fade-out where it ends, for a file cut hard."""
+    level = np.abs(x)
+    on = np.nonzero(level > level.max() * 1e-3)[0]
+    start, end = on[0], on[-1] + 1
+    x = x.copy()
+    n_in, n_out = int(0.012 * SR), int(0.07 * SR)
+    x[start:start + n_in] *= np.linspace(0, 1, n_in) ** 2
+    x[end - n_out:end] *= 0.5 + 0.5 * np.cos(np.linspace(0, np.pi, n_out))
+    return x
+
+
+def room_tail(x, seconds=0.7, wet=0.35):
+    """A short, dark room tail (decaying filtered noise as the reverb), so a sound rings out instead of stopping dead."""
+    n = int(seconds * SR)
+    ir = np.random.default_rng(7).standard_normal(n) * np.exp(-6.9 * np.arange(n) / SR / seconds)
+    ir = sosfilt(butter(2, 3500, fs=SR, output="sos"), ir)
+    ir[:int(0.012 * SR)] = 0  # a little pre-delay
+    ir /= np.sqrt(np.sum(ir ** 2))
+    out = np.concatenate([x, np.zeros(n)])
+    reverb = np.pad(fftconvolve(x, ir), (0, 1))[:len(out)]
+    return out + wet * reverb * np.sqrt(np.mean(x ** 2) / (np.mean(reverb[:len(x)] ** 2) + 1e-12))
+
+
+cleaned = then(soften_grit, soft_edges)  # add room_tail for a sound that should ring out
+
+
 IMPORTS = [
     # The user calling King Crimson out. Everyone nearby hears it (StandSounds.playVoice).
     Import("king_crimson.summon_voice", "king_crimson", VOICE_LUFS, [
-        ("king_crimson_summon_voice1.mp3", "summon_voice1"),
-        ("king_crimson_summon_voice2.mp3", "summon_voice2"),
-        ("king_crimson_summon_voice3.mp3", "summon_voice3"),
+        ("king_crimson/king_crimson_summon_voice1.mp3", "summon_voice1"),
+        ("king_crimson/king_crimson_summon_voice2.mp3", "summon_voice2"),
+        ("king_crimson/king_crimson_summon_voice3.mp3", "summon_voice3"),
     ]),
     # King Crimson coming out, at the same moment as the voice. Only Stand users hear it.
     Import("king_crimson.summon_effect", "king_crimson", EFFECT_LUFS, [
-        ("king_crimson_summon_affect1.mp3", "summon_effect1"),
-        ("king_crimson_summon_affect2.mp3", "summon_effect2"),
-        ("king_crimson_summon_affect3.mp3", "summon_effect3"),
-        ("king_crimson_summon_affect4.mp3", "summon_effect4"),
+        ("king_crimson/king_crimson_summon_affect1.mp3", "summon_effect1"),
+        ("king_crimson/king_crimson_summon_affect2.mp3", "summon_effect2"),
+        ("king_crimson/king_crimson_summon_affect3.mp3", "summon_effect3"),
+        ("king_crimson/king_crimson_summon_affect4.mp3", "summon_effect4"),
     ], window=OVERLAP, max_seconds=EFFECT_MAX),
     # King Crimson going back in. Only Stand users hear it. Same level as the summon effects.
     Import("king_crimson.unsummon_effect", "king_crimson", EFFECT_LUFS, [
-        ("king_crimson_desummon_affect1.mp3", "unsummon_effect1"),
-        ("king_crimson_desummon_affect1.mp3", "unsummon_effect2", deeper),  # the user picked these three
-        ("king_crimson_desummon_affect1.mp3", "unsummon_effect3", higher),  # from rendered options
-        ("king_crimson_desummon_affect1.mp3", "unsummon_effect4", echo),
+        ("king_crimson/king_crimson_desummon_affect1.mp3", "unsummon_effect1"),
+        ("king_crimson/king_crimson_desummon_affect1.mp3", "unsummon_effect2", deeper),  # the user picked these three
+        ("king_crimson/king_crimson_desummon_affect1.mp3", "unsummon_effect3", higher),  # from rendered options
+        ("king_crimson/king_crimson_desummon_affect1.mp3", "unsummon_effect4", echo),
     ], window=OVERLAP, max_seconds=EFFECT_MAX),
+    # Time Skip (X). Only Stand users hear it. Same level as the other effects. Both recordings are rough
+    # (low-bitrate, cut hard), so they are cleaned up: option "A" of the rendered options, the user's pick
+    # (no tail). The mod plays the same take again 25% of the time (ModSounds).
+    Import("king_crimson.time_skip_effect", "king_crimson", EFFECT_LUFS, [
+        # take 1 ends on a stray click after the sound: drop its last 20% (silence + click) first
+        ("king_crimson/king_crimson_time_skip_affect1.mp3", "time_skip_effect1", then(without_end(0.2), cleaned)),
+        ("king_crimson/king_crimson_time_skip_affect2.mp3", "time_skip_effect2", cleaned),
+    ], window=OVERLAP, max_seconds=EFFECT_MAX),
+    # Time Erase (V): the long effect only the King Crimson user hears, under the shout (a summon voice)
+    # that everyone hears. It lasts the whole Time Erase, so it keeps its full length (no EFFECT_MAX);
+    # the mod always plays all of it, even when Time Erase ends early.
+    Import("king_crimson.time_erase_user_effect", "king_crimson", EFFECT_LUFS, [
+        # the user asked for the middle (after the opening sound ends at 2.8 s: the purple starry part) a
+        # little louder; +4 dB keeps its peaks under the ceiling, so the limiter leaves it alone.
+        # When Time Erase lasted 8.85 s, its end sweep's pink left the screen 9.35 s in, but the recording
+        # stops dead at 9.07 s; so 0.325 s of the middle plays twice (at 5.70 s it matches itself 0.325 s
+        # earlier: correlation 0.91 across the seam). The user then moved the end 0.5 s earlier (167 ticks),
+        # so now the sound runs on about 0.5 s after the pink has gone.
+        ("king_crimson/king_crimson_time_erase_affectuser.mp3", "time_erase_user_effect1",
+         then(louder_from(2.7, 4.0), looped(5.70, 0.325))),
+    ], window=OVERLAP),
+    # Time Erase ending, for the other Stand users near it (with the pink flash on their screen). No voice
+    # plays over it and it builds up to its loudest part, so it's measured over the whole take.
+    Import("king_crimson.time_erase_end_effect", "king_crimson", EFFECT_LUFS, [
+        ("king_crimson/king_crimson_time_erase_affectotherstands.mp3", "time_erase_end_effect1"),
+    ], max_seconds=EFFECT_MAX),
+    # Epitaph (C): the user's line as the window opens. Everyone nearby hears it.
+    Import("king_crimson.epitaph_voice", "king_crimson", VOICE_LUFS, [
+        ("king_crimson/king_crimson_epitaph_voice1.mp3", "epitaph_voice1"),
+    ]),
+    # Epitaph's effect, under that line. Only the King Crimson user hears it. The user asked for all of it
+    # (no EFFECT_MAX): it plays to its end when the window runs its course (it's shorter than the window)
+    # and the mod stops it when the window closes early. The line is short (0.8 s), so the effect is
+    # measured over just that much, the part under it (over OVERLAP it came out only +2 dB under it).
+    Import("king_crimson.epitaph_effect", "king_crimson", EFFECT_LUFS, [
+        ("king_crimson/king_crimson_epitaph_affect1.mp3", "epitaph_effect1"),
+        # take 2 opens with half a second of faint rustle (30 dB under the rest) before its hit at 1.30 s:
+        # dropped, so every take hits the moment the window opens
+        ("king_crimson/king_crimson_epitaph_affect2.mp3", "epitaph_effect2", without_start(1.28)),
+        ("king_crimson/king_crimson_epitaph_affect3.mp3", "epitaph_effect3"),
+    ], window=0.8),
+    # Donut Punch (Z): the user's shout as Z is pressed, hit or miss. Everyone nearby hears it.
+    Import("king_crimson.donut_punch_voice", "king_crimson", VOICE_LUFS, [
+        ("king_crimson/king_crimson_donut_voice1.mp3", "donut_punch_voice1"),
+        ("king_crimson/king_crimson_donut_voice2.mp3", "donut_punch_voice2"),
+        ("king_crimson/king_crimson_donut_voice3.mp3", "donut_punch_voice3"),
+    ]),
+    # The punch going through, only when it hits (0.5 s into the shout). Everyone nearby hears it. Kept whole (no EFFECT_MAX): take 3
+    # is two blows, the second 1.75 s in, which a 2.5 s cut would fade out half way. Measured over the
+    # shortest shout (0.7 s), so even that one stays on top (the blows are loudest at the start).
+    Import("king_crimson.donut_punch_effect", "king_crimson", EFFECT_LUFS, [
+        ("king_crimson/king_crimson_donut_affect1.mp3", "donut_punch_effect1"),
+        ("king_crimson/king_crimson_donut_affect2.mp3", "donut_punch_effect2"),
+        ("king_crimson/king_crimson_donut_affect3.mp3", "donut_punch_effect3"),
+    ], window=0.7),
 ]
 
 # (voice group, effect group) pairs that start at the same moment: checked at the end
-MIX_CHECKS = [("king_crimson.summon_voice", "king_crimson.summon_effect")]
+MIX_CHECKS = [("king_crimson.summon_voice", "king_crimson.summon_effect"),
+              ("king_crimson.summon_voice", "king_crimson.time_erase_user_effect"),
+              ("king_crimson.epitaph_voice", "king_crimson.epitaph_effect"),
+              ("king_crimson.donut_punch_voice", "king_crimson.donut_punch_effect")]
 
 
 # ---------------------------------------------------------------- loudness (ITU-R BS.1770)
@@ -289,7 +439,8 @@ def main():
         for source, name, *variation in imp.takes:
             raw, x, info = process(INBOX / source, imp.lufs, imp.window, imp.max_seconds, *variation)
             target = out_dir / f"{name}.ogg"
-            sf.write(target, x.astype(np.float32), SR, format="OGG", subtype="VORBIS")
+            sf.write(target, x.astype(np.float32), SR, format="OGG", subtype="VORBIS",
+                     compression_level=VORBIS_COMPRESSION)
             check, _ = sf.read(target)  # measure what the game will actually play
             print(f"{imp.group}  {name}: was {info['before']:6.1f} LUFS -> {measured(check, imp.window):6.1f} LUFS, "
                   f"peak {np.max(np.abs(check)):.2f}, limiter {info['limited']:5.1f} dB, "

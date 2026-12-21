@@ -5,12 +5,14 @@ import com.google.gson.JsonParser;
 import com.reg21meme.jojo.CraftingRequiem;
 import com.reg21meme.jojo.entity.StandEntity;
 import com.reg21meme.jojo.registry.ModStands;
+import com.reg21meme.jojo.stand.StandAbility;
 import com.reg21meme.jojo.stand.StandManager;
 import com.reg21meme.jojo.stand.StandType;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -36,9 +38,13 @@ public class StandGameTest {
         helper.getLevel().getServer().getPlayerList().remove(player);
     }
 
-    /** Summoning plays "summon" then loops "idle"; putting away plays "unsummon" (see StandEntity). */
+    /**
+     * Summoning plays "summon" then loops "idle"; putting away plays "unsummon"; blocking loops "block"
+     * (see StandEntity). Every step of a basic attack combo has its own one-shot animation that fits in
+     * {@link StandEntity#ATTACK_TICKS}.
+     */
     @GameTest(template = "empty_3x3x3")
-    public static void everyStandHasSummonIdleAndUnsummonAnimations(GameTestHelper helper) {
+    public static void everyStandHasItsAnimations(GameTestHelper helper) {
         for (StandType type : ModStands.REGISTRY) {
             String name = BuiltInRegistries.ENTITY_TYPE.getKey(type.entityType()).getPath();
             String file = "/assets/" + CraftingRequiem.MODID + "/animations/entity/" + name + ".animation.json";
@@ -46,9 +52,26 @@ public class StandGameTest {
                 helper.assertTrue(in != null, "missing animation file " + file);
                 JsonObject animations = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8))
                         .getAsJsonObject().getAsJsonObject("animations");
-                for (String animation : new String[] {"summon", "idle", "unsummon"}) {
+                for (String animation : new String[] {"summon", "idle", "unsummon", "block"}) {
                     String key = "animation." + name + "." + animation;
                     helper.assertTrue(animations.has(key), file + " has no " + key);
+                }
+                for (String animation : type.basicAttack().map(StandType.BasicAttack::comboAnimations).orElse(List.of())) {
+                    String key = "animation." + name + "." + animation;
+                    helper.assertTrue(animations.has(key), file + " has no " + key);
+                    double length = animations.getAsJsonObject(key).get("animation_length").getAsDouble();
+                    helper.assertTrue(length <= StandEntity.ATTACK_TICKS / 20.0,
+                            key + " is " + length + "s, longer than the attack (" + StandEntity.ATTACK_TICKS + " ticks)");
+                }
+                for (StandAbility ability : type.abilities().values()) {
+                    if (ability.animation() == null) {
+                        continue;
+                    }
+                    String key = "animation." + name + "." + ability.animation();
+                    helper.assertTrue(animations.has(key), file + " has no " + key + " (for " + ability.name() + ")");
+                    double length = animations.getAsJsonObject(key).get("animation_length").getAsDouble();
+                    helper.assertTrue(length <= StandEntity.ATTACK_HOLD_TICKS / 20.0,
+                            key + " is " + length + "s, longer than the Stand stays out (" + StandEntity.ATTACK_HOLD_TICKS + " ticks)");
                 }
             } catch (IOException e) {
                 helper.fail("could not read " + file + ": " + e);

@@ -1,0 +1,17 @@
+{
+  "vertex": "craftingrequiem:time_erase_edge",
+  "fragment": "craftingrequiem:time_erase_edge",
+  "samplers": [],
+  "uniforms": [
+    { "name": "ModelViewMat", "type": "matrix4x4", "count": 16, "values": [ 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0 ] },
+    { "name": "ProjMat", "type": "matrix4x4", "count": 16, "values": [ 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0 ] },
+    { "name": "Time", "type": "float", "count": 1, "values": [ 0.0 ] },
+    { "name": "Coverage", "type": "float", "count": 1, "values": [ 0.0 ] },
+    { "name": "Sweep", "type": "float", "count": 2, "values": [ -10.0, -10.0 ] },
+    { "name": "ScreenSize", "type": "float", "count": 2, "values": [ 1.0, 1.0 ] },
+    { "name": "RootColor", "type": "float", "count": 4, "values": [ 1.0, 0.0, 0.0, 1.0 ] },
+    { "name": "HotColor", "type": "float", "count": 4, "values": [ 1.0, 0.0, 0.0, 1.0 ] },
+    { "name": "TipColor", "type": "float", "count": 4, "values": [ 1.0, 0.0, 0.0, 1.0 ] },
+    { "name": "SpeckleColor", "type": "float", "count": 4, "values": [ 0.0, 0.0, 0.0, 1.0 ] }
+  ]
+}

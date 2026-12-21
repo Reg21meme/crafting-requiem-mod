@@ -1,6 +1,9 @@
 package com.reg21meme.jojo.network;
 
+import com.reg21meme.jojo.stand.StandAbilities;
+import com.reg21meme.jojo.stand.StandCombat;
 import com.reg21meme.jojo.stand.StandManager;
+import com.reg21meme.jojo.stand.kingcrimson.ErasedPlayers;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
@@ -18,8 +21,28 @@ public final class ModNetwork {
                 StandManager.toggleSummon(player);
             }
         });
+        registrar.playToServer(StandInputPayload.TYPE, StandInputPayload.STREAM_CODEC, (payload, context) -> {
+            if (context.player() instanceof ServerPlayer player) {
+                StandCombat.setInput(player, payload.attackHeld(), payload.attackPressed(), payload.blockHeld(), payload.aimedAt(),
+                        payload.aimedClose());
+            }
+        });
+        registrar.playToServer(StandAbilityPayload.TYPE, StandAbilityPayload.STREAM_CODEC, (payload, context) -> {
+            if (context.player() instanceof ServerPlayer player) {
+                StandAbilities.use(player, payload.slot(), payload.input());
+            }
+        });
         // context.player() is the local player here, so no client-only classes are touched
         registrar.playToClient(SyncStandDataPayload.TYPE, SyncStandDataPayload.STREAM_CODEC, (payload, context) ->
                 StandManager.data(context.player()).setStandId(payload.standId().orElse(null)));
+        registrar.playToClient(TimeEraseStatePayload.TYPE, TimeEraseStatePayload.STREAM_CODEC, (payload, context) ->
+                ErasedPlayers.setOnClient(payload.player(), payload.erased()));
+        // these only run on a client; their handler class is client-only and is loaded the first time one arrives
+        registrar.playToClient(TimeEraseViewPayload.TYPE, TimeEraseViewPayload.STREAM_CODEC, (payload, context) ->
+                com.reg21meme.jojo.client.TimeEraseClient.onView(payload));
+        registrar.playToClient(TimeEraseFlashPayload.TYPE, TimeEraseFlashPayload.STREAM_CODEC, (payload, context) ->
+                com.reg21meme.jojo.client.TimeEraseClient.onFlash(payload));
+        registrar.playToClient(EpitaphPayload.TYPE, EpitaphPayload.STREAM_CODEC, (payload, context) ->
+                com.reg21meme.jojo.client.EpitaphClient.onPayload(payload));
     }
 }

@@ -6,6 +6,7 @@ import com.reg21meme.jojo.CraftingRequiem;
 import com.reg21meme.jojo.ModColors;
 import com.reg21meme.jojo.entity.StandEntity;
 import com.reg21meme.jojo.stand.StandManager;
+import com.reg21meme.jojo.stand.kingcrimson.ErasedPlayers;
 import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -28,6 +29,13 @@ import software.bernie.geckolib.util.Color;
  *   <li>It is drawn where the entity's client-side follow puts it: trailing a little behind its spot
  *       when the owner moves or turns, turning after the owner, and leaning into their movement.</li>
  *   <li>It fades in while coming out of the owner's body and fades out going back in.</li>
+ *   <li>In first person its owner sees it see-through ({@link #FIRST_PERSON_OPACITY}), so it never
+ *       hides what is in front of them when it steps in front to attack or block, and it fades out
+ *       completely while it passes right by their eyes ({@link #NEAR_HIDDEN}). Everyone else, and the
+ *       owner in third person, sees it solid.</li>
+ *   <li>A see-through Stand is drawn in two passes so its overlapping parts don't flicker
+ *       ({@link StandRenderTypes}, {@link StandGhostLayer}), after the rest of the world
+ *       ({@link StandGhostPass}), so it never hides what is behind it.</li>
  *   <li>Its head turns toward where the owner looks ({@link StandModel}).</li>
  * </ul>
  */
@@ -36,11 +44,23 @@ public class StandRenderer extends GeoEntityRenderer<StandEntity> {
     public static final float PLAYER_SCALE = 0.9375f;
     /** The Stand leans about this height (model units, about waist height). */
     private static final float LEAN_PIVOT = 1.0f;
+    /** How opaque its owner sees their own Stand in first person (1 = solid). */
+    public static final float FIRST_PERSON_OPACITY = 0.35f;
+    /**
+     * In first person, the Stand is hidden while its upper body is closer than this to the camera (in
+     * blocks), and fully see-through again from {@link #NEAR_VISIBLE}: when it darts from behind its owner
+     * to the front it passes right by their eyes, and would fill the screen for a moment.
+     */
+    private static final double NEAR_HIDDEN = 0.5;
+    private static final double NEAR_VISIBLE = 0.8;
+    /** Height of the Stand's upper body above its feet, in blocks, for that distance. */
+    private static final double UPPER_BODY = 1.55;
 
     public StandRenderer(EntityRendererProvider.Context context, String name) {
         super(context, new StandModel(CraftingRequiem.id(name)));
         withScale(PLAYER_SCALE);
         this.shadowRadius = 0f;
+        addRenderLayer(new StandGhostLayer(this));
     }
 
     @Override
@@ -48,6 +68,10 @@ public class StandRenderer extends GeoEntityRenderer<StandEntity> {
         Player viewer = Minecraft.getInstance().player;
         if (viewer == null || !StandManager.data(viewer).hasStand()) {
             return false; // only Stand users can see Stands
+        }
+        Player owner = entity.getOwner();
+        if (owner != null && owner != viewer && ErasedPlayers.isErased(owner)) {
+            return false; // an erased player's Stand is erased too
         }
         return super.shouldRender(entity, frustum, camX, camY, camZ);
     }
@@ -64,6 +88,14 @@ public class StandRenderer extends GeoEntityRenderer<StandEntity> {
         float progress = entity.getEmergeProgress(partialTick);
         if (owner == mc.getCameraEntity() && mc.options.getCameraType().isFirstPerson() && progress < 1f) {
             return; // don't fill the owner's screen while it passes through their head
+        }
+        float opacity = opacity(entity, partialTick);
+        if (opacity < 0.01f) {
+            return; // faded out completely
+        }
+        if (opacity < 1f && !StandGhostPass.isDrawing()) {
+            StandGhostPass.queue(entity, partialTick); // drawn after the rest of the world
+            return;
         }
         Vec3 drawn = entity.getRenderPosition(partialTick);
         if (drawn == null) {
@@ -97,9 +129,34 @@ public class StandRenderer extends GeoEntityRenderer<StandEntity> {
         return Mth.rotLerp(partialTick, owner.yBodyRotO, owner.yBodyRot);
     }
 
+    /**
+     * 0..1: the emerge fade; when its owner looks out in first person, also times
+     * {@link #FIRST_PERSON_OPACITY} and the fade near the camera.
+     */
+    private static float opacity(StandEntity entity, float partialTick) {
+        float opacity = entity.getEmergeProgress(partialTick);
+        Minecraft mc = Minecraft.getInstance();
+        Player owner = entity.getOwner();
+        if (owner != null && owner == mc.getCameraEntity() && mc.options.getCameraType().isFirstPerson()) {
+            Vec3 drawn = entity.getRenderPosition(partialTick);
+            if (drawn == null) {
+                drawn = entity.getPosition(partialTick);
+            }
+            double distance = mc.gameRenderer.getMainCamera().getPosition().distanceTo(drawn.add(0, UPPER_BODY, 0));
+            float near = (float) Mth.clamp((distance - NEAR_HIDDEN) / (NEAR_VISIBLE - NEAR_HIDDEN), 0.0, 1.0);
+            opacity *= FIRST_PERSON_OPACITY * near * near * (3f - 2f * near);
+        }
+        return opacity;
+    }
+
+    /** Whether the Stand is drawn see-through this frame (then in two passes, see {@link StandRenderTypes}). */
+    public boolean isSeeThrough(StandEntity entity, float partialTick) {
+        return opacity(entity, partialTick) < 1f;
+    }
+
     @Override
     public Color getRenderColor(StandEntity entity, float partialTick, int packedLight) {
-        int alpha = Mth.clamp(Math.round(entity.getEmergeProgress(partialTick) * 255f), 0, 255);
+        int alpha = Mth.clamp(Math.round(opacity(entity, partialTick) * 255f), 0, 255);
         int tint = ModColors.STAND_TINT;
         return Color.ofARGB(alpha, (tint >> 16) & 0xFF, (tint >> 8) & 0xFF, tint & 0xFF);
     }
@@ -108,8 +165,9 @@ public class StandRenderer extends GeoEntityRenderer<StandEntity> {
     @Override
     public RenderType getRenderType(StandEntity entity, ResourceLocation texture, @Nullable MultiBufferSource bufferSource,
                                     float partialTick) {
-        return entity.getEmergeProgress(partialTick) < 1f
-                ? RenderType.entityTranslucent(texture)
+        // see-through: this pass only writes depth; StandGhostLayer then draws the colour
+        return isSeeThrough(entity, partialTick)
+                ? StandRenderTypes.ghostDepth(texture)
                 : RenderType.entityCutoutNoCull(texture);
     }
 }

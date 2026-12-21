@@ -195,6 +195,26 @@ def epitaph_cubes():
     return cubes
 
 
+EPI_TOP_Z = EPI_Z - EPI_DOME[-1][1]   # the front of the dome's raised top, where the face is painted
+EPI_PUPIL = 1 / FACE_DENSITY          # a pupil is one texel of Epitaph's face
+EPI_PUPIL_DEPTH = 0.1                 # how far it stands out in front of the face (no z-fighting)
+
+
+def epitaph_pupil_bones():
+    """Epitaph's pupils, each a bone of its own so the game can move them (StandModel makes them
+    dart about while Epitaph is open). At rest they sit low and inward in the eyes; the eyes are
+    painted green all round them, one texel each way, and down, so the pupils never leave the eye."""
+    bones = []
+    for side, mirror in (("right", False), ("left", True)):
+        x0 = mx(-0.75, EPI_PUPIL, mirror)
+        y0 = EPI_CY + 0.25
+        bones.append({"name": f"epitaph_pupil_{side}", "parent": "head",
+                      "pivot": [x0 + EPI_PUPIL / 2, y0 + EPI_PUPIL / 2, EPI_TOP_Z], "cubes": [
+                          cube("epitaph_pupil", [x0, y0, EPI_TOP_Z - EPI_PUPIL_DEPTH],
+                               [EPI_PUPIL, EPI_PUPIL, EPI_PUPIL_DEPTH], mirror=mirror)]})
+    return bones
+
+
 def under_epitaph(x, y):
     """True just below Epitaph's bottom edge, where it casts a shadow on the face."""
     slabs = circle_slabs(EPI_RIM_R)
@@ -227,6 +247,7 @@ BONES = [
         cube("hood", [-4, 24, -4], [8, 8, 8], inflate=0.5),
         *epitaph_cubes(),
     ]},
+    *epitaph_pupil_bones(),
     *arm_bones("right", False),
     *arm_bones("left", True),
     *leg_bones("right", False),
@@ -436,8 +457,8 @@ EPITAPH_FACE = [
     "PPPPPPP",
     "PPPEEPP",  #       round eyes; a dark lid shadow inside each one slopes down toward
     "PPGGEEP",  #       the middle, so it glares without eyebrows
-    "PPGGKGP",  #       small pupils, set low and inward
-    "PPPGGPP",
+    "PPGGGGP",  #       the small pupils (low and inward) are their own bones, in front of
+    "PPPGGGP",  #       the face, so they can look around (epitaph_pupils)
     "PPPPPPP",  #       centre
     "PPPPDDD",  #       frown: the mouth arches up in the middle
     "PPPDTDT",  #       bared, clenched teeth
@@ -469,6 +490,10 @@ def paint_epitaph_face(face, x, y, z, b, key):
     if ch == "P" and r > EPI_R - 0.3:
         return EPITAPH_SHADE  # darker rim so the dome reads as round
     return EPITAPH_FACE_KEY[ch]
+
+
+def paint_epitaph_pupil(face, x, y, z, b, key):
+    return None if face == "back" else PUPIL
 
 
 # ------------------------------------------------------------------ body painters
@@ -667,7 +692,7 @@ def paint_boot(face, x, y, z, b, key):
 
 PAINTERS = {
     "skull": paint_skull, "hood": paint_hood,
-    "epitaph_face": paint_epitaph_face, "epitaph_rim": paint_epitaph_rim,
+    "epitaph_face": paint_epitaph_face, "epitaph_rim": paint_epitaph_rim, "epitaph_pupil": paint_epitaph_pupil,
     "torso": paint_torso, "abs": paint_abs, "abs_bulge": paint_abs_bulge, "belt": paint_belt,
     "arm": paint_arm, "joint": paint_joint, "wrist": paint_wrist, "bracer": paint_bracer, "pad": paint_pad, "pad_top": paint_pad_top, "pad_cap": paint_pad_cap,
     "leg": paint_leg, "knee": paint_knee, "knee_point": paint_knee_point, "boot": paint_boot,
@@ -772,8 +797,10 @@ def idle_pose(t):
         "root": {"position": [0, 1.0 + 1.0 * s, 0]},
         "body": {"rotation": [3 + 1.0 * s2, 0, 0]},
         "head": {"rotation": [6 + 1.5 * s2, 0, 0]},
-        "right_arm": {"rotation": [-4 + 3 * s2, 0, 8 + 2 * s]},
-        "left_arm": {"rotation": [-4 - 3 * s2, 0, -8 - 2 * s]},
+        # the shoulders' position only moves in the block (rolled forward); zero here so every
+        # animation moves the same channels
+        "right_arm": {"rotation": [-4 + 3 * s2, 0, 8 + 2 * s], "position": [0, 0, 0]},
+        "left_arm": {"rotation": [-4 - 3 * s2, 0, -8 - 2 * s], "position": [0, 0, 0]},
         "right_forearm": {"rotation": [-22 + 4 * s, 0, 0]},
         "left_forearm": {"rotation": [-22 - 4 * s, 0, 0]},
         "right_hand": {"rotation": [-12, 0, 0]},
@@ -828,8 +855,15 @@ UNSUMMON_END = {
 
 
 def blend_pose(a, b, w):
-    return {bone: {ch: [x + (y - x) * w for x, y in zip(a[bone][ch], b[bone][ch])] for ch in a[bone]}
-            for bone in a}
+    """a blended toward b by w. A channel only one of them has counts as zero in the other."""
+    def union(x, y):
+        return list(x) + [k for k in y if k not in x]
+    out = {}
+    for bone in union(a, b):
+        ca, cb = a.get(bone, {}), b.get(bone, {})
+        out[bone] = {ch: [x + (y - x) * w for x, y in zip(ca.get(ch, (0, 0, 0)), cb.get(ch, (0, 0, 0)))]
+                     for ch in union(ca, cb)}
+    return out
 
 
 def ease_out_cubic(x):
@@ -850,13 +884,361 @@ def unsummon_pose(t):
     return blend_pose(idle_pose(0), UNSUMMON_END, ease_in_cubic(min(1.0, t / UNSUMMON_LENGTH)))
 
 
+# ---- basic attack combo (left click) and block (right click)
+# Each swipe is 0.4 s (StandEntity.ATTACK_TICKS covers it). The strike lands at 0.15 s, when the server
+# applies the hit (StandCombat.HIT_DELAY_TICKS = 3 ticks). Every pose starts and ends on the first idle
+# frame, so the hand-over to and from the idle is clean. Rotation signs (from preview renders): -x swings
+# an arm or leg forward/up, a forearm -x bends up; +z lifts the right arm outward (-z the left); body +y
+# turns the Stand to its own right.
+CHOP_LENGTH = 0.4
+CHOP_STEP = 0.0125  # swipes are fast: sample them often so the arc stays round
+
+
+def posed(changes, base=None):
+    """The first idle frame (or `base`) with some bones changed."""
+    pose = {b: {c: list(v) for c, v in ch.items()} for b, ch in (base or idle_pose(0)).items()}
+    for bone, channels in changes.items():
+        pose[bone].update({c: list(v) for c, v in channels.items()})
+    return pose
+
+
+def mirrored(pose):
+    """The same pose done with the other hand: left and right swap, sideways rotations flip."""
+    out = {}
+    for bone, channels in pose.items():
+        other = bone.replace("right_", "@").replace("left_", "right_").replace("@", "left_")
+        flipped = {}
+        for channel, (x, y, z) in channels.items():
+            flipped[channel] = [-x, y, z] if channel == "position" else [x, -y, -z]
+        out[other] = flipped
+    return out
+
+
+def timeline(keys):
+    """A pose function through (time, pose) keys, eased in and out between them."""
+    def pose_at(t):
+        for (t0, a), (t1, b) in zip(keys, keys[1:]):
+            if t <= t1:
+                w = (t - t0) / (t1 - t0)
+                return blend_pose(a, b, w * w * (3 - 2 * w))
+        return keys[-1][1]
+    return pose_at
+
+
+# The combo is three swipes, not punches: the arm stays long and sweeps a wide arc across the
+# Stand's front (its owner sees it from behind, so the arc crosses their screen). A middle key keeps
+# the arm on the arc instead of cutting straight from the wind-up to the end.
+# Swipe 1: right hand, a falling diagonal from high behind the right shoulder to low on the left.
+SWIPE1_WINDUP = posed({
+    "root": {"position": [0, 0.8, 0]},
+    "body": {"rotation": [-4, 32, 0]},
+    "head": {"rotation": [0, -22, 0]},
+    "right_arm": {"rotation": [-125, 75, 0]},
+    "right_forearm": {"rotation": [-25, 0, 0]},
+    "right_hand": {"rotation": [0, 0, 0]},
+    "left_arm": {"rotation": [-50, 0, -10]},
+    "left_forearm": {"rotation": [-70, 0, 0]},
+    "right_leg": {"rotation": [6, 0, 4]},
+    "left_leg": {"rotation": [-14, 0, -4]},
+})
+SWIPE1_MID = posed({
+    "root": {"position": [0, 0.4, 0]},
+    "body": {"rotation": [6, 0, 0]},
+    "head": {"rotation": [4, 0, 0]},
+    "right_arm": {"rotation": [-100, 10, 0]},
+    "right_forearm": {"rotation": [-4, 0, 0]},
+    "left_arm": {"rotation": [-20, 0, -14]},
+    "left_forearm": {"rotation": [-65, 0, 0]},
+    "right_leg": {"rotation": [-10, 0, 4]},
+    "left_leg": {"rotation": [0, 0, -4]},
+}, base=SWIPE1_WINDUP)
+SWIPE1_STRIKE = posed({
+    "root": {"position": [0, 0.0, 0]},
+    "body": {"rotation": [12, -34, 0]},
+    "head": {"rotation": [8, 26, 0]},
+    "right_arm": {"rotation": [-72, -55, 0]},
+    "right_forearm": {"rotation": [0, 0, 0]},
+    "right_hand": {"rotation": [0, 0, 0]},
+    "left_arm": {"rotation": [12, 0, -20]},
+    "left_forearm": {"rotation": [-60, 0, 0]},
+    "right_leg": {"rotation": [-24, 0, 4]},
+    "left_leg": {"rotation": [10, 0, -4]},
+    "right_shin": {"rotation": [30, 0, 0]},
+    "left_shin": {"rotation": [16, 0, 0]},
+}, base=SWIPE1_WINDUP)
+SWIPE1_FOLLOW = posed({
+    "body": {"rotation": [14, -40, 0]},
+    "head": {"rotation": [8, 30, 0]},
+    "right_arm": {"rotation": [-64, -72, 0]},
+}, base=SWIPE1_STRIKE)
+# The strike pose is reached at SWIPE_HIT, when the server lands the hit (StandCombat.HIT_DELAY_TICKS).
+SWIPE_HIT = 0.15
+chop1_pose = timeline([(0.0, idle_pose(0)), (0.09, SWIPE1_WINDUP), (0.12, SWIPE1_MID), (SWIPE_HIT, SWIPE1_STRIKE),
+                       (0.24, SWIPE1_FOLLOW), (CHOP_LENGTH, idle_pose(0))])
+
+# Swipe 2: the same swipe with the left hand (its mirror image), so the arcs alternate.
+chop2_pose = timeline([(0.0, idle_pose(0)), (0.09, mirrored(SWIPE1_WINDUP)), (0.12, mirrored(SWIPE1_MID)),
+                       (SWIPE_HIT, mirrored(SWIPE1_STRIKE)), (0.24, mirrored(SWIPE1_FOLLOW)),
+                       (CHOP_LENGTH, idle_pose(0))])
+
+# Swipe 3, the finisher: both arms crossed in front of the chest, then flung out to the sides in an X.
+# The right arm crosses a little higher than the left so they don't pass through each other.
+SWIPE3_WINDUP = posed({
+    "root": {"position": [0, 1.6, 0]},
+    "body": {"rotation": [-10, 0, 0]},
+    "head": {"rotation": [-4, 0, 0]},
+    "right_arm": {"rotation": [-112, -42, 0]},
+    "left_arm": {"rotation": [-98, 42, 0]},
+    "right_forearm": {"rotation": [-62, 0, 0]},
+    "left_forearm": {"rotation": [-62, 0, 0]},
+    "right_hand": {"rotation": [0, 0, 0]},
+    "left_hand": {"rotation": [0, 0, 0]},
+    "right_leg": {"rotation": [-4, 0, 3]},
+    "left_leg": {"rotation": [-4, 0, -3]},
+    "right_shin": {"rotation": [10, 0, 0]},
+    "left_shin": {"rotation": [10, 0, 0]},
+})
+SWIPE3_MID = posed({
+    "root": {"position": [0, 0.6, 0]},
+    "body": {"rotation": [4, 0, 0]},
+    "right_arm": {"rotation": [-96, 8, 0]},
+    "left_arm": {"rotation": [-96, -8, 0]},
+    "right_forearm": {"rotation": [-10, 0, 0]},
+    "left_forearm": {"rotation": [-10, 0, 0]},
+}, base=SWIPE3_WINDUP)
+SWIPE3_STRIKE = posed({
+    "root": {"position": [0, -0.6, 0]},
+    "body": {"rotation": [16, 0, 0]},
+    "head": {"rotation": [10, 0, 0]},
+    "right_arm": {"rotation": [-78, 70, 0]},
+    "left_arm": {"rotation": [-78, -70, 0]},
+    "right_forearm": {"rotation": [0, 0, 0]},
+    "left_forearm": {"rotation": [0, 0, 0]},
+    "right_leg": {"rotation": [-8, 0, 12]},
+    "left_leg": {"rotation": [-8, 0, -12]},
+    "right_shin": {"rotation": [24, 0, 0]},
+    "left_shin": {"rotation": [24, 0, 0]},
+})
+SWIPE3_FOLLOW = posed({
+    "right_arm": {"rotation": [-66, 86, 0]},
+    "left_arm": {"rotation": [-66, -86, 0]},
+}, base=SWIPE3_STRIKE)
+chop3_pose = timeline([(0.0, idle_pose(0)), (0.1, SWIPE3_WINDUP), (0.125, SWIPE3_MID), (SWIPE_HIT, SWIPE3_STRIKE),
+                       (0.25, SWIPE3_FOLLOW), (CHOP_LENGTH, idle_pose(0))])
+
+# ---- Donut Punch (Z): a 0.5 s wind-up, then an underhand blow: the right fist swings from low behind the
+# hip, forward and up, in through the chest and out of the back (not a straight jab).
+# The fist goes in at DONUT_HIT, when the server lands it (the config's donutPunchWindupTicks, 10 = 0.5 s).
+# The Stand stays out in front for StandEntity.ATTACK_HOLD_TICKS (1.2 s), so the whole move fits in that.
+DONUT_LENGTH = 0.95
+DONUT_HIT = 0.5
+# Crouched and coiled: hunched forward and turned to its own right, the right arm hanging back low behind
+# the hip, the left arm out in front; knees bent deep. The head keeps glaring up at the target.
+DONUT_WINDUP = posed({
+    "root": {"position": [0, -1.2, 0.8]},
+    "body": {"rotation": [16, 34, 0]},
+    "head": {"rotation": [-14, -28, 0]},
+    "right_arm": {"rotation": [48, 10, 14]},
+    "right_forearm": {"rotation": [-18, 0, 0]},
+    "right_hand": {"rotation": [-10, 0, 0]},
+    "left_arm": {"rotation": [-48, -12, -10]},
+    "left_forearm": {"rotation": [-50, 0, 0]},
+    "left_hand": {"rotation": [0, 0, 0]},
+    "right_leg": {"rotation": [-24, 0, 6]},
+    "left_leg": {"rotation": [-40, 0, -6]},
+    "right_shin": {"rotation": [44, 0, 0]},
+    "left_shin": {"rotation": [50, 0, 0]},
+})
+# Wound tighter just before it goes: lower, turned further, the arm further back.
+DONUT_COIL = posed({
+    "root": {"position": [0, -1.6, 1.2]},
+    "body": {"rotation": [20, 40, 0]},
+    "head": {"rotation": [-18, -34, 0]},
+    "right_arm": {"rotation": [58, 12, 16]},
+}, base=DONUT_WINDUP)
+# Half way: the arm sweeps past low in front (this key keeps the fist on the underhand arc), the body
+# starting to rise and turn back.
+DONUT_SWING = posed({
+    "root": {"position": [0, -0.8, -1.2]},
+    "body": {"rotation": [10, 5, 0]},
+    "head": {"rotation": [-12, -5, 0]},
+    "right_arm": {"rotation": [-30, 14, 4]},
+    "right_forearm": {"rotation": [-10, 0, 0]},
+    "left_arm": {"rotation": [-10, 0, -14]},
+    "left_forearm": {"rotation": [-60, 0, 0]},
+}, base=DONUT_COIL)
+# In: risen out of the crouch and lunging, chest out, body whipped round to its left; the right arm
+# straight, forward and up (turned back to the right, so it goes in straight ahead); the left arm yanked back.
+DONUT_STRIKE = posed({
+    "root": {"position": [0, 0.6, -3.0]},
+    "body": {"rotation": [-6, -22, 0]},
+    "head": {"rotation": [-12, 16, 0]},
+    "right_arm": {"rotation": [-112, 22, 0]},
+    "right_forearm": {"rotation": [0, 0, 0]},
+    "right_hand": {"rotation": [0, 0, 0]},
+    "left_arm": {"rotation": [30, 0, -16]},
+    "left_forearm": {"rotation": [-80, 0, 0]},
+    "left_hand": {"rotation": [-10, 0, 0]},
+    "right_leg": {"rotation": [26, 0, 6]},
+    "left_leg": {"rotation": [-34, 0, -6]},
+    "right_shin": {"rotation": [12, 0, 0]},
+    "left_shin": {"rotation": [34, 0, 0]},
+})
+# Held through the body for a moment, driven a little further up and in.
+DONUT_THROUGH = posed({
+    "root": {"position": [0, 0.8, -3.4]},
+    "body": {"rotation": [-8, -26, 0]},
+    "right_arm": {"rotation": [-120, 24, 0]},
+}, base=DONUT_STRIKE)
+donut_punch_pose = timeline([(0.0, idle_pose(0)), (0.3, DONUT_WINDUP), (0.42, DONUT_COIL), (0.47, DONUT_SWING),
+                             (DONUT_HIT, DONUT_STRIKE), (0.66, DONUT_THROUGH), (DONUT_LENGTH, idle_pose(0))])
+
+# ---- Time Skip (X): the user blinks a few blocks; King Crimson streaks after them, stretched out like
+# something moving too fast (pitched forward, arms and legs swept back), then floats back to the idle.
+# It stays at its usual spot behind the shoulder (it doesn't step out in front).
+TIME_SKIP_LENGTH = 0.5
+TIME_SKIP_STREAK = posed({
+    "root": {"position": [0, 0.6, -0.8]},
+    "body": {"rotation": [30, 0, 0]},
+    "head": {"rotation": [-18, 0, 0]},
+    "right_arm": {"rotation": [54, 0, 12]},
+    "left_arm": {"rotation": [54, 0, -12]},
+    "right_forearm": {"rotation": [-8, 0, 0]},
+    "left_forearm": {"rotation": [-8, 0, 0]},
+    "right_hand": {"rotation": [10, 0, 0]},
+    "left_hand": {"rotation": [10, 0, 0]},
+    "right_leg": {"rotation": [34, 0, 4]},
+    "left_leg": {"rotation": [20, 0, -4]},
+    "right_shin": {"rotation": [36, 0, 0]},
+    "left_shin": {"rotation": [24, 0, 0]},
+})
+# Easing out of it: still stretched, less so.
+TIME_SKIP_SETTLE = posed({
+    "root": {"position": [0, 0.8, -0.4]},
+    "body": {"rotation": [16, 0, 0]},
+    "head": {"rotation": [-6, 0, 0]},
+    "right_arm": {"rotation": [26, 0, 10]},
+    "left_arm": {"rotation": [26, 0, -10]},
+    "right_leg": {"rotation": [14, 0, 3]},
+    "left_leg": {"rotation": [4, 0, -3]},
+}, base=TIME_SKIP_STREAK)
+time_skip_pose = timeline([(0.0, idle_pose(0)), (0.06, TIME_SKIP_STREAK), (0.2, TIME_SKIP_SETTLE),
+                           (TIME_SKIP_LENGTH, idle_pose(0))])
+
+# ---- Epitaph (C): King Crimson leans in so the face on its forehead glares straight ahead, and rises a
+# little, tense: arms held out from its sides, hands bent back with the fingers flared. Held a moment, then
+# back to the idle (the forehead's eyes keep looking around after that). The lean is mostly the body's (from
+# the waist): the head only tips a little past the idle, since tipping it far on its own lifts the back of the
+# head off the body and shows its dark underside, which is what the owner sees from behind (the user saw that
+# as a glitch in the head when Epitaph started).
+EPITAPH_LENGTH = 0.9
+EPITAPH_FOCUS = posed({
+    "root": {"position": [0, 1.8, 0]},
+    "body": {"rotation": [16, 0, 0]},
+    "head": {"rotation": [12, 0, 0]},
+    "right_arm": {"rotation": [-16, 0, 28]},
+    "left_arm": {"rotation": [-16, 0, -28]},
+    "right_forearm": {"rotation": [-36, 0, 0]},
+    "left_forearm": {"rotation": [-36, 0, 0]},
+    "right_hand": {"rotation": [34, 0, 0]},
+    "left_hand": {"rotation": [34, 0, 0]},
+    "right_leg": {"rotation": [-10, 0, 5]},
+    "left_leg": {"rotation": [-16, 0, -5]},
+})
+EPITAPH_HOLD = posed({
+    "root": {"position": [0, 2.0, 0]},
+    "body": {"rotation": [17, 0, 0]},
+    "head": {"rotation": [13, 0, 0]},
+    "right_arm": {"rotation": [-18, 0, 31]},
+    "left_arm": {"rotation": [-18, 0, -31]},
+}, base=EPITAPH_FOCUS)
+epitaph_pose = timeline([(0.0, idle_pose(0)), (0.18, EPITAPH_FOCUS), (0.55, EPITAPH_HOLD),
+                         (EPITAPH_LENGTH, idle_pose(0))])
+
+# ---- Time Erase (V): "King Crimson!": it draws in (arms crossed low, hunched), then throws its arms out
+# wide to the sides, chest out and head back, rising, holds that while the world goes, and settles.
+TIME_ERASE_LENGTH = 1.1
+TIME_ERASE_GATHER = posed({
+    "root": {"position": [0, -0.4, 0]},
+    "body": {"rotation": [14, 0, 0]},
+    "head": {"rotation": [12, 0, 0]},
+    "right_arm": {"rotation": [-62, -38, 0]},
+    "left_arm": {"rotation": [-58, 38, 0]},
+    "right_forearm": {"rotation": [-56, 0, 0]},
+    "left_forearm": {"rotation": [-56, 0, 0]},
+    "right_hand": {"rotation": [-20, 0, 0]},
+    "left_hand": {"rotation": [-20, 0, 0]},
+    "right_leg": {"rotation": [-14, 0, 3]},
+    "left_leg": {"rotation": [-14, 0, -3]},
+    "right_shin": {"rotation": [30, 0, 0]},
+    "left_shin": {"rotation": [30, 0, 0]},
+})
+TIME_ERASE_SPREAD = posed({
+    "root": {"position": [0, 2.4, 0]},
+    "body": {"rotation": [-14, 0, 0]},
+    "head": {"rotation": [-22, 0, 0]},
+    "right_arm": {"rotation": [-14, 0, 104]},
+    "left_arm": {"rotation": [-14, 0, -104]},
+    "right_forearm": {"rotation": [-8, 0, 0]},
+    "left_forearm": {"rotation": [-8, 0, 0]},
+    "right_hand": {"rotation": [14, 0, 0]},
+    "left_hand": {"rotation": [14, 0, 0]},
+    "right_leg": {"rotation": [-2, 0, 12]},
+    "left_leg": {"rotation": [-2, 0, -12]},
+    "right_shin": {"rotation": [8, 0, 0]},
+    "left_shin": {"rotation": [8, 0, 0]},
+})
+TIME_ERASE_HELD = posed({
+    "root": {"position": [0, 2.7, 0]},
+    "body": {"rotation": [-16, 0, 0]},
+    "head": {"rotation": [-25, 0, 0]},
+    "right_arm": {"rotation": [-16, 0, 108]},
+    "left_arm": {"rotation": [-16, 0, -108]},
+}, base=TIME_ERASE_SPREAD)
+time_erase_pose = timeline([(0.0, idle_pose(0)), (0.14, TIME_ERASE_GATHER), (0.32, TIME_ERASE_SPREAD),
+                            (0.75, TIME_ERASE_HELD), (TIME_ERASE_LENGTH, idle_pose(0))])
+
+# Block: forearms crossed in an X out in front of the face (not against it), elbows forward, head
+# straight up behind them, legs braced. The game stops the head following the owner's look while the
+# Stand guards (StandModel), so it never tips into the arms. Loops.
+BLOCK_LENGTH = 2.0
+BLOCK_STEPS = 8
+
+
+def block_pose(t):
+    s = math.sin(2 * math.pi * t / BLOCK_LENGTH)
+    return posed({
+        "root": {"position": [0, 0.3 + 0.3 * s, 0]},
+        "body": {"rotation": [6 + 1 * s, 0, 0]},
+        "head": {"rotation": [0, 0, 0]},
+        # The arm is short (4 px upper arm, 3 px forearm, 3 px hand), so the shoulders roll forward
+        # 4 px (and a little up and in) to fit the crossed forearms in front of the face.
+        "right_arm": {"rotation": [-95 + 1.5 * s, -15, 0], "position": [0.5, 1, -4]},
+        "left_arm": {"rotation": [-92 - 1.5 * s, 15, 0], "position": [-0.5, 1, -4]},
+        "right_forearm": {"rotation": [-75, -60, 0]},  # forearms tipped inward: they cross in an X
+        "left_forearm": {"rotation": [-78, 60, 0]},
+        "right_hand": {"rotation": [-10, 0, 0]},
+        "left_hand": {"rotation": [-10, 0, 0]},
+        "right_leg": {"rotation": [-18, 0, 4]},
+        "left_leg": {"rotation": [8, 0, -4]},
+        "right_shin": {"rotation": [26, 0, 0]},
+        "left_shin": {"rotation": [18, 0, 0]},
+    })
+
+
+def time_key(t):
+    """Keyframe time as written in the file: "0.05", "0.0125", "1.0" (exact enough for fine steps)."""
+    text = f"{t:.4f}".rstrip("0")
+    return text + "0" if text.endswith(".") else text
+
+
 def keyframes(pose_fn, length, steps):
     bones = {}
     for k in range(steps + 1):
         t = length * k / steps
         for bone, channels in pose_fn(t).items():
             for channel, value in channels.items():
-                bones.setdefault(bone, {}).setdefault(channel, {})[f"{t:.2f}"] = [round(v, 3) for v in value]
+                bones.setdefault(bone, {}).setdefault(channel, {})[time_key(t)] = [round(v, 3) for v in value]
     return bones
 
 
@@ -875,6 +1257,21 @@ def build_animation():
             "animation." + NAME + ".unsummon": {
                 "loop": "hold_on_last_frame", "animation_length": UNSUMMON_LENGTH,
                 "bones": keyframes(unsummon_pose, UNSUMMON_LENGTH, round(UNSUMMON_LENGTH / ANIM_STEP))},
+            "animation." + NAME + ".block": {
+                "loop": True, "animation_length": BLOCK_LENGTH,
+                "bones": keyframes(block_pose, BLOCK_LENGTH, BLOCK_STEPS)},
+            **{"animation." + NAME + "." + name: {
+                "loop": False, "animation_length": CHOP_LENGTH,
+                "bones": keyframes(fn, CHOP_LENGTH, round(CHOP_LENGTH / CHOP_STEP))}
+               for name, fn in (("chop1", chop1_pose), ("chop2", chop2_pose), ("chop3", chop3_pose))},
+            # abilities (StandAbility.animation): the game plays "animation.king_crimson.<name>"
+            **{"animation." + NAME + "." + name: {
+                "loop": False, "animation_length": length,
+                "bones": keyframes(fn, length, round(length / CHOP_STEP))}
+               for name, fn, length in (("donut_punch", donut_punch_pose, DONUT_LENGTH),
+                                        ("time_skip", time_skip_pose, TIME_SKIP_LENGTH),
+                                        ("epitaph", epitaph_pose, EPITAPH_LENGTH),
+                                        ("time_erase", time_erase_pose, TIME_ERASE_LENGTH))},
         },
     }
 
@@ -908,6 +1305,17 @@ def main():
              for yaw in (0, 30, 70, 180)]
     geo_preview.contact_sheet(heads, ["head front", "30 deg", "70 deg", "back"]).save(os.path.join(PREVIEW_DIR, "head.png"))
 
+    # Epitaph looking around (StandModel moves the pupils up to a texel sideways and down)
+    looks = (("glare", 0, 0), ("one way", EPI_PUPIL, 0), ("other way", -EPI_PUPIL, 0),
+             ("down", 0, -EPI_PUPIL), ("down and in", EPI_PUPIL * 0.7, -EPI_PUPIL * 0.7))
+    frames = []
+    for _, dx, dy in looks:
+        pose = {f"epitaph_pupil_{side}": {"position": [dx, dy, 0]} for side in ("right", "left")}
+        frames.append(geo_preview.render(GEO_OUT, TEX_OUT, 0, pose=pose, px_per_block=1600, size=(300, 260),
+                                         focus_y=(EPI_CY + 0.3) / 16))
+    geo_preview.contact_sheet(frames, [f"epitaph {label}" for label, _, _ in looks]).save(
+        os.path.join(PREVIEW_DIR, "epitaph_look.png"))
+
     frames, labels = [], []
     for t in (0.0, 1.0, 2.0, 3.0):
         frames.append(geo_preview.render(GEO_OUT, TEX_OUT, 25, pose=idle_pose(t), px_per_block=170, size=(300, 440)))
@@ -921,6 +1329,44 @@ def main():
             frames.append(geo_preview.render(GEO_OUT, TEX_OUT, 25, pose=fn(t), px_per_block=150, size=(300, 440)))
             labels.append(f"{name} t={t:.1f}s")
     geo_preview.contact_sheet(frames, labels).save(os.path.join(PREVIEW_DIR, "summon.png"))
+
+    times = (0.0, 0.09, 0.12, 0.15, 0.24, 0.4)
+    for name, fn in (("chop1", chop1_pose), ("chop2", chop2_pose), ("chop3", chop3_pose)):
+        rows = []
+        for yaw, view in ((180, "behind (owner's view)"), (20, "front")):
+            frames = [geo_preview.render(GEO_OUT, TEX_OUT, yaw, pose=fn(t), px_per_block=110, size=(300, 400))
+                      for t in times]
+            rows.append(geo_preview.contact_sheet(frames, [f"{name} {view} t={t:.2f}s" for t in times]))
+        sheet = Image.new("RGBA", (rows[0].width, rows[0].height * 2))
+        sheet.paste(rows[0], (0, 0))
+        sheet.paste(rows[1], (0, rows[0].height))
+        sheet.save(os.path.join(PREVIEW_DIR, f"{name}.png"))
+    times = (0.3, 0.42, 0.47, DONUT_HIT, 0.66, 0.8)
+    rows = []
+    for yaw, view in ((180, "behind (owner's view)"), (20, "front"), (90, "side")):
+        frames = [geo_preview.render(GEO_OUT, TEX_OUT, yaw, pose=donut_punch_pose(t), px_per_block=110, size=(300, 400))
+                  for t in times]
+        rows.append(geo_preview.contact_sheet(frames, [f"donut {view} t={t:.2f}s" for t in times]))
+    sheet = Image.new("RGBA", (rows[0].width, rows[0].height * len(rows)))
+    for i, row in enumerate(rows):
+        sheet.paste(row, (0, row.height * i))
+    sheet.save(os.path.join(PREVIEW_DIR, "donut_punch.png"))
+    for name, fn, times in (("time_skip", time_skip_pose, (0.0, 0.06, 0.13, 0.2, 0.35, TIME_SKIP_LENGTH)),
+                            ("epitaph", epitaph_pose, (0.0, 0.1, 0.18, 0.4, 0.55, 0.75)),
+                            ("time_erase", time_erase_pose, (0.14, 0.24, 0.32, 0.55, 0.75, 0.95))):
+        rows = []
+        for yaw, view in ((180, "behind (owner's view)"), (20, "front"), (90, "side")):
+            frames = [geo_preview.render(GEO_OUT, TEX_OUT, yaw, pose=fn(t), px_per_block=110, size=(300, 400))
+                      for t in times]
+            rows.append(geo_preview.contact_sheet(frames, [f"{name} {view} t={t:.2f}s" for t in times]))
+        sheet = Image.new("RGBA", (rows[0].width, rows[0].height * len(rows)))
+        for i, row in enumerate(rows):
+            sheet.paste(row, (0, row.height * i))
+        sheet.save(os.path.join(PREVIEW_DIR, f"{name}.png"))
+    frames = [geo_preview.render(GEO_OUT, TEX_OUT, yaw, pose=block_pose(0.5), px_per_block=150, size=(300, 440))
+              for yaw in (0, 35, 90, 270, 180)]
+    geo_preview.contact_sheet(frames, ["block front", "3/4", "left side", "right side", "back (what you see)"]).save(
+        os.path.join(PREVIEW_DIR, "block.png"))
     tex.resize((TEX_W * 3, TEX_H * 3), Image.NEAREST).save(os.path.join(PREVIEW_DIR, "texture.png"))
     print("wrote previews to", os.path.relpath(PREVIEW_DIR, ROOT))
 

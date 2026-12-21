@@ -24,26 +24,32 @@ public final class StandManager {
 
     /** Gives the player a Stand, replacing any Stand they had. */
     public static void giveStand(ServerPlayer player, StandType type) {
+        StandAbilities.stopToggles(player);
         removeSummoned(player);
         data(player).setStandId(type.id());
+        data(player).clearCooldowns();
         sync(player);
     }
 
     /** Takes the player's Stand away. */
     public static void clearStand(ServerPlayer player) {
+        StandAbilities.stopToggles(player);
         removeSummoned(player);
         data(player).setStandId(null);
+        data(player).clearCooldowns();
         sync(player);
     }
 
-    /** Summons the player's Stand, or puts it away if it is out. Returns false if they have no Stand. */
+    /** Summons the player's Stand, or puts it away if it is out. Returns false if they have no Stand, spectate or are dead. */
     public static boolean toggleSummon(ServerPlayer player) {
         Optional<StandType> type = getStand(player);
-        if (type.isEmpty()) {
+        if (type.isEmpty() || player.isSpectator() || !player.isAlive()) {
+            // a spectator's Stand would vanish at once (after its summon sounds), and the dead can't call one
             return false;
         }
         StandEntity current = getSummoned(player);
         if (current != null && !current.isRetracting()) {
+            StandAbilities.stopToggles(player); // e.g. putting King Crimson away ends Time Erase
             current.retract();
             if (ModCommonConfig.STAND_UNSUMMON_EFFECT.get()) {
                 // follows the player: the Stand is gone before the sound ends

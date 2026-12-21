@@ -104,6 +104,32 @@ public class SoundGameTest {
         helper.succeed();
     }
 
+    /** Time Skip's two takes: the same one again 25% of the time, the other one 75%; both equally often overall. */
+    @GameTest(template = "empty_3x3x3")
+    public static void timeSkipTakesRepeatAQuarterOfTheTime(GameTestHelper helper) {
+        SoundTakes takes = ModSounds.KING_CRIMSON_TIME_SKIP_EFFECT;
+        helper.assertTrue(takes.size() == 2 && takes.repeatChance() == 0.25, "Time Skip should have 2 takes repeating 25% of the time");
+        RandomSource random = RandomSource.create(7);
+        int plays = 8000;
+        int repeats = 0;
+        int first = 0;
+        SoundEvent previous = null;
+        for (int i = 0; i < plays; i++) {
+            SoundEvent take = takes.next(random);
+            if (take == previous) {
+                repeats++;
+            }
+            if (take == takes.take(0)) {
+                first++;
+            }
+            previous = take;
+        }
+        double repeatRate = repeats / (double) (plays - 1);
+        helper.assertTrue(Math.abs(repeatRate - 0.25) < 0.02, "Time Skip repeated " + repeatRate + " of the time, expected 0.25");
+        helper.assertTrue(Math.abs(first - plays / 2.0) < plays * 0.05, "take 1 played " + first + " of " + plays + " times");
+        helper.succeed();
+    }
+
     @SuppressWarnings("removal") // still the way to get a mock ServerPlayer in 1.21.1
     private static ServerPlayer playerAt(GameTestHelper helper, Vec3 relative) {
         ServerPlayer player = helper.makeMockServerPlayerInLevel();
@@ -126,7 +152,7 @@ public class SoundGameTest {
         helper.assertFalse(listeners.contains(bystander), "a player without a Stand hears Stand sounds");
         helper.assertFalse(listeners.contains(farUser), "a Stand user 59 blocks away hears Stand sounds");
 
-        StandSounds.playStandSound(user, ModSounds.STAND_CHOP.get(), 1f, 1f); // must not throw with mock players
+        StandSounds.playStandSound(user, ModSounds.STAND_BLOCK.take(0), 1f, 1f); // must not throw with mock players
         for (ServerPlayer player : List.of(user, bystander, farUser)) {
             helper.getLevel().getServer().getPlayerList().remove(player);
         }

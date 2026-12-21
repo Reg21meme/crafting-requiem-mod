@@ -2,11 +2,13 @@ package com.reg21meme.jojo.client;
 
 import com.reg21meme.jojo.CraftingRequiem;
 import com.reg21meme.jojo.registry.ModEntities;
+import com.reg21meme.jojo.registry.ModParticles;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
 import net.neoforged.neoforge.client.gui.ConfigurationScreen;
 import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
 
@@ -19,9 +21,17 @@ public class CraftingRequiemClient {
 
         modEventBus.addListener(ModKeyMappings::register);
         modEventBus.addListener(CraftingRequiemClient::registerRenderers);
+        modEventBus.addListener(TimeEraseShaders::register);
+        modEventBus.addListener(TimeEraseOverlay::register);
+        modEventBus.addListener(EpitaphOverlay::register); // after Time Erase's layer: it goes above it
+        modEventBus.addListener(CraftingRequiemClient::registerParticles);
     }
 
     private static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(ModEntities.KING_CRIMSON.get(), context -> new StandRenderer(context, "king_crimson"));
+    }
+
+    private static void registerParticles(RegisterParticleProvidersEvent event) {
+        event.registerSpriteSet(ModParticles.BLEED_DRIP.get(), BleedDripParticle.Provider::new);
     }
 }

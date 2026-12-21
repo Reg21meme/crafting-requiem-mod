@@ -1,12 +1,15 @@
 package com.reg21meme.jojo.command;
 
 import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.arguments.BoolArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.DynamicCommandExceptionType;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
 import com.reg21meme.jojo.CraftingRequiem;
+import com.reg21meme.jojo.config.ModCommonConfig;
 import com.reg21meme.jojo.registry.ModStands;
+import com.reg21meme.jojo.stand.StandAbilities;
 import com.reg21meme.jojo.stand.StandManager;
 import com.reg21meme.jojo.stand.StandType;
 import java.util.Collection;
@@ -28,6 +31,8 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  * <pre>
  * /jojo stand give &lt;stand&gt; [players]   e.g. /jojo stand give king_crimson
  * /jojo stand clear [players]
+ * /jojo stand cooldowns reset [players]
+ * /jojo abilities cooldowns [true|false]   everyone's ability cooldowns on/off (saved in the config)
  * </pre>
  */
 @EventBusSubscriber(modid = CraftingRequiem.MODID)
@@ -58,7 +63,31 @@ public final class ModCommands {
                         .then(Commands.literal("clear")
                                 .executes(ctx -> clear(ctx, List.of(ctx.getSource().getPlayerOrException())))
                                 .then(Commands.argument("players", EntityArgument.players())
-                                        .executes(ctx -> clear(ctx, EntityArgument.getPlayers(ctx, "players")))))));
+                                        .executes(ctx -> clear(ctx, EntityArgument.getPlayers(ctx, "players")))))
+                        .then(Commands.literal("cooldowns")
+                                .then(Commands.literal("reset")
+                                        .executes(ctx -> resetCooldowns(ctx, List.of(ctx.getSource().getPlayerOrException())))
+                                        .then(Commands.argument("players", EntityArgument.players())
+                                                .executes(ctx -> resetCooldowns(ctx, EntityArgument.getPlayers(ctx, "players")))))))
+                .then(Commands.literal("abilities")
+                        .then(Commands.literal("cooldowns")
+                                .executes(ModCommands::showAbilityCooldowns)
+                                .then(Commands.argument("enabled", BoolArgumentType.bool())
+                                        .executes(ctx -> setAbilityCooldowns(ctx, BoolArgumentType.getBool(ctx, "enabled")))))));
+    }
+
+    /** Turns ability cooldowns on or off for everyone, and saves it in the config file. */
+    private static int setAbilityCooldowns(CommandContext<CommandSourceStack> ctx, boolean enabled) {
+        ModCommonConfig.ABILITY_COOLDOWNS.set(enabled);
+        ModCommonConfig.ABILITY_COOLDOWNS.save();
+        return showAbilityCooldowns(ctx);
+    }
+
+    private static int showAbilityCooldowns(CommandContext<CommandSourceStack> ctx) {
+        boolean enabled = ModCommonConfig.ABILITY_COOLDOWNS.get();
+        ctx.getSource().sendSuccess(() -> Component.translatable(
+                "commands.craftingrequiem.abilities.cooldowns." + (enabled ? "on" : "off")), true);
+        return enabled ? 1 : 0;
     }
 
     /** Accepts "king_crimson" as well as "craftingrequiem:king_crimson". */
@@ -80,6 +109,15 @@ public final class ModCommands {
             StandManager.giveStand(player, type);
             ctx.getSource().sendSuccess(() -> Component.translatable("commands.craftingrequiem.stand.give.success",
                     type.displayName(), player.getDisplayName()), true);
+        }
+        return players.size();
+    }
+
+    private static int resetCooldowns(CommandContext<CommandSourceStack> ctx, Collection<ServerPlayer> players) {
+        for (ServerPlayer player : players) {
+            StandAbilities.resetCooldowns(player);
+            ctx.getSource().sendSuccess(() -> Component.translatable("commands.craftingrequiem.stand.cooldowns.reset.success",
+                    player.getDisplayName()), true);
         }
         return players.size();
     }
