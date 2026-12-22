@@ -12,9 +12,12 @@ import com.reg21meme.jojo.stand.StandCombat;
 import com.reg21meme.jojo.stand.Stun;
 import com.reg21meme.jojo.stand.StandManager;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
+import java.util.stream.Collectors;
 import com.reg21meme.jojo.client.ModKeyMappings;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.KeyMapping;
@@ -61,6 +64,21 @@ final class ScreenshotTour {
     private static final boolean ENABLED = Boolean.getBoolean("craftingrequiem.screenshotTour");
     /** Ticks in the world before anything happens, so the chunks around are loaded and drawn. */
     private static final int SETTLE = 160;
+
+    /**
+     * The tour's stages, in order, by tick from the end of the settling. {@code -Ptour=reset,world} (the system property
+     * {@code craftingrequiem.tourStages}) runs only those (the user's ask: only tour what a change touches); without
+     * it, all of them. Each stage sets itself up (camera, cooldowns, the husk), so the others' ticks are just skipped.
+     */
+    private record Stage(String name, int from, int to) {}
+
+    private static final List<Stage> STAGES = List.of(
+            new Stage("rush", 0, 106),
+            new Stage("knives", 106, 192),
+            new Stage("strikes", 192, 356),
+            new Stage("world", 356, 448),
+            new Stage("reset", 448, 742));
+    private static final Set<String> CHOSEN = chosenStages();
 
     private static int tick = -1;
     /** Facing the plank wall, for Knife Throw. */
@@ -110,7 +128,7 @@ final class ScreenshotTour {
         } else if (mc.screen instanceof PauseScreen) {
             mc.setScreen(null); // a game menu would pause the server, and everything with it
         }
-        tick++;
+        tick = skipUnchosen(tick + 1);
         switch (tick - SETTLE) {
             case -100 -> onServer(mc, ScreenshotTour::setUp);
             case 0 -> shot(mc, "01_before");
@@ -260,6 +278,31 @@ final class ScreenshotTour {
             case 744 -> mc.stop();
             default -> {}
         }
+    }
+
+    private static Set<String> chosenStages() {
+        String list = System.getProperty("craftingrequiem.tourStages", "").trim();
+        Set<String> names = STAGES.stream().map(Stage::name).collect(Collectors.toSet());
+        if (list.isEmpty()) {
+            return names;
+        }
+        Set<String> chosen = Arrays.stream(list.split(",")).map(String::trim).filter(name -> !name.isEmpty())
+                .collect(Collectors.toSet());
+        chosen.stream().filter(name -> !names.contains(name))
+                .forEach(name -> LOGGER.warn("Screenshot tour: no stage {} (there are {})", name, names));
+        LOGGER.info("Screenshot tour: only {}", chosen);
+        return chosen;
+    }
+
+    /** Past the stages not chosen (they are in order, so one pass skips a run of them). */
+    private static int skipUnchosen(int tick) {
+        int t = tick - SETTLE;
+        for (Stage stage : STAGES) {
+            if (t >= stage.from() && t < stage.to() && !CHOSEN.contains(stage.name())) {
+                t = stage.to();
+            }
+        }
+        return t + SETTLE;
     }
 
     /**

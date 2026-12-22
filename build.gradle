@@ -80,12 +80,14 @@ neoForge {
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
         }
 
-        // Dev only: plays Made in Heaven's Accelerated Rush in a copy of run/saves/New World, saves screenshots to
-        // run/screenshots/tour_*.png and quits (client/dev/ScreenshotTour).
+        // Dev only: plays Made in Heaven's moves in a copy of run/saves/New World, saves screenshots to
+        // run/screenshots/tour_*.png and quits (client/dev/ScreenshotTour). -Ptour=reset,world picks the stages
+        // (rush, knives, strikes, world, reset); without it, all of them.
         screenshotClient {
             client()
             programArguments.addAll '--quickPlaySingleplayer', 'CR Screenshots', '--width', '1280', '--height', '720'
             systemProperty 'craftingrequiem.screenshotTour', 'true'
+            systemProperty 'craftingrequiem.tourStages', providers.gradleProperty('tour').getOrElse('')
         }
 
         data {
