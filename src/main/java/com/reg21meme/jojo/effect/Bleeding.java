@@ -8,8 +8,10 @@ import com.reg21meme.jojo.registry.ModDamageTypes;
 import com.reg21meme.jojo.registry.ModEffects;
 import javax.annotation.Nullable;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -19,14 +21,15 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
 
 /**
- * Bleeding, from King Crimson's Donut Punch. Every punch adds a stack that lasts {@code bleedDurationTicks};
- * stacks add up, and every second the mob or player takes {@code bleedDamagePerSecond} for each stack
+ * Bleeding, from King Crimson's Donut Punch (a stack of {@code bleedDurationTicks}) and Made in Heaven's knives (a
+ * shorter one each, {@code knifeBleedDurationTicks}). Every stack lasts its own time; stacks add up, and every second the mob or player takes {@code bleedDamagePerSecond} for each stack
  * running. Nothing cures it (milk, totems, {@code /effect clear}: the stacks are kept here, and the effect,
  * which is only the icon and the drops of blood, comes straight back). It keeps going through Regeneration,
  * and it ends with death.
  *
  * <p>The damage has no source position, so Block doesn't stop it, and no attacker, so Epitaph can't dodge
- * it; whoever caused the latest stack still gets the kill ("X bled out after Y's Donut Punch").
+ * it; whoever caused the latest stack still gets the kill, and the death message names what it was ("X bled out after
+ * Y's Donut Punch", "... Y's knives").
  */
 @EventBusSubscriber(modid = CraftingRequiem.MODID)
 public final class Bleeding {
@@ -37,9 +40,17 @@ public final class Bleeding {
 
     private Bleeding() {}
 
-    /** Adds one stack of Bleeding to {@code target}, caused by {@code attacker} (if anyone). Server only. */
+    /** Adds one Donut Punch stack of Bleeding to {@code target}, caused by {@code attacker} (if anyone). Server only. */
     public static void addStack(LivingEntity target, @Nullable Entity attacker) {
-        if (target.level().isClientSide || !target.isAlive()) {
+        addStack(target, attacker, ModCommonConfig.BLEED_DURATION.get(), ModDamageTypes.BLEEDING);
+    }
+
+    /**
+     * Adds one stack of Bleeding lasting {@code ticks} to {@code target}, caused by {@code attacker} (if anyone); the
+     * bleeds are dealt as {@code cause} from now on (the latest stack names the death). Server only.
+     */
+    public static void addStack(LivingEntity target, @Nullable Entity attacker, int ticks, ResourceKey<DamageType> cause) {
+        if (target.level().isClientSide || !target.isAlive() || ticks <= 0) {
             return;
         }
         BleedData data = target.getData(ModAttachments.BLEED);
@@ -47,7 +58,8 @@ public final class Bleeding {
         if (data.stackEnds.isEmpty()) {
             data.nextBleedAt = now + INTERVAL;
         }
-        data.stackEnds.add(now + ModCommonConfig.BLEED_DURATION.get());
+        data.stackEnds.add(now + ticks);
+        data.cause = cause;
         if (attacker != null) {
             data.attacker = attacker.getUUID();
         }
@@ -118,7 +130,7 @@ public final class Bleeding {
         int cooldown = entity.invulnerableTime;
         float lastHurt = hurtState.craftingrequiem$getLastHurt();
         entity.hurt(new DamageSource(entity.level().registryAccess().registryOrThrow(Registries.DAMAGE_TYPE)
-                .getHolderOrThrow(ModDamageTypes.BLEEDING)), amount);
+                .getHolderOrThrow(data.cause)), amount);
         entity.invulnerableTime = cooldown;
         hurtState.craftingrequiem$setLastHurt(lastHurt);
     }

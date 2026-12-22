@@ -95,7 +95,8 @@ def _cube_quads(cube, tex_w, tex_h):
 
 
 def _bone_matrices(bones, pose):
-    """pose: {bone_name: {"rotation": [x,y,z] deg, "position": [x,y,z] px}} (animation values)."""
+    """pose: {bone_name: {"rotation": [x,y,z] deg, "position": [x,y,z] px, "scale": [x,y,z]}} (animation values).
+    Like GeckoLib's RenderUtil.prepMatrixForBone: position, then round the pivot: rotate, scale."""
     by_name = {b["name"]: b for b in bones}
     cache = {}
 
@@ -113,7 +114,8 @@ def _bone_matrices(bones, pose):
         rx = math.radians(-brx) + math.radians(-arx)
         ry = math.radians(-bry) + math.radians(-ary)
         rz = math.radians(brz) + math.radians(arz)
-        m = parent @ _t(-apx / 16.0, apy / 16.0, apz / 16.0) @ _t(*piv) @ _rot_zyx(rx, ry, rz) @ _t(*-piv)
+        scale = np.diag([*a.get("scale", [1, 1, 1]), 1.0])
+        m = parent @ _t(-apx / 16.0, apy / 16.0, apz / 16.0) @ _t(*piv) @ _rot_zyx(rx, ry, rz) @ scale @ _t(*-piv)
         cache[name] = m
         return m
 

@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "craftingrequiem:bleeding"
+    "craftingrequiem:bleeding",
+    "craftingrequiem:knife_bleeding"
   ]
 }

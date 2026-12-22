@@ -22,6 +22,13 @@ public final class ModCommonConfig {
             .comment("Play the Stand's sound effect when it is put away (only Stand users hear it).")
             .define("standUnsummonEffect", true);
 
+    // Every Stand's melee reach
+    public static final ModConfigSpec.DoubleValue STAND_EXTRA_REACH = BUILDER
+            .comment("A Stand fights about a block in front of its user, so its basic attack reaches this many blocks",
+                    "further than the user's own melee attacks (3 in survival: 1.0 makes it 4). Made in Heaven doesn't",
+                    "get it (it fights right in front of its user; see madeInHeavenStrikeExtraReach).")
+            .defineInRange("standExtraReach", 1.0, 0.0, 8.0);
+
     // King Crimson's chop (left click with an empty hand while it is out)
     public static final ModConfigSpec.DoubleValue KING_CRIMSON_CHOP_DAMAGE = BUILDER
             .comment("Damage of each King Crimson chop, in half-hearts (5 = 2.5 hearts).")
@@ -33,7 +40,7 @@ public final class ModCommonConfig {
 
     public static final ModConfigSpec.DoubleValue KING_CRIMSON_CHOP_EXTRA_REACH = BUILDER
             .comment("King Crimson's chop reaches as far as the user's own melee attacks (3 blocks in survival),",
-                    "plus this many blocks.")
+                    "plus standExtraReach, plus this many blocks.")
             .defineInRange("kingCrimsonChopExtraReach", 0.0, -2.0, 8.0);
 
     public static final ModConfigSpec.IntValue CHOP_COMBO_WINDOW = BUILDER
@@ -118,8 +125,8 @@ public final class ModCommonConfig {
             .defineInRange("donutPunchMissCooldownTicks", 80, 0, 72000);
 
     public static final ModConfigSpec.IntValue BLEED_DURATION = BUILDER
-            .comment("Ticks each stack of Bleeding lasts (every Donut Punch adds one).")
-            .defineInRange("bleedDurationTicks", 120, 1, 72000);
+            .comment("Ticks each stack of Bleeding from a Donut Punch lasts (every punch adds one).")
+            .defineInRange("bleedDurationTicks", 140, 1, 72000);
 
     public static final ModConfigSpec.DoubleValue BLEED_DAMAGE = BUILDER
             .comment("Damage each stack of Bleeding deals every second, in half-hearts.")
@@ -161,6 +168,132 @@ public final class ModCommonConfig {
     public static final ModConfigSpec.DoubleValue MADE_IN_HEAVEN_JUMP_BONUS = BUILDER
             .comment("How many blocks higher the user jumps while Made in Heaven is out (its passive).")
             .defineInRange("madeInHeavenJumpBonus", 1.0, 0.0, 4.0);
+
+    // Made in Heaven's Rapid Strikes (left click with an empty hand while it is out): a 5-hit combo
+    public static final ModConfigSpec.DoubleValue MADE_IN_HEAVEN_STRIKE_DAMAGE = BUILDER
+            .comment("Damage of each of Made in Heaven's first four strikes, in half-hearts (2 = 1 heart). Armor lowers it.")
+            .defineInRange("madeInHeavenStrikeDamage", 2.0, 0.0, 100.0);
+
+    public static final ModConfigSpec.IntValue MADE_IN_HEAVEN_STRIKE_COOLDOWN = BUILDER
+            .comment("Ticks between Made in Heaven's strikes (4 = 0.2 s; King Crimson's chops: 12).")
+            .defineInRange("madeInHeavenStrikeCooldownTicks", 4, 2, 200);
+
+    public static final ModConfigSpec.DoubleValue MADE_IN_HEAVEN_FINISHER_DAMAGE = BUILDER
+            .comment("Damage of the fifth strike, the big one that ends the combo, in half-hearts.")
+            .defineInRange("madeInHeavenFinisherDamage", 6.0, 0.0, 100.0);
+
+    public static final ModConfigSpec.DoubleValue MADE_IN_HEAVEN_FINISHER_KNOCKBACK = BUILDER
+            .comment("How hard the fifth strike knocks its target back (a sword's knockback: 0.4; the four strikes before",
+                    "it push nothing, so the target stays in reach).")
+            .defineInRange("madeInHeavenFinisherKnockback", 1.2, 0.0, 5.0);
+
+    public static final ModConfigSpec.IntValue MADE_IN_HEAVEN_STRIKE_REST = BUILDER
+            .comment("Ticks after the fifth strike lands before the next combo can start (20 = 1 second).")
+            .defineInRange("madeInHeavenStrikeRestTicks", 20, 0, 400);
+
+    public static final ModConfigSpec.DoubleValue MADE_IN_HEAVEN_STRIKE_EXTRA_REACH = BUILDER
+            .comment("Made in Heaven's strikes reach as far as the user's own melee attacks (3 blocks in survival), plus",
+                    "this many blocks. It doesn't get standExtraReach: it fights right in front of its user.")
+            .defineInRange("madeInHeavenStrikeExtraReach", 0.0, -2.0, 8.0);
+
+    public static final ModConfigSpec.DoubleValue ACCELERATED_RUSH_DAMAGE = BUILDER
+            .comment("Damage of each of Accelerated Rush's dashes (Made in Heaven's Z) to whatever it goes through. Armor lowers it.",
+                    "Whatever stands in the middle takes every dash: 9 x 2 = 18 (9 hearts).")
+            .defineInRange("acceleratedRushDamage", 2.0, 0.0, 100.0);
+
+    public static final ModConfigSpec.IntValue ACCELERATED_RUSH_DASHES = BUILDER
+            .comment("How many dashes Accelerated Rush makes (the points of a star through the middle of its area, ending",
+                    "where the user set off). Odd: an even number is taken as the next odd one.")
+            .defineInRange("acceleratedRushDashes", 9, 3, 15);
+
+    public static final ModConfigSpec.IntValue ACCELERATED_RUSH_COOLDOWN = BUILDER
+            .comment("Ticks before Accelerated Rush can be used again, counted from when it ends.")
+            .defineInRange("acceleratedRushCooldownTicks", 200, 0, 72000);
+
+    public static final ModConfigSpec.IntValue ACCELERATED_RUSH_DASH_TICKS = BUILDER
+            .comment("Ticks from one of Accelerated Rush's dashes to the next (2 = 0.1 s: nine take 0.9 s).")
+            .defineInRange("acceleratedRushDashTicks", 2, 1, 40);
+
+    public static final ModConfigSpec.IntValue ACCELERATED_RUSH_TRAVEL_TICKS = BUILDER
+            .comment("Ticks each Accelerated Rush dash (and its beam of light) takes to cross; the rest of its",
+                    "acceleratedRushDashTicks is a pause before the next one. At most acceleratedRushDashTicks.")
+            .defineInRange("acceleratedRushDashTravelTicks", 2, 1, 40);
+
+    public static final ModConfigSpec.DoubleValue ACCELERATED_RUSH_LENGTH = BUILDER
+            .comment("How far ahead of the user Accelerated Rush's area reaches, in blocks.")
+            .defineInRange("acceleratedRushLength", 9.0, 2.0, 16.0);
+
+    public static final ModConfigSpec.DoubleValue ACCELERATED_RUSH_HALF_WIDTH = BUILDER
+            .comment("How far to each side of the user Accelerated Rush's area reaches, in blocks.")
+            .defineInRange("acceleratedRushHalfWidth", 3.5, 0.5, 8.0);
+
+    public static final ModConfigSpec.DoubleValue ACCELERATED_RUSH_HIT_RADIUS = BUILDER
+            .comment("How close to a dash's line a hitbox must be to get hit, in blocks.")
+            .defineInRange("acceleratedRushHitRadius", 0.8, 0.1, 3.0);
+
+    public static final ModConfigSpec.IntValue ACCELERATED_RUSH_STUN_TICKS = BUILDER
+            .comment("Ticks each Accelerated Rush hit stuns for (can't move or attack); each hit starts it again. 0 = none.")
+            .defineInRange("acceleratedRushStunTicks", 8, 0, 200);
+
+    public static final ModConfigSpec.DoubleValue KNIFE_THROW_DAMAGE = BUILDER
+            .comment("Damage each knife of Made in Heaven's Knife Throw deals, in half-hearts. Block halves it like an arrow's.")
+            .defineInRange("knifeThrowDamage", 2.0, 0.0, 100.0);
+
+    public static final ModConfigSpec.IntValue KNIFE_THROW_KNIVES = BUILDER
+            .comment("How many knives Knife Throw throws at once, in a fan.")
+            .defineInRange("knifeThrowKnives", 3, 1, 9);
+
+    public static final ModConfigSpec.DoubleValue KNIFE_THROW_SPREAD = BUILDER
+            .comment("Degrees between neighbouring knives in Knife Throw's fan.")
+            .defineInRange("knifeThrowSpreadDegrees", 5.0, 0.0, 45.0);
+
+    public static final ModConfigSpec.DoubleValue KNIFE_THROW_SPEED = BUILDER
+            .comment("How fast the knives fly, in blocks per tick (a fully drawn bow's arrow: 3).")
+            .defineInRange("knifeThrowSpeed", 5.0, 1.0, 7.5);
+
+    public static final ModConfigSpec.IntValue KNIFE_THROW_COOLDOWN = BUILDER
+            .comment("Ticks before Knife Throw can be used again, from the press.")
+            .defineInRange("knifeThrowCooldownTicks", 80, 0, 72000);
+
+    public static final ModConfigSpec.IntValue KNIFE_BLEED_DURATION = BUILDER
+            .comment("Ticks the stack of Bleeding each knife adds lasts (it bleeds like a Donut Punch's, for less long). 0 = none.")
+            .defineInRange("knifeBleedDurationTicks", 40, 0, 72000);
+
+    public static final ModConfigSpec.IntValue ACCELERATED_WORLD_DURATION = BUILDER
+            .comment("Ticks Made in Heaven's Accelerated World lasts (C again ends it sooner).")
+            .defineInRange("acceleratedWorldDurationTicks", 200, 20, 2400);
+
+    public static final ModConfigSpec.IntValue ACCELERATED_WORLD_COOLDOWN = BUILDER
+            .comment("Ticks before Accelerated World can be used again, counted from when it ends.")
+            .defineInRange("acceleratedWorldCooldownTicks", 600, 0, 72000);
+
+    public static final ModConfigSpec.DoubleValue ACCELERATED_WORLD_SPEED_BONUS = BUILDER
+            .comment("How much faster the user moves during Accelerated World, in place of Accelerated Time's bonus (6.5 = 7.5x the speed).")
+            .defineInRange("acceleratedWorldSpeedBonus", 6.5, 0.0, 10.0);
+
+    public static final ModConfigSpec.DoubleValue ACCELERATED_WORLD_COOLDOWN_RATE = BUILDER
+            .comment("How many times faster the user's other ability cooldowns run during Accelerated World (1 = normal).")
+            .defineInRange("acceleratedWorldCooldownRate", 2.0, 1.0, 10.0);
+
+    public static final ModConfigSpec.DoubleValue ACCELERATED_WORLD_RADIUS = BUILDER
+            .comment("Blocks around the user in which Accelerated World races the sky, grows crops and speeds up furnaces.")
+            .defineInRange("acceleratedWorldRadius", 32.0, 1.0, 128.0);
+
+    public static final ModConfigSpec.DoubleValue ACCELERATED_WORLD_SKY_SPEED = BUILDER
+            .comment("How fast the sky races for players near an Accelerated World, in day ticks per tick (600 = a day every 2 s; 0 = no racing sky). Only what they see: the real time never changes.")
+            .defineInRange("acceleratedWorldSkySpeed", 600.0, 0.0, 2400.0);
+
+    public static final ModConfigSpec.DoubleValue ACCELERATED_WORLD_CLOUD_SPEED = BUILDER
+            .comment("How many times faster the clouds drift for players near an Accelerated World (1 = normal). Only what they see; they ease back to normal when it ends.")
+            .defineInRange("acceleratedWorldCloudSpeed", 60.0, 1.0, 400.0);
+
+    public static final ModConfigSpec.DoubleValue ACCELERATED_WORLD_GROWTH_RATE = BUILDER
+            .comment("How many times faster crops, saplings and other plants (tag craftingrequiem:accelerated_growth) grow near an Accelerated World (1 = normal).")
+            .defineInRange("acceleratedWorldGrowthRate", 7.5, 1.0, 20.0);
+
+    public static final ModConfigSpec.DoubleValue ACCELERATED_WORLD_FURNACE_RATE = BUILDER
+            .comment("How many times faster furnaces, smokers and blast furnaces run near an Accelerated World (1 = normal).")
+            .defineInRange("acceleratedWorldFurnaceRate", 7.5, 1.0, 20.0);
 
     public static final ModConfigSpec SPEC = BUILDER.build();
 

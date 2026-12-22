@@ -52,7 +52,7 @@ public class DonutPunchGameTest {
     }
 
     private static AbilitySlot slot() {
-        return AbilitySlot.ATTACK_1;
+        return AbilitySlot.ABILITY_1;
     }
 
     /**
@@ -115,7 +115,7 @@ public class DonutPunchGameTest {
         helper.assertTrue(StandAbilities.use(player, slot(), AbilityInput.NONE) == StandAbilities.Result.USED, "Donut Punch was not used");
         helper.assertTrue(StandAbilities.use(player, slot(), AbilityInput.NONE) == StandAbilities.Result.BLOCKED,
                 "Z during the wind-up was not refused");
-        helper.assertTrue(StandAbilities.use(player, AbilitySlot.ATTACK_2, AbilityInput.NONE) == StandAbilities.Result.BLOCKED,
+        helper.assertTrue(StandAbilities.use(player, AbilitySlot.ABILITY_2, AbilityInput.NONE) == StandAbilities.Result.BLOCKED,
                 "Time Skip during the wind-up was not refused");
         StandCombat.setInput(player, false, true, false);
         helper.runAfterDelay(windup + 3, () -> {

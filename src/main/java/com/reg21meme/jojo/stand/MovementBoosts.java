@@ -2,6 +2,7 @@ package com.reg21meme.jojo.stand;
 
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -34,8 +35,23 @@ public final class MovementBoosts {
         }
     }
 
-    /** Takes away what {@link #add} gave under these ids. */
-    public static void remove(ServerPlayer player, ResourceLocation speedId, ResourceLocation jumpId) {
+    /**
+     * Holds {@code entity} in place: no walking, no jumping (on top of everything else, so no speed boost gets
+     * round it), under the given modifier ids. Accelerated Rush's user and whatever it stuns. {@link #remove} lets go.
+     */
+    public static void hold(LivingEntity entity, ResourceLocation speedId, ResourceLocation jumpId) {
+        AttributeInstance speed = entity.getAttribute(Attributes.MOVEMENT_SPEED);
+        if (speed != null && !speed.hasModifier(speedId)) {
+            speed.addTransientModifier(new AttributeModifier(speedId, -1.0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+        }
+        AttributeInstance jump = entity.getAttribute(Attributes.JUMP_STRENGTH);
+        if (jump != null && !jump.hasModifier(jumpId)) {
+            jump.addTransientModifier(new AttributeModifier(jumpId, -1.0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+        }
+    }
+
+    /** Takes away what {@link #add} or {@link #hold} gave under these ids. */
+    public static void remove(LivingEntity player, ResourceLocation speedId, ResourceLocation jumpId) {
         AttributeInstance speed = player.getAttribute(Attributes.MOVEMENT_SPEED);
         if (speed != null) {
             speed.removeModifier(speedId);

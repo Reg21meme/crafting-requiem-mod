@@ -46,7 +46,7 @@ public class EpitaphGameTest {
     private static final String BATCH = "epitaph";
     /** A newly joined player ignores damage for this many ticks (vanilla's ServerPlayer.spawnInvulnerableTime). */
     private static final int SPAWN_INVULNERABLE_TICKS = 60;
-    private static final AbilitySlot SLOT = AbilitySlot.UTILITY;
+    private static final AbilitySlot SLOT = AbilitySlot.ABILITY_3;
 
     /** A mock survival player with King Crimson out, at {@code pos} in the test, facing {@code yaw}. */
     @SuppressWarnings("removal") // still the way to get a mock ServerPlayer in 1.21.1

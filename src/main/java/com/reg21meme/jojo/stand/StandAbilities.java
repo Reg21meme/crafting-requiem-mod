@@ -45,6 +45,10 @@ public final class StandAbilities {
         if (ability == null || player.isSpectator() || !player.isAlive()) {
             return Result.NO_ABILITY;
         }
+        if (Stun.isStunned(player)) {
+            player.displayClientMessage(Component.translatable("message.craftingrequiem.stunned"), true);
+            return Result.BLOCKED;
+        }
         if (ability.isToggle() && ability.toggle().isActive(player)) {
             if (ability.toggle().keyStopsIt()) {
                 ability.toggle().stop(player);

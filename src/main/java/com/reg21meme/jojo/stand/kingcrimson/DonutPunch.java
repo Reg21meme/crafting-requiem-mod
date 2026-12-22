@@ -50,7 +50,7 @@ import org.joml.Vector3f;
  */
 @EventBusSubscriber(modid = CraftingRequiem.MODID)
 public final class DonutPunch {
-    public static final AbilitySlot SLOT = AbilitySlot.ATTACK_1;
+    public static final AbilitySlot SLOT = AbilitySlot.ABILITY_1;
     public static final String ANIMATION = "donut_punch";
 
     /** Game time each winding-up user's punch lands, by user. Server thread only. */

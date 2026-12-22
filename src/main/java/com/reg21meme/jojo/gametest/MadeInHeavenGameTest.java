@@ -2,20 +2,54 @@ package com.reg21meme.jojo.gametest;
 
 import com.reg21meme.jojo.CraftingRequiem;
 import com.reg21meme.jojo.config.ModCommonConfig;
+import com.reg21meme.jojo.effect.Bleeding;
+import com.reg21meme.jojo.entity.StandEntity;
+import com.reg21meme.jojo.entity.ThrownKnife;
 import com.reg21meme.jojo.registry.ModStands;
+import com.reg21meme.jojo.stand.AbilityInput;
+import com.reg21meme.jojo.stand.AbilitySlot;
 import com.reg21meme.jojo.stand.MovementBoosts;
+import com.reg21meme.jojo.stand.StandAbilities;
+import com.reg21meme.jojo.stand.StandCombat;
 import com.reg21meme.jojo.stand.StandManager;
+import com.reg21meme.jojo.stand.StandType;
+import com.reg21meme.jojo.stand.Stun;
+import com.reg21meme.jojo.stand.kingcrimson.Epitaph;
+import com.reg21meme.jojo.stand.madeinheaven.AcceleratedRush;
 import com.reg21meme.jojo.stand.madeinheaven.AcceleratedTime;
+import com.reg21meme.jojo.stand.madeinheaven.AcceleratedWorld;
+import com.reg21meme.jojo.stand.madeinheaven.KnifeThrow;
+import com.reg21meme.jojo.stand.madeinheaven.RapidStrikes;
+import java.util.List;
+import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CropBlock;
+import net.minecraft.world.level.block.FarmBlock;
+import net.minecraft.world.level.block.NetherWartBlock;
+import net.minecraft.world.level.block.SweetBerryBushBlock;
+import net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
-/** Made in Heaven: for now its passive, Accelerated Time. */
+/**
+ * Made in Heaven: its passive, Accelerated Time, how it stands guard, Rapid Strikes (left click), Accelerated Rush (Z)
+ * and Knife Throw (X).
+ */
 @GameTestHolder(CraftingRequiem.MODID)
 @PrefixGameTestTemplate(false)
 public class MadeInHeavenGameTest {
@@ -92,6 +126,780 @@ public class MadeInHeavenGameTest {
         helper.runAfterDelay(28, () -> {
             helper.assertFalse(boosted(player), "still boosted after the Stand was cleared");
             removePlayer(helper, player);
+            helper.succeed();
+        });
+    }
+
+    /**
+     * Block works like every Stand's: it stands guard a block in front of its user (its own Guard spot, not King
+     * Crimson's), turned across their front, and floats back behind them after they let go.
+     */
+    @GameTest(template = "empty_3x3x3", timeoutTicks = 80)
+    public static void blocksInFrontWithItsBody(GameTestHelper helper) {
+        ServerPlayer player = playerInTest(helper); // facing +Z: its right is -X
+        StandManager.giveStand(player, ModStands.MADE_IN_HEAVEN.get());
+        StandManager.toggleSummon(player);
+        StandEntity stand = StandManager.getSummoned(player);
+        helper.assertTrue(stand != null, "no Stand entity after summoning");
+        StandType.Guard guard = stand.guardPlacement();
+        helper.assertTrue(guard == ModStands.MADE_IN_HEAVEN_GUARD, "Made in Heaven does not guard its own way");
+        helper.assertTrue(guard.turn() != 0f && guard.keepsLooking(), "Made in Heaven does not turn across its user");
+        helper.runAfterDelay(StandEntity.EMERGE_TICKS + 2, () -> StandCombat.setInput(player, false, false, true));
+        helper.runAfterDelay(StandEntity.EMERGE_TICKS + 4, () -> {
+            helper.assertTrue(StandCombat.isBlocking(player), "holding right click did not block");
+            helper.assertTrue(stand.isBlocking(), "Made in Heaven is not standing guard");
+            // in front of where the user looks (a mock player's head isn't quite turned with its body)
+            double rad = Math.toRadians(player.getYHeadRot());
+            Vec3 forward = new Vec3(-Math.sin(rad), 0, Math.cos(rad));
+            Vec3 right = new Vec3(-forward.z, 0, forward.x);
+            Vec3 offset = stand.position().subtract(player.position());
+            double ahead = offset.dot(forward);
+            double aside = offset.dot(right);
+            helper.assertTrue(Math.abs(ahead - guard.forward()) < 0.02 && Math.abs(aside - guard.side()) < 0.02,
+                    "Made in Heaven guards " + ahead + " in front and " + aside + " right, not " + guard.forward()
+                            + " and " + guard.side());
+            StandCombat.setInput(player, false, false, false);
+        });
+        helper.runAfterDelay(StandEntity.EMERGE_TICKS + 6 + StandEntity.GUARD_LINGER_TICKS, () -> {
+            helper.assertFalse(stand.isBlocking(), "still standing guard after letting go");
+            helper.assertTrue(stand.position().z < player.position().z, "Made in Heaven did not go back behind its user");
+            removePlayer(helper, player);
+            helper.succeed();
+        });
+    }
+
+    // ------------------------------------------------------------------ Rapid Strikes
+
+    /**
+     * Rapid Strikes reaches as far as its user's own melee attacks (no block further, unlike other Stands), and its
+     * first four strikes deal their damage even 4 ticks apart.
+     */
+    @GameTest(template = "empty_3x3x3", timeoutTicks = 20)
+    public static void rapidStrikesReachIsTheUsersOwn(GameTestHelper helper) {
+        ServerPlayer player = playerInTest(helper);
+        StandManager.giveStand(player, ModStands.MADE_IN_HEAVEN.get());
+        helper.runAfterDelay(2, () -> { // after a tick, so the game has applied its reach modifiers
+            StandType.BasicAttack strikes = ModStands.MADE_IN_HEAVEN.get().basicAttack().orElseThrow();
+            double reach = strikes.reach().applyAsDouble(player);
+            double expected = player.entityInteractionRange() + ModCommonConfig.MADE_IN_HEAVEN_STRIKE_EXTRA_REACH.get();
+            helper.assertTrue(reach == expected, "Made in Heaven reaches " + reach + ", its user " + expected);
+            double kingCrimson = ModStands.KING_CRIMSON.get().basicAttack().orElseThrow().reach().applyAsDouble(player);
+            helper.assertTrue(kingCrimson == player.entityInteractionRange() + ModCommonConfig.STAND_EXTRA_REACH.get()
+                            + ModCommonConfig.KING_CRIMSON_CHOP_EXTRA_REACH.get(),
+                    "King Crimson doesn't reach standExtraReach past its user: " + kingCrimson);
+            helper.assertTrue(strikes.spot() == RapidStrikes.SPOT, "Made in Heaven doesn't dash to its own spot");
+            removePlayer(helper, player);
+            helper.succeed();
+        });
+    }
+
+    /**
+     * Holding left click: five strikes (steps 0..4), madeInHeavenStrikeCooldownTicks apart; the fifth (the finisher)
+     * deals its own damage and knocks the target back (the first four push nothing), then the next combo starts at step
+     * 0 madeInHeavenStrikeRestTicks after the finisher's hit lands.
+     */
+    @GameTest(template = "empty_3x3x3", timeoutTicks = 120)
+    public static void rapidStrikesComboEndsInAFinisherAndARest(GameTestHelper helper) {
+        ServerPlayer player = playerInTest(helper);
+        Vec3 at = helper.absoluteVec(new Vec3(1.5, 1, 0.5));
+        player.moveTo(at.x, at.y, at.z, 0f, 0f); // facing +z
+        player.setYHeadRot(0f);
+        StandManager.giveStand(player, ModStands.MADE_IN_HEAVEN.get());
+        helper.assertTrue(StandManager.toggleSummon(player), "summon failed");
+        // with room behind it to be knocked back into before the barrier wall
+        Villager target = helper.spawnWithNoFreeWill(EntityType.VILLAGER, new Vec3(1.5, 1, 1.9));
+        double startZ = target.getZ();
+        int cooldown = ModCommonConfig.MADE_IN_HEAVEN_STRIKE_COOLDOWN.get();
+        int rest = RapidStrikes.FINISHER_HIT_DELAY_TICKS + ModCommonConfig.MADE_IN_HEAVEN_STRIKE_REST.get();
+        double strike = ModCommonConfig.MADE_IN_HEAVEN_STRIKE_DAMAGE.get();
+        double finisher = ModCommonConfig.MADE_IN_HEAVEN_FINISHER_DAMAGE.get();
+        List<long[]> swings = new java.util.ArrayList<>(); // {game time, combo step}
+        double[] pushed = {0, 0}; // how far the target was pushed away (+z): before the finisher landed, after
+        // held down, aimed at the villager (as the client reports it: the mock player floats over it once it has fallen
+        // to the floor, so its line of sight would pass over its head)
+        StandCombat.setInput(player, true, true, false, target.getId());
+        helper.onEachTick(() -> {
+            StandCombat.State state = StandCombat.state(player);
+            if (state.lastAttackAt() != Long.MIN_VALUE
+                    && (swings.isEmpty() || swings.get(swings.size() - 1)[0] != state.lastAttackAt())) {
+                swings.add(new long[] {state.lastAttackAt(), state.comboStep()});
+            }
+            boolean finisherLanded = target.getHealth() <= target.getMaxHealth() - 4 * strike - finisher + 1.0e-3;
+            int slot = finisherLanded ? 1 : 0;
+            pushed[slot] = Math.max(pushed[slot], target.getZ() - startZ);
+            if (swings.size() == 6) {
+                List<Long> steps = swings.stream().map(s -> s[1]).toList();
+                helper.assertTrue(steps.equals(List.of(0L, 1L, 2L, 3L, 4L, 0L)), "wrong combo steps " + steps);
+                for (int i = 1; i < 5; i++) {
+                    long gap = swings.get(i)[0] - swings.get(i - 1)[0];
+                    helper.assertTrue(gap == cooldown, "strikes " + gap + " ticks apart, not every " + cooldown);
+                }
+                long gap = swings.get(5)[0] - swings.get(4)[0];
+                helper.assertTrue(gap == rest, "the next combo came " + gap + " ticks after the finisher, not " + rest);
+                float expected = (float) (target.getMaxHealth() - 4 * strike - finisher);
+                helper.assertTrue(Math.abs(target.getHealth() - expected) < 1.0e-3,
+                        "the combo left " + target.getHealth() + " health, not " + expected);
+                helper.assertTrue(pushed[0] < 0.05, "a strike before the finisher pushed the target: " + pushed[0]);
+                helper.assertTrue(pushed[1] > 0.3, "the finisher didn't knock the target back: " + pushed[1]);
+                removePlayer(helper, player);
+                helper.succeed();
+            }
+        });
+    }
+
+    /**
+     * Rapid Strikes on a player blocking in front: Block stops the first four strikes (Stand attacks) completely; the
+     * fifth, the finisher, is a block breaker: it goes through at full damage, drops the guard, keeps the player from
+     * blocking for a while and slows them.
+     */
+    @GameTest(template = "empty_3x3x3", timeoutTicks = 140)
+    public static void rapidStrikesFinisherBreaksTheGuard(GameTestHelper helper) {
+        ServerPlayer user = standUser(helper, new Vec3(1.5, 1, 0.3), 0f, ModStands.MADE_IN_HEAVEN.get());
+        ServerPlayer victim = standUser(helper, new Vec3(1.5, 1, 2.2), 180f, ModStands.KING_CRIMSON.get()); // facing the user
+        StandCombat.setInput(victim, false, false, true);
+        double finisher = ModCommonConfig.MADE_IN_HEAVEN_FINISHER_DAMAGE.get();
+        long start = helper.getLevel().getGameTime();
+        long[] blockedStrikes = {0};
+        boolean[] attacking = {false};
+        // one onEachTick from the start: scheduling it from inside runAfterDelay changes the test's task map while the
+        // test runner walks it, which crashes the test server
+        helper.onEachTick(() -> {
+            if (helper.getLevel().getGameTime() - start < SPAWN_INVULNERABLE_TICKS + 2) {
+                return; // the victim ignores damage until then
+            }
+            if (!attacking[0]) {
+                helper.assertTrue(StandCombat.isBlocking(victim), "the victim is not blocking");
+                StandCombat.setInput(user, true, true, false, victim.getId());
+                attacking[0] = true;
+                return;
+            }
+            StandCombat.State state = StandCombat.state(user);
+            float lost = victim.getMaxHealth() - victim.getHealth();
+            if (state.lastAttackAt() == Long.MIN_VALUE) {
+                return;
+            }
+            if (state.comboStep() < RapidStrikes.ANIMATIONS.size() - 1) {
+                helper.assertTrue(lost == 0f, "Block let " + lost + " of strike " + (state.comboStep() + 1) + " through");
+                helper.assertTrue(StandCombat.isBlocking(victim), "strike " + (state.comboStep() + 1) + " broke the guard");
+                blockedStrikes[0] = state.comboStep() + 1;
+            } else if (lost > 0f) {
+                helper.assertTrue(blockedStrikes[0] == RapidStrikes.ANIMATIONS.size() - 1,
+                        "only " + blockedStrikes[0] + " strikes came before the finisher");
+                helper.assertTrue(Math.abs(lost - finisher) < 1.0e-3,
+                        "a blocking victim took " + lost + " from the finisher, not the full " + finisher);
+                helper.assertFalse(StandCombat.isBlocking(victim), "the guard did not drop");
+                helper.assertTrue(StandCombat.blockReadyAt(victim) > helper.getLevel().getGameTime(),
+                        "the victim can block again at once");
+                helper.assertTrue(victim.hasEffect(MobEffects.MOVEMENT_SLOWDOWN), "the guard break did not slow the victim");
+                removePlayer(helper, user);
+                removePlayer(helper, victim);
+                helper.succeed();
+            }
+        });
+    }
+
+    /**
+     * Knife Throw right after a strike (the user's ask): Made in Heaven, out in front for its strikes, goes straight back
+     * behind its user as X is pressed and stays there until the knives leave, though the attack button is still held;
+     * then the held button sends it out again.
+     */
+    @GameTest(template = "empty_3x3x3", timeoutTicks = 100)
+    public static void knifeThrowSendsTheStandBack(GameTestHelper helper) {
+        ServerPlayer user = standUser(helper, new Vec3(1.5, 1, 0.5), 0f, ModStands.MADE_IN_HEAVEN.get()); // facing +z
+        Villager target = helper.spawnWithNoFreeWill(EntityType.VILLAGER, new Vec3(1.5, 1, 1.9));
+        StandEntity stand = StandManager.getSummoned(user);
+        helper.assertTrue(stand != null, "no Stand");
+        StandCombat.setInput(user, true, true, false, target.getId());
+        long[] thrownAt = {-1};
+        helper.onEachTick(() -> {
+            long now = helper.getLevel().getGameTime();
+            double ahead = stand.getZ() - user.getZ(); // the user faces +z
+            if (thrownAt[0] < 0) {
+                if (stand.isAttacking() && ahead > 1.0) { // out in front for its strikes
+                    helper.assertTrue(StandAbilities.use(user, KnifeThrow.SLOT, AbilityInput.NONE) == StandAbilities.Result.USED,
+                            "Knife Throw was not used");
+                    helper.assertTrue(stand.isHeldBack() && !stand.isAttacking(), "the Stand was not called back at once");
+                    thrownAt[0] = now;
+                }
+            } else if (now < thrownAt[0] + KnifeThrow.RELEASE_TICKS) {
+                if (now > thrownAt[0]) {
+                    helper.assertTrue(ahead < 0, "the Stand is " + ahead + " ahead of its user during the throw, not behind");
+                    helper.assertTrue(stand.isHeldBack() && !stand.isAttacking(), "the Stand came out during the throw");
+                }
+            } else if (now > thrownAt[0] + KnifeThrow.RELEASE_TICKS) {
+                helper.assertFalse(stand.isHeldBack(), "the Stand is still held back after the knives left");
+                if (stand.isAttacking() && ahead > 1.0) { // the held button: striking again
+                    removePlayer(helper, user);
+                    helper.succeed();
+                }
+            }
+        });
+    }
+
+    // ------------------------------------------------------------------ Accelerated Rush
+
+    /** The rush's arena: 9 wide, 12 long, so the area (9 ahead, 3.5 to each side) fits inside the barrier walls. */
+    private static final String RUSH_ARENA = "empty_9x3x12";
+    /** Where the user stands, facing +Z (down the arena's length), and the middle of their rush's area. */
+    private static final Vec3 RUSH_START = new Vec3(4.5, 0, 1.5);
+    /** A newly joined player ignores damage for this many ticks (vanilla's ServerPlayer.spawnInvulnerableTime). */
+    private static final int SPAWN_INVULNERABLE_TICKS = 60;
+
+    private static Vec3 rushMiddle() {
+        return RUSH_START.add(0, 0, ModCommonConfig.ACCELERATED_RUSH_LENGTH.get() / 2);
+    }
+
+    private static int rushTicks() {
+        return AcceleratedRush.dashes() * ModCommonConfig.ACCELERATED_RUSH_DASH_TICKS.get();
+    }
+
+    /** A mock survival player at {@code pos} in the test, facing {@code yaw}, with {@code stand} out. */
+    @SuppressWarnings("removal") // still the way to get a mock ServerPlayer in 1.21.1
+    private static ServerPlayer standUser(GameTestHelper helper, Vec3 pos, float yaw, StandType stand) {
+        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        Vec3 at = helper.absoluteVec(pos);
+        player.moveTo(at.x, at.y, at.z, yaw, 0f);
+        player.setYHeadRot(yaw);
+        player.setGameMode(GameType.SURVIVAL); // mock players start in creative, which takes no damage
+        StandManager.giveStand(player, stand);
+        helper.assertTrue(StandManager.toggleSummon(player), "summon failed");
+        return player;
+    }
+
+    private static void rush(GameTestHelper helper, ServerPlayer player) {
+        helper.assertTrue(StandAbilities.use(player, AcceleratedRush.SLOT, AbilityInput.NONE) == StandAbilities.Result.USED,
+                "Accelerated Rush was not used");
+        helper.assertTrue(AcceleratedRush.isRushing(player), "the user is not rushing after Z");
+    }
+
+    /** The user is back: visible, free to move, and the cooldown runs from now. */
+    private static void assertBack(GameTestHelper helper, ServerPlayer player, double speed) {
+        helper.assertFalse(AcceleratedRush.isRushing(player), "the user is still rushing");
+        helper.assertFalse(player.isInvisible(), "the user is still invisible after the rush");
+        helper.assertTrue(Math.abs(speed(player) - speed) < 1.0e-6, "the user's speed is " + speed(player) + ", not " + speed);
+        long left = StandManager.data(player).cooldownReadyAt(AcceleratedRush.SLOT) - helper.getLevel().getGameTime();
+        int cooldown = ModCommonConfig.ACCELERATED_RUSH_COOLDOWN.get();
+        helper.assertTrue(left > cooldown - 4 && left <= cooldown, "the cooldown has " + left + " ticks left, not " + cooldown);
+    }
+
+    /**
+     * Every dash of the star goes close past the middle of the area, wherever its points land, and the star ends
+     * where it began (the user's spot), so a target in the middle takes every dash.
+     */
+    @GameTest(template = "empty_3x3x3")
+    public static void everyDashPassesTheMiddle(GameTestHelper helper) {
+        RandomSource random = RandomSource.create(42);
+        double halfLength = ModCommonConfig.ACCELERATED_RUSH_LENGTH.get() / 2;
+        double halfWidth = ModCommonConfig.ACCELERATED_RUSH_HALF_WIDTH.get();
+        int dashes = AcceleratedRush.dashes();
+        for (int i = 0; i < 500; i++) {
+            List<Vec3> corners = AcceleratedRush.star(random, dashes, halfLength, halfWidth);
+            helper.assertTrue(corners.size() == dashes + 1, "the star has " + corners.size() + " points");
+            helper.assertTrue(corners.getFirst().equals(corners.getLast()), "the star does not end where it began");
+            double pass = AcceleratedRush.furthestPass(corners);
+            helper.assertTrue(pass <= AcceleratedRush.PASS + 1.0e-9, "a dash passes " + pass + " from the middle");
+            for (Vec3 corner : corners) {
+                helper.assertTrue(Math.abs(corner.x) <= halfLength + 1.0e-9 && Math.abs(corner.z) <= halfWidth + 1.0e-9,
+                        "a point of the star is outside the area: " + corner);
+            }
+        }
+        helper.succeed();
+    }
+
+    /**
+     * Something standing in the middle of the area takes every dash (acceleratedRushDamage each, one after the
+     * other: no hurt cooldown in the way) and is stunned; something beside the user, outside the area, takes nothing.
+     * Meanwhile the user is invisible and held where they stood; afterwards they are back, and the cooldown runs.
+     */
+    @GameTest(template = RUSH_ARENA, timeoutTicks = 80)
+    public static void acceleratedRushHitsTheMiddleEveryDash(GameTestHelper helper) {
+        ServerPlayer player = standUser(helper, RUSH_START, 0f, ModStands.MADE_IN_HEAVEN.get());
+        Villager middle = helper.spawnWithNoFreeWill(EntityType.VILLAGER, rushMiddle());
+        Villager aside = helper.spawnWithNoFreeWill(EntityType.VILLAGER, new Vec3(0.5, 0, 0.5));
+        Vec3 start = helper.absoluteVec(RUSH_START);
+        double[] speed = new double[1];
+        float damage = ModCommonConfig.ACCELERATED_RUSH_DAMAGE.get().floatValue();
+        // The rush ticks after the test's callbacks: from Z, the first dash is across this many ticks later, the next not yet.
+        int crossed = ModCommonConfig.ACCELERATED_RUSH_TRAVEL_TICKS.get();
+        helper.runAfterDelay(4, () -> {
+            speed[0] = speed(player);
+            rush(helper, player);
+            helper.assertTrue(player.isInvisible(), "the user is not invisible while rushing");
+            helper.assertTrue(speed(player) == 0, "the user is not held in place: speed " + speed(player));
+        });
+        helper.runAfterDelay(4 + crossed, () -> {
+            helper.assertTrue(middle.getMaxHealth() - middle.getHealth() == damage,
+                    "the first dash took " + (middle.getMaxHealth() - middle.getHealth()) + ", not " + damage);
+            helper.assertTrue(Stun.isStunned(middle), "the first dash did not stun");
+            helper.assertTrue(middle.getAttributeValue(Attributes.MOVEMENT_SPEED) == 0, "the stunned villager can still walk");
+        });
+        helper.runAfterDelay(4 + rushTicks() + 1, () -> {
+            float lost = middle.getMaxHealth() - middle.getHealth();
+            helper.assertTrue(Math.abs(lost - AcceleratedRush.dashes() * damage) < 1.0e-4,
+                    "the villager in the middle lost " + lost + ", not " + AcceleratedRush.dashes() * damage);
+            helper.assertTrue(aside.getHealth() == aside.getMaxHealth(), "the villager outside the area was hit");
+            assertBack(helper, player, speed[0]);
+            helper.assertTrue(player.position().distanceTo(start) < 1.0e-6, "the user is not back where they set off");
+        });
+        helper.runAfterDelay(4 + rushTicks() + 2 + ModCommonConfig.ACCELERATED_RUSH_STUN_TICKS.get(), () -> {
+            helper.assertFalse(Stun.isStunned(middle), "the villager is still stunned");
+            helper.assertTrue(middle.getAttributeValue(Attributes.MOVEMENT_SPEED) > 0, "the villager still can't walk");
+            removePlayer(helper, player);
+            helper.succeed();
+        });
+    }
+
+    /**
+     * Block does nothing against it: a blocking King Crimson user in the middle, facing the rush, takes every dash
+     * and keeps their guard up (no guard break). A stunned player can't use their Stand's abilities.
+     */
+    @GameTest(template = RUSH_ARENA, timeoutTicks = SPAWN_INVULNERABLE_TICKS + 60)
+    public static void acceleratedRushGoesThroughBlock(GameTestHelper helper) {
+        ServerPlayer player = standUser(helper, RUSH_START, 0f, ModStands.MADE_IN_HEAVEN.get());
+        ServerPlayer blocker = standUser(helper, rushMiddle(), 180f, ModStands.KING_CRIMSON.get());
+        float damage = ModCommonConfig.ACCELERATED_RUSH_DAMAGE.get().floatValue();
+        int crossed = ModCommonConfig.ACCELERATED_RUSH_TRAVEL_TICKS.get();
+        int at = SPAWN_INVULNERABLE_TICKS + 2;
+        helper.runAfterDelay(at - 4, () -> StandCombat.setInput(blocker, false, false, true));
+        helper.runAfterDelay(at, () -> {
+            helper.assertTrue(StandCombat.isBlocking(blocker), "the King Crimson user is not blocking");
+            rush(helper, player);
+        });
+        helper.runAfterDelay(at + crossed, () -> {
+            helper.assertTrue(Stun.isStunned(blocker), "the first dash did not stun the blocker");
+            helper.assertTrue(StandAbilities.use(blocker, AbilitySlot.ABILITY_2, AbilityInput.NONE) == StandAbilities.Result.BLOCKED,
+                    "a stunned player could use Time Skip");
+        });
+        helper.runAfterDelay(at + rushTicks() + 1, () -> {
+            float lost = blocker.getMaxHealth() - blocker.getHealth();
+            helper.assertTrue(Math.abs(lost - AcceleratedRush.dashes() * damage) < 1.0e-4,
+                    "the blocker lost " + lost + ", not " + AcceleratedRush.dashes() * damage);
+            helper.assertTrue(StandCombat.isBlocking(blocker), "the rush broke the guard");
+            helper.assertTrue(blocker.getEffect(MobEffects.MOVEMENT_SLOWDOWN) == null, "the blocker got a guard break's slow");
+            removePlayer(helper, player);
+            removePlayer(helper, blocker);
+            helper.succeed();
+        });
+    }
+
+    /**
+     * Mid-rush the user can't be hurt, Z again and the other moves are refused, and G ends it early: they are back
+     * at once, and the cooldown starts then.
+     */
+    @GameTest(template = RUSH_ARENA, timeoutTicks = SPAWN_INVULNERABLE_TICKS + 40)
+    public static void theRushingUserIsUntouchableAndGEndsIt(GameTestHelper helper) {
+        ServerPlayer player = standUser(helper, RUSH_START, 0f, ModStands.MADE_IN_HEAVEN.get());
+        Zombie zombie = helper.spawnWithNoFreeWill(EntityType.ZOMBIE, new Vec3(0.5, 0, 0.5));
+        double[] speed = new double[1];
+        int at = SPAWN_INVULNERABLE_TICKS + 2;
+        helper.runAfterDelay(at, () -> {
+            speed[0] = speed(player);
+            rush(helper, player);
+        });
+        helper.runAfterDelay(at + 2, () -> {
+            player.invulnerableTime = 0;
+            float health = player.getHealth();
+            player.hurt(player.damageSources().mobAttack(zombie), 4f);
+            helper.assertTrue(player.getHealth() == health, "the rushing user was hurt");
+            helper.assertTrue(StandAbilities.use(player, AcceleratedRush.SLOT, AbilityInput.NONE) == StandAbilities.Result.BLOCKED,
+                    "Z again was not refused mid-rush");
+            helper.assertTrue(AcceleratedRush.isRushing(player), "Z again ended the rush");
+            StandManager.toggleSummon(player); // G: put Made in Heaven away
+            assertBack(helper, player, speed[0]);
+        });
+        helper.runAfterDelay(at + 4, () -> {
+            player.invulnerableTime = 0;
+            float health = player.getHealth();
+            player.hurt(player.damageSources().mobAttack(zombie), 4f);
+            helper.assertTrue(player.getHealth() == health - 4f, "after the rush the user took " + (health - player.getHealth()));
+            removePlayer(helper, player);
+            helper.succeed();
+        });
+    }
+
+    /**
+     * An Epitaph user dodges the rush like any hit: the first dash that reaches them is cancelled and puts them behind
+     * the Made in Heaven user (where they set off from), and the rest can't hurt them (whoever got dodged is dazed).
+     * In Epitaph's batch, since the dodge moves a player.
+     */
+    @GameTest(template = RUSH_ARENA, batch = "epitaph", timeoutTicks = SPAWN_INVULNERABLE_TICKS + 60)
+    public static void epitaphDodgesTheRush(GameTestHelper helper) {
+        ServerPlayer player = standUser(helper, RUSH_START, 0f, ModStands.MADE_IN_HEAVEN.get());
+        ServerPlayer seer = standUser(helper, rushMiddle(), 180f, ModStands.KING_CRIMSON.get());
+        int at = SPAWN_INVULNERABLE_TICKS + 2;
+        helper.runAfterDelay(at, () -> {
+            helper.assertTrue(StandAbilities.use(seer, Epitaph.SLOT, AbilityInput.NONE) == StandAbilities.Result.USED,
+                    "Epitaph was not used");
+            rush(helper, player);
+        });
+        helper.runAfterDelay(at + rushTicks() + 1, () -> {
+            helper.assertTrue(seer.getHealth() == seer.getMaxHealth(), "the Epitaph user lost " + (seer.getMaxHealth() - seer.getHealth()));
+            helper.assertFalse(Epitaph.isOpen(seer), "Epitaph did not dodge");
+            helper.assertFalse(Stun.isStunned(seer), "the Epitaph user was stunned");
+            helper.assertTrue(seer.position().z < player.position().z, "the Epitaph user is not behind the Made in Heaven user");
+            helper.assertTrue(player.getEffect(MobEffects.MOVEMENT_SLOWDOWN) != null, "the Made in Heaven user was not slowed");
+            removePlayer(helper, player);
+            removePlayer(helper, seer);
+            helper.succeed();
+        });
+    }
+
+    // ------------------------------------------------------------------ Knife Throw
+
+    /** The tick (from the start of a test) the knives leave the hand when X is pressed at {@code pressed}: its Post. */
+    private static int released(int pressed) {
+        return pressed + KnifeThrow.RELEASE_TICKS;
+    }
+
+    private static List<ThrownKnife> knives(GameTestHelper helper) {
+        return helper.getLevel().getEntitiesOfClass(ThrownKnife.class, helper.getBounds().inflate(3));
+    }
+
+    /**
+     * The knives fan out round the look, the spread apart, along the swipe: the high end toward the throwing arm's
+     * side (a right-handed thrower's right), the low end the other way.
+     */
+    @GameTest(template = "empty_3x3x3")
+    public static void knivesFanAlongTheSwipe(GameTestHelper helper) {
+        Vec3 south = new Vec3(0, 0, 1); // facing yaw 0: the right hand is toward -x
+        List<Vec3> right = KnifeThrow.directions(south, 0f, true, 3, 5.0);
+        helper.assertTrue(right.size() == 3, "not three knives");
+        helper.assertTrue(right.get(1).distanceTo(south) < 1.0e-9, "the middle knife doesn't fly where the user looks");
+        for (int i = 0; i + 1 < right.size(); i++) {
+            double degrees = Math.toDegrees(Math.acos(Math.min(1, right.get(i).dot(right.get(i + 1)))));
+            helper.assertTrue(Math.abs(degrees - 5.0) < 1.0e-6, "neighbouring knives are " + degrees + " degrees apart");
+        }
+        helper.assertTrue(right.get(2).x < 0 && right.get(2).y > right.get(0).y, "the fan doesn't rise to the right: " + right);
+        List<Vec3> left = KnifeThrow.directions(south, 0f, false, 3, 5.0);
+        helper.assertTrue(left.get(2).x > 0 && left.get(2).y > left.get(0).y, "a left-handed fan doesn't rise to the left: " + left);
+        List<Vec3> up = KnifeThrow.directions(new Vec3(0, 1, 0), 0f, true, 3, 5.0); // straight up: no NaN
+        helper.assertTrue(up.stream().allMatch(d -> Math.abs(d.length() - 1) < 1.0e-9), "looking straight up breaks the fan");
+        helper.succeed();
+    }
+
+    /**
+     * X: nothing until the hand comes round (X again is refused meanwhile), then every knife hits a mob in front, for
+     * its damage each (no hurt cooldown between them), each adding a short stack of Bleeding; the knives are gone.
+     * Then the stacks bleed out: two bleeds each.
+     */
+    @GameTest(template = "empty_3x3x3", timeoutTicks = 120)
+    public static void knifeThrowHitsAndBleeds(GameTestHelper helper) {
+        ServerPlayer player = standUser(helper, new Vec3(1.5, 0, 0.5), 0f, ModStands.MADE_IN_HEAVEN.get());
+        Villager target = helper.spawnWithNoFreeWill(EntityType.VILLAGER, new Vec3(1.5, 0, 2.5));
+        float damage = ModCommonConfig.KNIFE_THROW_DAMAGE.get().floatValue();
+        int count = ModCommonConfig.KNIFE_THROW_KNIVES.get();
+        int bleedTicks = ModCommonConfig.KNIFE_BLEED_DURATION.get();
+        double bleeds = count * (bleedTicks / Bleeding.INTERVAL) * ModCommonConfig.BLEED_DAMAGE.get();
+        helper.runAfterDelay(4, () -> {
+            helper.assertTrue(StandAbilities.use(player, KnifeThrow.SLOT, AbilityInput.NONE) == StandAbilities.Result.USED,
+                    "Knife Throw was not used");
+            helper.assertTrue(StandAbilities.use(player, KnifeThrow.SLOT, AbilityInput.NONE) == StandAbilities.Result.BLOCKED,
+                    "X again was not refused mid-throw");
+        });
+        helper.runAfterDelay(released(4), () -> {
+            helper.assertTrue(target.getHealth() == target.getMaxHealth(), "the knives hit before they left the hand");
+            helper.assertTrue(knives(helper).isEmpty(), "knives were out before the hand came round");
+        });
+        helper.runAfterDelay(released(4) + 2, () -> {
+            float lost = target.getMaxHealth() - target.getHealth();
+            helper.assertTrue(Math.abs(lost - count * damage) < 1.0e-4, "the villager lost " + lost + ", not " + count * damage);
+            helper.assertTrue(Bleeding.stacks(target) == count, "the villager has " + Bleeding.stacks(target) + " stacks of Bleeding");
+            helper.assertTrue(knives(helper).isEmpty(), "knives that hit are still there");
+        });
+        helper.runAfterDelay(released(4) + 2 + bleedTicks + 5, () -> {
+            float lost = target.getMaxHealth() - target.getHealth();
+            helper.assertTrue(Math.abs(lost - (count * damage + bleeds)) < 1.0e-4,
+                    "the villager lost " + lost + " in all, not " + (count * damage + bleeds));
+            helper.assertTrue(Bleeding.stacks(target) == 0, "the knives' Bleeding didn't run out");
+            removePlayer(helper, player);
+            helper.succeed();
+        });
+    }
+
+    /** Knives that hit nothing stick in the wall they reach, and walking into them doesn't pick them up. */
+    @GameTest(template = "empty_3x3x3", timeoutTicks = 60)
+    public static void knivesStickAndCantBePickedUp(GameTestHelper helper) {
+        ServerPlayer player = standUser(helper, new Vec3(1.5, 0, 0.5), 0f, ModStands.MADE_IN_HEAVEN.get());
+        int count = ModCommonConfig.KNIFE_THROW_KNIVES.get();
+        helper.runAfterDelay(4, () -> StandAbilities.use(player, KnifeThrow.SLOT, AbilityInput.NONE));
+        helper.runAfterDelay(released(4) + 12, () -> { // past the quiver of sticking, when an arrow could be picked up
+            List<ThrownKnife> stuck = knives(helper);
+            helper.assertTrue(stuck.size() == count, stuck.size() + " knives, not " + count);
+            helper.assertTrue(stuck.stream().allMatch(ThrownKnife::isStuck), "a knife isn't stuck in the wall");
+            for (ThrownKnife knife : stuck) {
+                knife.playerTouch(player);
+                helper.assertFalse(knife.isRemoved(), "a stuck knife was picked up");
+            }
+            removePlayer(helper, player);
+            helper.succeed();
+        });
+    }
+
+    /** Block halves the knives, like arrows (they're real knives, not a Stand's blow). */
+    @GameTest(template = "empty_3x3x3", timeoutTicks = SPAWN_INVULNERABLE_TICKS + 40)
+    public static void blockHalvesTheKnives(GameTestHelper helper) {
+        ServerPlayer player = standUser(helper, new Vec3(1.5, 0, 0.5), 0f, ModStands.MADE_IN_HEAVEN.get());
+        ServerPlayer blocker = standUser(helper, new Vec3(1.5, 0, 2.5), 180f, ModStands.KING_CRIMSON.get());
+        float expected = (float) (ModCommonConfig.KNIFE_THROW_KNIVES.get() * ModCommonConfig.KNIFE_THROW_DAMAGE.get()
+                * ModCommonConfig.BLOCK_DAMAGE_MULTIPLIER.get());
+        int at = SPAWN_INVULNERABLE_TICKS + 2;
+        helper.runAfterDelay(at - 4, () -> StandCombat.setInput(blocker, false, false, true));
+        helper.runAfterDelay(at, () -> {
+            helper.assertTrue(StandCombat.isBlocking(blocker), "the King Crimson user is not blocking");
+            StandAbilities.use(player, KnifeThrow.SLOT, AbilityInput.NONE);
+        });
+        helper.runAfterDelay(released(at) + 2, () -> {
+            float lost = blocker.getMaxHealth() - blocker.getHealth();
+            helper.assertTrue(Math.abs(lost - expected) < 1.0e-4, "the blocker lost " + lost + ", not " + expected);
+            removePlayer(helper, player);
+            removePlayer(helper, blocker);
+            helper.succeed();
+        });
+    }
+
+    /** Putting the Stand away before the knives leave cancels the throw: no knives, and the cooldown still runs. */
+    @GameTest(template = "empty_3x3x3", timeoutTicks = 40)
+    public static void gCancelsTheKnifeThrow(GameTestHelper helper) {
+        ServerPlayer player = standUser(helper, new Vec3(1.5, 0, 0.5), 0f, ModStands.MADE_IN_HEAVEN.get());
+        helper.runAfterDelay(4, () -> StandAbilities.use(player, KnifeThrow.SLOT, AbilityInput.NONE));
+        helper.runAfterDelay(6, () -> StandManager.toggleSummon(player)); // G
+        helper.runAfterDelay(released(4) + 4, () -> {
+            helper.assertTrue(knives(helper).isEmpty(), "knives were thrown after the Stand was put away");
+            long left = StandManager.data(player).cooldownReadyAt(KnifeThrow.SLOT) - helper.getLevel().getGameTime();
+            helper.assertTrue(left > 0, "Knife Throw has no cooldown after a cancelled throw");
+            removePlayer(helper, player);
+            helper.succeed();
+        });
+    }
+
+    // ------------------------------------------------------------------ Accelerated World (C)
+
+    private static StandAbilities.Result acceleratedWorld(ServerPlayer player) {
+        return StandAbilities.use(player, AcceleratedWorld.SLOT, AbilityInput.NONE);
+    }
+
+    private static long cooldownLeft(GameTestHelper helper, ServerPlayer player, AbilitySlot slot) {
+        return StandManager.data(player).cooldownReadyAt(slot) - helper.getLevel().getGameTime();
+    }
+
+    /**
+     * Accelerated World puts its user at acceleratedWorldSpeedBonus (5x) instead of Accelerated Time's 2.5x, still a
+     * block higher jump, with their sky racing; when it runs out they are back at 2.5x and the cooldown runs from then.
+     */
+    @GameTest(template = "empty_3x3x3", timeoutTicks = 60)
+    public static void acceleratedWorldSpeedsUpItsUserThenRunsOut(GameTestHelper helper) {
+        ServerPlayer player = standUser(helper, new Vec3(1.5, 1, 1.5), 0f, ModStands.MADE_IN_HEAVEN.get());
+        double baseSpeed = player.getAttributeBaseValue(Attributes.MOVEMENT_SPEED);
+        int length = 20;
+        helper.runAfterDelay(2, () -> {
+            int duration = ModCommonConfig.ACCELERATED_WORLD_DURATION.get();
+            ModCommonConfig.ACCELERATED_WORLD_DURATION.set(length); // a short one, put back in the same tick
+            StandAbilities.Result result = acceleratedWorld(player);
+            ModCommonConfig.ACCELERATED_WORLD_DURATION.set(duration);
+            helper.assertTrue(result == StandAbilities.Result.USED, "Accelerated World was not used: " + result);
+            helper.assertTrue(AcceleratedWorld.isActive(player), "Accelerated World is not on after C");
+        });
+        helper.runAfterDelay(4, () -> {
+            double wanted = baseSpeed * (1 + ModCommonConfig.ACCELERATED_WORLD_SPEED_BONUS.get());
+            helper.assertTrue(Math.abs(speed(player) - wanted) < 1.0e-6,
+                    "the speed is " + speed(player) + ", not " + wanted + " during Accelerated World");
+            double higher = jump(player) - MovementBoosts.jumpHeight(player.getAttributeBaseValue(Attributes.JUMP_STRENGTH),
+                    player.getAttributeValue(Attributes.GRAVITY));
+            helper.assertTrue(Math.abs(higher - ModCommonConfig.MADE_IN_HEAVEN_JUMP_BONUS.get()) < 0.01,
+                    "the jump is " + higher + " blocks higher during Accelerated World");
+            helper.assertTrue(AcceleratedWorld.seesRacingSky(player), "the user's sky is not racing");
+        });
+        helper.runAfterDelay(2 + length + 3, () -> {
+            helper.assertFalse(AcceleratedWorld.isActive(player), "Accelerated World did not run out");
+            double wanted = baseSpeed * (1 + ModCommonConfig.MADE_IN_HEAVEN_SPEED_BONUS.get());
+            helper.assertTrue(Math.abs(speed(player) - wanted) < 1.0e-6,
+                    "the speed is " + speed(player) + ", not Accelerated Time's " + wanted + " after it ran out");
+            long left = cooldownLeft(helper, player, AcceleratedWorld.SLOT);
+            int cooldown = ModCommonConfig.ACCELERATED_WORLD_COOLDOWN.get();
+            helper.assertTrue(left <= cooldown && left >= cooldown - 6,
+                    "the cooldown left is " + left + ", not counted from the end (" + cooldown + ")");
+            removePlayer(helper, player);
+            helper.succeed();
+        });
+    }
+
+    /** C again ends Accelerated World early: back to 2.5x, the cooldown from then, and C is on cooldown. */
+    @GameTest(template = "empty_3x3x3", timeoutTicks = 30)
+    public static void cAgainEndsAcceleratedWorld(GameTestHelper helper) {
+        ServerPlayer player = standUser(helper, new Vec3(1.5, 1, 1.5), 0f, ModStands.MADE_IN_HEAVEN.get());
+        double baseSpeed = player.getAttributeBaseValue(Attributes.MOVEMENT_SPEED);
+        helper.runAfterDelay(2, () -> helper.assertTrue(acceleratedWorld(player) == StandAbilities.Result.USED,
+                "Accelerated World was not used"));
+        helper.runAfterDelay(6, () -> {
+            StandAbilities.Result result = acceleratedWorld(player);
+            helper.assertTrue(result == StandAbilities.Result.STOPPED, "C again did not end it: " + result);
+            helper.assertFalse(AcceleratedWorld.isActive(player), "still on after C again");
+            long left = cooldownLeft(helper, player, AcceleratedWorld.SLOT);
+            helper.assertTrue(left == ModCommonConfig.ACCELERATED_WORLD_COOLDOWN.get(),
+                    "the cooldown left is " + left + " right after C again");
+        });
+        helper.runAfterDelay(9, () -> {
+            double wanted = baseSpeed * (1 + ModCommonConfig.MADE_IN_HEAVEN_SPEED_BONUS.get());
+            helper.assertTrue(Math.abs(speed(player) - wanted) < 1.0e-6, "the speed did not go back to 2.5x: " + speed(player));
+            StandAbilities.Result result = acceleratedWorld(player);
+            helper.assertTrue(result == StandAbilities.Result.ON_COOLDOWN, "C right after it ended gave " + result);
+            removePlayer(helper, player);
+            helper.succeed();
+        });
+    }
+
+    /**
+     * During Accelerated World the user's other cooldowns run acceleratedWorldCooldownRate (2x) faster, never below
+     * ready; it doesn't block the other abilities.
+     */
+    @GameTest(template = "empty_3x3x3", timeoutTicks = 40)
+    public static void acceleratedWorldRunsOtherCooldownsFaster(GameTestHelper helper) {
+        ServerPlayer player = standUser(helper, new Vec3(1.5, 1, 1.5), 0f, ModStands.MADE_IN_HEAVEN.get());
+        int ticks = 20;
+        helper.runAfterDelay(2, () -> {
+            helper.assertTrue(acceleratedWorld(player) == StandAbilities.Result.USED, "Accelerated World was not used");
+            StandAbilities.setCooldown(player, KnifeThrow.SLOT, 100);
+            StandAbilities.setCooldown(player, AcceleratedRush.SLOT, 10);
+        });
+        helper.runAfterDelay(2 + ticks, () -> {
+            double rate = ModCommonConfig.ACCELERATED_WORLD_COOLDOWN_RATE.get();
+            long knife = cooldownLeft(helper, player, KnifeThrow.SLOT);
+            long wanted = Math.round(100 - ticks * rate);
+            helper.assertTrue(Math.abs(knife - wanted) <= 2,
+                    "Knife Throw's cooldown has " + knife + " left after " + ticks + " ticks, not about " + wanted);
+            helper.assertTrue(cooldownLeft(helper, player, AcceleratedRush.SLOT) <= 0, "Accelerated Rush is not ready");
+            helper.assertTrue(StandAbilities.activeToggle(player).isEmpty(), "Accelerated World blocks other abilities");
+        });
+        helper.runAfterDelay(2 + ticks + 2, () -> {
+            removePlayer(helper, player);
+            helper.succeed();
+        });
+    }
+
+    /**
+     * A furnace near Accelerated World cooks acceleratedWorldFurnaceRate (7.5x) faster: raw iron, 200 ticks normally,
+     * isn't done after 170 ticks' worth (22 ticks at 7.5x) but is after 230 (31).
+     */
+    @GameTest(template = "empty_3x3x3", timeoutTicks = 60)
+    public static void acceleratedWorldCooksFaster(GameTestHelper helper) {
+        BlockPos furnacePos = new BlockPos(0, 0, 0);
+        helper.setBlock(furnacePos, Blocks.FURNACE);
+        if (!(helper.getBlockEntity(furnacePos) instanceof AbstractFurnaceBlockEntity furnace)) {
+            throw new IllegalStateException("no furnace block entity");
+        }
+        furnace.setItem(0, new ItemStack(Items.RAW_IRON));
+        furnace.setItem(1, new ItemStack(Items.COAL));
+        ServerPlayer player = standUser(helper, new Vec3(1.5, 1, 1.5), 0f, ModStands.MADE_IN_HEAVEN.get());
+        helper.runAfterDelay(1, () -> helper.assertTrue(acceleratedWorld(player) == StandAbilities.Result.USED,
+                "Accelerated World was not used"));
+        double rate = ModCommonConfig.ACCELERATED_WORLD_FURNACE_RATE.get();
+        int notDone = (int) (170 / rate);
+        int done = (int) Math.ceil(230 / rate);
+        helper.runAfterDelay(1 + notDone, () -> helper.assertTrue(furnace.getItem(2).isEmpty(),
+                "the furnace was done after " + notDone + " ticks: faster than " + rate + "x"));
+        helper.runAfterDelay(1 + done, () -> {
+            helper.assertTrue(furnace.getItem(2).is(Items.IRON_INGOT), "the furnace was not done after " + done
+                    + " ticks: " + furnace.getItem(2));
+            removePlayer(helper, player);
+            helper.succeed();
+        });
+    }
+
+    /**
+     * Its extra random ticks grow the plants in craftingrequiem:accelerated_growth (nether wart, which needs no light)
+     * and leave everything else alone (dry farmland, which a random tick turns to dirt).
+     */
+    @GameTest(template = "empty_3x3x3")
+    public static void acceleratedWorldGrowsPlantsOnly(GameTestHelper helper) {
+        BlockPos wart = new BlockPos(2, 1, 2);
+        BlockPos farmland = new BlockPos(0, 0, 2);
+        helper.setBlock(wart.below(), Blocks.SOUL_SAND);
+        helper.setBlock(wart, Blocks.NETHER_WART);
+        helper.setBlock(farmland, Blocks.FARMLAND.defaultBlockState().setValue(FarmBlock.MOISTURE, 0));
+        // enough picks that every spot in the section is ticked ~100 times (a wart grows on 1 in 10)
+        AcceleratedWorld.growPlants(helper.getLevel(), List.of(helper.absoluteVec(new Vec3(1.5, 1, 1.5))), 3, 400_000);
+        int age = helper.getBlockState(wart).getValue(NetherWartBlock.AGE);
+        helper.assertTrue(age > 0, "the nether wart did not grow");
+        helper.assertTrue(helper.getBlockState(farmland).is(Blocks.FARMLAND), "the dry farmland was random ticked: "
+                + helper.getBlockState(farmland));
+        helper.succeed();
+    }
+
+    /**
+     * When Accelerated World runs out (not before), the crops round its user are fully grown, a melon stem with its
+     * melon, and a sapling is a tree. Its own batch: another test's run-out would grow these early.
+     */
+    @GameTest(template = "empty_5x10x5", batch = "accelerated_world_growth", timeoutTicks = 60)
+    public static void acceleratedWorldGrowsEverythingAsItRunsOut(GameTestHelper helper) {
+        BlockPos wheat = new BlockPos(0, 1, 0);
+        BlockPos carrots = new BlockPos(4, 1, 0);
+        BlockPos beetroots = new BlockPos(0, 1, 4);
+        BlockPos wart = new BlockPos(4, 1, 4);
+        BlockPos berries = new BlockPos(0, 1, 2);
+        BlockPos stem = new BlockPos(4, 1, 2);
+        BlockPos melonSpot = new BlockPos(3, 1, 2); // its only side with soil under it
+        BlockPos sapling = new BlockPos(2, 1, 2);
+        for (BlockPos crop : List.of(wheat, carrots, beetroots, stem)) {
+            helper.setBlock(crop.below(), Blocks.FARMLAND);
+        }
+        helper.setBlock(wheat, Blocks.WHEAT);
+        helper.setBlock(carrots, Blocks.CARROTS);
+        helper.setBlock(beetroots, Blocks.BEETROOTS);
+        helper.setBlock(stem, Blocks.MELON_STEM);
+        helper.setBlock(melonSpot.below(), Blocks.DIRT);
+        helper.setBlock(wart.below(), Blocks.SOUL_SAND);
+        helper.setBlock(wart, Blocks.NETHER_WART);
+        helper.setBlock(berries.below(), Blocks.GRASS_BLOCK);
+        helper.setBlock(berries, Blocks.SWEET_BERRY_BUSH);
+        helper.setBlock(sapling.below(), Blocks.DIRT);
+        helper.setBlock(sapling, Blocks.BIRCH_SAPLING);
+        ServerPlayer player = standUser(helper, new Vec3(0.5, 2, 3.5), 0f, ModStands.MADE_IN_HEAVEN.get());
+        int length = 20;
+        helper.runAfterDelay(2, () -> {
+            int duration = ModCommonConfig.ACCELERATED_WORLD_DURATION.get();
+            ModCommonConfig.ACCELERATED_WORLD_DURATION.set(length); // a short one, put back in the same tick
+            StandAbilities.Result result = acceleratedWorld(player);
+            ModCommonConfig.ACCELERATED_WORLD_DURATION.set(duration);
+            helper.assertTrue(result == StandAbilities.Result.USED, "Accelerated World was not used: " + result);
+        });
+        helper.runAfterDelay(2 + length / 2, () -> {
+            helper.assertFalse(((CropBlock) Blocks.WHEAT).isMaxAge(helper.getBlockState(wheat)), "the wheat grew before the end");
+            helper.assertBlockPresent(Blocks.BIRCH_SAPLING, sapling);
+        });
+        helper.runAfterDelay(2 + length + 3, () -> {
+            for (BlockPos crop : List.of(wheat, carrots, beetroots)) {
+                BlockState state = helper.getBlockState(crop);
+                helper.assertTrue(state.getBlock() instanceof CropBlock block && block.isMaxAge(state),
+                        "not fully grown at the end: " + state);
+            }
+            helper.assertTrue(helper.getBlockState(wart).getValue(NetherWartBlock.AGE) == NetherWartBlock.MAX_AGE,
+                    "the nether wart is not fully grown");
+            helper.assertTrue(helper.getBlockState(berries).getValue(SweetBerryBushBlock.AGE) == SweetBerryBushBlock.MAX_AGE,
+                    "the berry bush is not fully grown");
+            helper.assertBlockPresent(Blocks.ATTACHED_MELON_STEM, stem);
+            helper.assertBlockPresent(Blocks.MELON, melonSpot);
+            helper.assertBlockPresent(Blocks.BIRCH_LOG, sapling);
+            removePlayer(helper, player);
+            helper.succeed();
+        });
+    }
+
+    /** Its racing sky is for the user and the players within acceleratedWorldRadius of them, not further. */
+    @GameTest(template = "empty_3x3x3", timeoutTicks = 20)
+    public static void acceleratedWorldSkyIsLocal(GameTestHelper helper) {
+        ServerPlayer player = standUser(helper, new Vec3(1.5, 1, 1.5), 0f, ModStands.MADE_IN_HEAVEN.get());
+        ServerPlayer near = playerInTest(helper);
+        Vec3 at = helper.absoluteVec(new Vec3(1.5, 1, 0.3));
+        near.moveTo(at.x, at.y, at.z);
+        helper.runAfterDelay(2, () -> helper.assertTrue(acceleratedWorld(player) == StandAbilities.Result.USED,
+                "Accelerated World was not used"));
+        helper.runAfterDelay(4, () -> {
+            helper.assertTrue(AcceleratedWorld.seesRacingSky(player) && AcceleratedWorld.seesRacingSky(near),
+                    "the user's or a near player's sky is not racing");
+            helper.assertTrue(AcceleratedWorld.skyViewers(player, 0.5).equals(java.util.Set.of(player)),
+                    "a player 1.2 blocks off is in a 0.5 block radius");
+            removePlayer(helper, player);
+            removePlayer(helper, near);
             helper.succeed();
         });
     }

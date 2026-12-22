@@ -46,7 +46,8 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  *       hits it even if the player looked away meanwhile. With nothing under the crosshair, the server
  *       looks along the player's line of sight when the hit lands. Holding the button keeps attacking every cooldown.
  *       Attacking again within the combo window after the cooldown continues the combo (chop 1, 2, 3
- *       for King Crimson); after the last step, or after a pause, it starts again.</li>
+ *       for King Crimson); after the last step, or after a pause, it starts again. A combo may end in a finisher
+ *       (Made in Heaven's fifth strike): its own damage and hit delay, then a rest before the next combo.</li>
  *   <li><b>Block</b> (hold right click): the Stand stands guard in front and the player walks slower.
  *       Hits from the front half are reduced: Stand attacks are stopped, other damage is multiplied by
  *       the config's block multiplier. Block breakers go straight through and slow the blocker
@@ -65,7 +66,10 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  */
 @EventBusSubscriber(modid = CraftingRequiem.MODID)
 public final class StandCombat {
-    /** Ticks from the swing to the hit, so the hit lands with the animation's strike (0.15 s in). */
+    /**
+     * Ticks from the swing to the hit, so the hit lands with the animation's strike (King Crimson's swipes: 0.15 s in);
+     * the default, a Stand's basic attack may have its own ({@link StandType.BasicAttack#hitDelayTicks}).
+     */
     public static final int HIT_DELAY_TICKS = 3;
     /** No entity under the crosshair (or not reported). */
     public static final int NO_TARGET = -1;
@@ -198,7 +202,7 @@ public final class StandCombat {
             type.basicAttack().ifPresent(attack -> landHit(player, stand, state, attack));
         }
 
-        if (!ready || state.blocking || type.basicAttack().isEmpty()) {
+        if (!ready || state.blocking || type.basicAttack().isEmpty() || Stun.isStunned(player)) {
             state.attackQueued = false;
             return;
         }
@@ -221,11 +225,12 @@ public final class StandCombat {
             landHit(player, stand, state, attack);
         }
         int cooldown = attack.cooldownTicks().getAsInt();
+        // after a finisher's rest the combo has run out anyway: the next one starts again at step 0
         boolean continuesCombo = now - state.lastAttackAt <= cooldown + ModCommonConfig.CHOP_COMBO_WINDOW.get();
         state.comboStep = continuesCombo ? (state.comboStep + 1) % attack.comboAnimations().size() : 0;
         state.lastAttackAt = now;
-        state.attackReadyAt = now + cooldown;
-        state.hitIn = HIT_DELAY_TICKS;
+        state.attackReadyAt = now + attack.readyAfter(state.comboStep);
+        state.hitIn = attack.hitDelay(state.comboStep);
         // only a target the client saw within the chop's reach (it also reports ones only a longer strike reaches)
         Entity clicked = state.aimedClose ? clickedTarget(player, state.aimedAt, attack.reach().applyAsDouble(player)) : null;
         state.swingTarget = clicked == null ? NO_TARGET : clicked.getId();
@@ -242,9 +247,20 @@ public final class StandCombat {
         if (target == null) {
             return;
         }
-        if (target.hurt(standDamage(player, stand, attack.damageType()), (float) attack.damage().getAsDouble())) {
+        if (target.hurt(standDamage(player, stand, attack.damageType(state.comboStep)), (float) attack.damage(state.comboStep))) {
             StandSounds.playForEveryone(target, attack.hit());
+            if (attack.onHit() != null) {
+                attack.onHit().onHit(player, target, state.comboStep);
+            }
         }
+    }
+
+    /**
+     * How far a Stand's melee attacks reach from its user's eyes: the user's own melee reach (3 blocks in survival)
+     * plus {@code standExtraReach} (1), since a Stand fights about a block in front of its user.
+     */
+    public static double standReach(Player owner) {
+        return owner.entityInteractionRange() + ModCommonConfig.STAND_EXTRA_REACH.get();
     }
 
     /**
@@ -363,8 +379,8 @@ public final class StandCombat {
         }
         DamageSource source = event.getSource();
         Vec3 from = source.getSourcePosition();
-        if (from == null || !isInFront(player, from)) {
-            return;
+        if (from == null || !isInFront(player, from) || source.is(ModDamageTypes.IGNORES_BLOCK)) {
+            return; // from behind, from nowhere, or straight through it without breaking it (Accelerated Rush)
         }
         if (source.is(ModDamageTypes.BLOCK_BREAKER)) {
             int ticks = ModCommonConfig.GUARD_BREAK_SLOW_TICKS.get();

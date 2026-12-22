@@ -47,6 +47,7 @@ import net.neoforged.bus.api.ICancellableEvent;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.common.util.TriState;
+import net.neoforged.neoforge.event.VanillaGameEvent;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.entity.ProjectileImpactEvent;
 import net.neoforged.neoforge.event.entity.living.LivingChangeTargetEvent;
@@ -90,7 +91,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
  */
 @EventBusSubscriber(modid = CraftingRequiem.MODID)
 public final class TimeErase {
-    public static final AbilitySlot SLOT = AbilitySlot.S_TIER;
+    public static final AbilitySlot SLOT = AbilitySlot.ULTIMATE;
     public static final ResourceLocation SPEED_ID = CraftingRequiem.id("time_erase_speed");
     public static final ResourceLocation JUMP_ID = CraftingRequiem.id("time_erase_jump");
     /** Mobs hunting the user this far beyond the radius forget them too. */
@@ -395,6 +396,17 @@ public final class TimeErase {
             }
             player.setInvisible(true); // an effect running out would turn it back off
             player.resetFallDistance(); // no fall damage, and no landing dust that would give them away
+        }
+    }
+
+    /**
+     * An erased player sets off no vibrations: their steps, landings, swims and everything else they would make a
+     * game event for never reach a warden, sculk sensor or shrieker (wardens hunted them by ear before).
+     */
+    @SubscribeEvent
+    static void onGameEvent(VanillaGameEvent event) {
+        if (event.getCause() != null && ErasedPlayers.isErased(event.getCause())) {
+            event.setCanceled(true);
         }
     }
 

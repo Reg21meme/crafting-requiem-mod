@@ -1,7 +1,7 @@
 """Generates GameTest structure templates (gzipped NBT), stdlib only.
 
 Run from the repo root:  python tools/structures/make_structures.py
-Output: src/main/resources/data/craftingrequiem/structure/empty_3x3x3.nbt
+Output: src/main/resources/data/craftingrequiem/structure/empty_3x3x3.nbt, empty_9x3x12.nbt and empty_5x10x5.nbt
 """
 import gzip
 import os
@@ -53,3 +53,9 @@ out_dir = os.path.join(ROOT, "src", "main", "resources", "data", "craftingrequie
 # 3x3x3 of air: the simplest possible test arena.
 air = [((x, y, z), 0) for x in range(3) for y in range(3) for z in range(3)]
 write_structure(os.path.join(out_dir, "empty_3x3x3.nbt"), (3, 3, 3), air, ["minecraft:air"])
+# 9 wide, 3 high, 12 long: room for Made in Heaven's Accelerated Rush (9 blocks ahead, 3.5 to each side).
+air = [((x, y, z), 0) for x in range(9) for y in range(3) for z in range(12)]
+write_structure(os.path.join(out_dir, "empty_9x3x12.nbt"), (9, 3, 12), air, ["minecraft:air"])
+# 5 wide, 10 high, 5 long: room for a tree (Accelerated World grows a sapling into one) and crops round it.
+air = [((x, y, z), 0) for x in range(5) for y in range(10) for z in range(5)]
+write_structure(os.path.join(out_dir, "empty_5x10x5.nbt"), (5, 10, 5), air, ["minecraft:air"])

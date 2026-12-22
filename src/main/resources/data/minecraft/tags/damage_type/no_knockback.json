@@ -1,6 +1,11 @@
 {
   "replace": false,
   "values": [
-    "craftingrequiem:bleeding"
+    "craftingrequiem:bleeding",
+    "craftingrequiem:made_in_heaven_accelerated_rush",
+    "craftingrequiem:knife_bleeding",
+    "craftingrequiem:made_in_heaven_knife",
+    "craftingrequiem:made_in_heaven_strike",
+    "craftingrequiem:made_in_heaven_finisher"
   ]
 }

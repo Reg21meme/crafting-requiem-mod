@@ -69,14 +69,18 @@ public class CombatGameTest {
         });
     }
 
-    /** King Crimson's chop reaches exactly as far as its owner's own melee attacks (plus the config's extra). */
+    /**
+     * King Crimson's chop reaches a block further than its owner's own melee attacks (a Stand fights a block in front of
+     * its user; plus the config's extra).
+     */
     @GameTest(template = "empty_3x3x3", timeoutTicks = 20)
-    public static void chopReachIsTheOwnersMeleeReach(GameTestHelper helper) {
+    public static void chopReachIsABlockPastTheOwners(GameTestHelper helper) {
         ServerPlayer player = standUser(helper, new Vec3(1.5, 1, 0.5));
         // after a tick, so the game has applied its reach modifiers (mock players count as creative)
         helper.runAfterDelay(2, () -> {
             double reach = ModStands.KING_CRIMSON.get().basicAttack().orElseThrow().reach().applyAsDouble(player);
-            double expected = player.entityInteractionRange() + ModCommonConfig.KING_CRIMSON_CHOP_EXTRA_REACH.get();
+            double expected = player.entityInteractionRange() + ModCommonConfig.STAND_EXTRA_REACH.get()
+                    + ModCommonConfig.KING_CRIMSON_CHOP_EXTRA_REACH.get();
             helper.assertTrue(reach == expected, "King Crimson reaches " + reach + ", its owner " + expected);
             removePlayer(helper, player);
             helper.succeed();

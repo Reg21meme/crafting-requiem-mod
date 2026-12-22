@@ -6,7 +6,9 @@ import com.reg21meme.jojo.CraftingRequiem;
 import com.reg21meme.jojo.ModColors;
 import com.reg21meme.jojo.entity.StandEntity;
 import com.reg21meme.jojo.stand.StandManager;
+import com.reg21meme.jojo.stand.StandType;
 import com.reg21meme.jojo.stand.kingcrimson.ErasedPlayers;
+import com.reg21meme.jojo.stand.madeinheaven.AcceleratedRush;
 import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -78,6 +80,9 @@ public class StandRenderer extends GeoEntityRenderer<StandEntity> {
         if (owner != null && owner != viewer && ErasedPlayers.isErased(owner)) {
             return false; // an erased player's Stand is erased too
         }
+        if (owner != null && AcceleratedRush.isRushing(owner)) {
+            return false; // gone with its user, who is dashing about (Accelerated Rush)
+        }
         return super.shouldRender(entity, frustum, camX, camY, camZ);
     }
 
@@ -106,7 +111,7 @@ public class StandRenderer extends GeoEntityRenderer<StandEntity> {
         if (drawn == null) {
             drawn = StandEntity.followPosition(owner.getPosition(partialTick), ownerYaw(owner, partialTick), progress);
         }
-        Vec3 offset = drawn.subtract(entity.getPosition(partialTick));
+        Vec3 offset = drawn.subtract(entity.getPosition(partialTick)).add(turnShift(entity, partialTick));
         poseStack.pushPose();
         poseStack.translate(offset.x, offset.y, offset.z);
         super.render(entity, entityYaw, partialTick, poseStack, bufferSource, packedLight);
@@ -116,10 +121,9 @@ public class StandRenderer extends GeoEntityRenderer<StandEntity> {
     @Override
     protected void applyRotations(StandEntity entity, PoseStack poseStack, float ageInTicks, float rotationYaw,
                                   float partialTick, float nativeScale) {
-        // GeckoLib only turns living entities; Stands turn after the way their owner's body faces
-        float yaw = entity.getRenderPosition(partialTick) != null
-                ? entity.getRenderYaw(partialTick)
-                : Mth.rotLerp(partialTick, entity.yRotO, entity.getYRot());
+        // GeckoLib only turns living entities; Stands turn after the way their owner's body faces, plus the turn
+        // their guard gives them (Made in Heaven's body across its owner's front)
+        float yaw = facingYaw(entity, partialTick) + entity.getGuardTurn(partialTick);
         poseStack.mulPose(Axis.YP.rotationDegrees(180f - yaw));
         // lean into the owner's movement; the model faces -Z here, so a negative X turn tips it forward
         float lean = entity.getLean(partialTick);
@@ -128,6 +132,33 @@ public class StandRenderer extends GeoEntityRenderer<StandEntity> {
             poseStack.mulPose(Axis.XP.rotationDegrees(-lean));
             poseStack.translate(0, -LEAN_PIVOT, 0);
         }
+    }
+
+    private static float facingYaw(StandEntity entity, float partialTick) {
+        return entity.getRenderPosition(partialTick) != null
+                ? entity.getRenderYaw(partialTick)
+                : Mth.rotLerp(partialTick, entity.yRotO, entity.getYRot());
+    }
+
+    /**
+     * The model turns round its origin; this moves it so it turns round the middle of its body instead
+     * ({@link StandType.Guard#turnPivot}), which then stays where it was: the pivot sits behind the origin, at
+     * {@code -facing * pivot}, and turning carries it to {@code -turnedFacing * pivot}.
+     */
+    private static Vec3 turnShift(StandEntity entity, float partialTick) {
+        float turn = entity.getGuardTurn(partialTick);
+        double pivot = entity.guardPlacement().turnPivot();
+        if (turn == 0f || pivot == 0.0) {
+            return Vec3.ZERO;
+        }
+        float yaw = facingYaw(entity, partialTick);
+        return facing(yaw + turn).subtract(facing(yaw)).scale(pivot);
+    }
+
+    /** The horizontal way an entity with this yaw faces. */
+    private static Vec3 facing(float yaw) {
+        double rad = Math.toRadians(yaw);
+        return new Vec3(-Math.sin(rad), 0, Math.cos(rad));
     }
 
     private static float ownerYaw(Player owner, float partialTick) {

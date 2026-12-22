@@ -12,6 +12,7 @@ import com.reg21meme.jojo.stand.kingcrimson.TimeSkip;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerPlayer;
@@ -90,27 +91,27 @@ public class TimeSkipGameTest {
         ServerPlayer player = kingCrimsonUser(helper, new Vec3(0.5, 1, 1.5), FACING_EAST);
         Vec3 start = player.position();
 
-        helper.assertTrue(StandAbilities.use(player, AbilitySlot.ATTACK_2, AbilityInput.NONE) == StandAbilities.Result.NOT_SUMMONED,
+        helper.assertTrue(StandAbilities.use(player, AbilitySlot.ABILITY_2, AbilityInput.NONE) == StandAbilities.Result.NOT_SUMMONED,
                 "Time Skip worked without the Stand out");
         StandManager.toggleSummon(player);
         ServerPlayer noStand = helper.makeMockServerPlayerInLevel(); // King Crimson has all four slots filled
-        helper.assertTrue(StandAbilities.use(noStand, AbilitySlot.ATTACK_1, AbilityInput.NONE) == StandAbilities.Result.NO_ABILITY,
+        helper.assertTrue(StandAbilities.use(noStand, AbilitySlot.ABILITY_1, AbilityInput.NONE) == StandAbilities.Result.NO_ABILITY,
                 "a player without a Stand used an ability");
         removePlayer(helper, noStand);
 
-        helper.assertTrue(StandAbilities.use(player, AbilitySlot.ATTACK_2, AbilityInput.NONE) == StandAbilities.Result.USED,
+        helper.assertTrue(StandAbilities.use(player, AbilitySlot.ABILITY_2, AbilityInput.NONE) == StandAbilities.Result.USED,
                 "Time Skip was not used");
         double moved = player.getX() - start.x;
         // the wall's face is 1.5 blocks ahead; the player is 0.3 wide on each side of their centre
         helper.assertTrue(moved > 0.9 && moved <= 1.2 + 1.0e-6 && Math.abs(player.getZ() - start.z) < 1.0e-6 && player.getY() == start.y,
                 "it should stop just before the wall, but moved " + player.position().subtract(start));
 
-        helper.assertTrue(StandAbilities.use(player, AbilitySlot.ATTACK_2, AbilityInput.NONE) == StandAbilities.Result.ON_COOLDOWN,
+        helper.assertTrue(StandAbilities.use(player, AbilitySlot.ABILITY_2, AbilityInput.NONE) == StandAbilities.Result.ON_COOLDOWN,
                 "Time Skip was not on cooldown");
         StandAbilities.resetCooldowns(player);
-        helper.assertTrue(StandAbilities.use(player, AbilitySlot.ATTACK_2, AbilityInput.NONE) == StandAbilities.Result.FAILED,
+        helper.assertTrue(StandAbilities.use(player, AbilitySlot.ABILITY_2, AbilityInput.NONE) == StandAbilities.Result.FAILED,
                 "Time Skip into a wall did something");
-        helper.assertTrue(StandManager.data(player).cooldownReadyAt(AbilitySlot.ATTACK_2) == 0,
+        helper.assertTrue(StandManager.data(player).cooldownReadyAt(AbilitySlot.ABILITY_2) == 0,
                 "a Time Skip that went nowhere started the cooldown");
         removePlayer(helper, player);
         helper.succeed();
@@ -125,10 +126,10 @@ public class TimeSkipGameTest {
         try {
             for (int use = 1; use <= 2; use++) {
                 player.moveTo(helper.absoluteVec(new Vec3(1.5, 1, 1.5)));
-                helper.assertTrue(StandAbilities.use(player, AbilitySlot.ATTACK_2, AbilityInput.NONE) == StandAbilities.Result.USED,
+                helper.assertTrue(StandAbilities.use(player, AbilitySlot.ABILITY_2, AbilityInput.NONE) == StandAbilities.Result.USED,
                         "with cooldowns off, Time Skip use " + use + " did not work");
             }
-            helper.assertTrue(StandManager.data(player).cooldownReadyAt(AbilitySlot.ATTACK_2) == 0,
+            helper.assertTrue(StandManager.data(player).cooldownReadyAt(AbilitySlot.ABILITY_2) == 0,
                     "with cooldowns off, a cooldown was started");
         } finally {
             ModCommonConfig.ABILITY_COOLDOWNS.set(true);
@@ -140,12 +141,35 @@ public class TimeSkipGameTest {
     @GameTest(template = "empty_3x3x3")
     public static void cooldownsAreSaved(GameTestHelper helper) {
         StandData data = new StandData(ModStands.KING_CRIMSON.getId());
-        data.setCooldownReadyAt(AbilitySlot.ATTACK_2, 12345L);
+        data.setCooldownReadyAt(AbilitySlot.ABILITY_2, 12345L);
         Tag saved = StandData.CODEC.encodeStart(NbtOps.INSTANCE, data).getOrThrow();
         StandData loaded = StandData.CODEC.parse(NbtOps.INSTANCE, saved).getOrThrow();
-        helper.assertTrue(loaded.cooldownReadyAt(AbilitySlot.ATTACK_2) == 12345L, "the cooldown was not saved: " + saved);
-        helper.assertTrue(loaded.cooldownReadyAt(AbilitySlot.ATTACK_1) == 0L, "an unused slot has a cooldown");
+        helper.assertTrue(loaded.cooldownReadyAt(AbilitySlot.ABILITY_2) == 12345L, "the cooldown was not saved: " + saved);
+        helper.assertTrue(loaded.cooldownReadyAt(AbilitySlot.ABILITY_1) == 0L, "an unused slot has a cooldown");
         helper.assertTrue(ModStands.KING_CRIMSON.getId().equals(loaded.standId()), "the Stand was not saved");
+        helper.succeed();
+    }
+
+    /** Players saved before the slots were renamed (attack_1, attack_2, utility, s_tier) still load. */
+    @GameTest(template = "empty_3x3x3")
+    public static void oldSlotNamesStillLoad(GameTestHelper helper) {
+        CompoundTag cooldowns = new CompoundTag();
+        cooldowns.putLong("attack_1", 1L);
+        cooldowns.putLong("attack_2", 2L);
+        cooldowns.putLong("utility", 3L);
+        cooldowns.putLong("s_tier", 4L);
+        CompoundTag saved = new CompoundTag();
+        saved.putString("stand", ModStands.KING_CRIMSON.getId().toString());
+        saved.put("cooldowns", cooldowns);
+        StandData loaded = StandData.CODEC.parse(NbtOps.INSTANCE, saved).getOrThrow();
+        helper.assertTrue(loaded.cooldownReadyAt(AbilitySlot.ABILITY_1) == 1L
+                && loaded.cooldownReadyAt(AbilitySlot.ABILITY_2) == 2L
+                && loaded.cooldownReadyAt(AbilitySlot.ABILITY_3) == 3L
+                && loaded.cooldownReadyAt(AbilitySlot.ULTIMATE) == 4L, "old slot names were not read");
+        helper.assertTrue(ModStands.KING_CRIMSON.getId().equals(loaded.standId()), "the Stand was lost");
+        Tag resaved = StandData.CODEC.encodeStart(NbtOps.INSTANCE, loaded).getOrThrow();
+        helper.assertTrue(resaved instanceof CompoundTag tag && tag.getCompound("cooldowns").contains("ultimate"),
+                "not saved under the new names: " + resaved);
         helper.succeed();
     }
 
@@ -158,7 +182,7 @@ public class TimeSkipGameTest {
         StandManager.toggleSummon(player);
         helper.assertTrue(player.startRiding(boat, true), "the player could not get in the boat");
 
-        helper.assertTrue(StandAbilities.use(player, AbilitySlot.ATTACK_2, AbilityInput.NONE) == StandAbilities.Result.USED,
+        helper.assertTrue(StandAbilities.use(player, AbilitySlot.ABILITY_2, AbilityInput.NONE) == StandAbilities.Result.USED,
                 "Time Skip was not used from a boat");
         helper.assertFalse(player.isPassenger(), "the player is still in the boat");
         helper.assertTrue(player.getX() > boat.getX() + 1.0, "the player did not blink east, away from the boat: "

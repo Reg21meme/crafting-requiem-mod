@@ -79,7 +79,7 @@ import org.joml.Vector3f;
  */
 @EventBusSubscriber(modid = CraftingRequiem.MODID)
 public final class Epitaph {
-    public static final AbilitySlot SLOT = AbilitySlot.UTILITY;
+    public static final AbilitySlot SLOT = AbilitySlot.ABILITY_3;
     /** Blocks from the old spot within which Stand users see the afterimage. */
     private static final double AFTERIMAGE_RANGE = 48;
     /** How far the attacker's hitbox may be from the user's eyes for the user to be put behind it, in blocks. */

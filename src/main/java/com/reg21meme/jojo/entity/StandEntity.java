@@ -42,9 +42,11 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * drops the queued idle for a frame at the hand-over and the model snaps to its rest pose. Each step
  * of the basic attack combo (e.g. "chop1", "chop2", "chop3") is a triggered animation on top.
  *
- * <p>When it attacks it darts forward to {@link #ATTACK_SIDE}/{@link #ATTACK_FORWARD} and stays
- * there for {@link #ATTACK_HOLD_TICKS} after the latest attack; while its owner blocks it stands guard in front at
- * {@link #BLOCK_SIDE}/{@link #BLOCK_FORWARD}. While doing either it faces where its owner looks.
+ * <p>When it attacks it darts forward to its basic attack's {@link StandType.Spot} and stays
+ * there for {@link #ATTACK_HOLD_TICKS} after the latest attack; while its owner blocks it stands guard in front,
+ * where its {@link StandType.Guard} says, turned as it says (Made in Heaven puts its body across its owner's front).
+ * While doing either it faces where its owner looks. While its user does something themselves (Knife Throw) it is held
+ * back ({@link #setHeldBack}): it goes back to its resting spot at once, gliding there as after an attack.
  * The server decides both ({@link com.reg21meme.jojo.stand.StandCombat}); clients learn of them
  * through synced data.
  */
@@ -78,12 +80,10 @@ public class StandEntity extends Entity implements GeoEntity {
      * through a combo it stays out instead of darting back and forth past its owner's head.
      */
     public static final int ATTACK_HOLD_TICKS = 24;
-    /** Where it attacks from, relative to the owner: a little to the right, and in front. */
-    private static final double ATTACK_SIDE = 0.25;
-    private static final double ATTACK_FORWARD = 0.8;
-    /** Where it stands guard while its owner blocks: to the right and in front. */
-    private static final double BLOCK_SIDE = 0.45;
-    private static final double BLOCK_FORWARD = 0.75;
+    /** The most steps a basic attack combo may have (they are synced in {@link #COMBO_BITS} bits). */
+    public static final int MAX_COMBO_STEPS = 8;
+    private static final int COMBO_BITS = 3;
+    private static final int COMBO_MASK = (1 << COMBO_BITS) - 1;
     /** Client only: how quickly it gets to its spot while attacking or blocking (it darts, not floats). */
     private static final double ACTION_SMOOTHING = 0.85;
     /** How long it stays out in front after its owner stops blocking, before it floats back. */
@@ -99,7 +99,7 @@ public class StandEntity extends Entity implements GeoEntity {
     private static final EntityDataAccessor<Integer> OWNER_ID = SynchedEntityData.defineId(StandEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> RETRACTING = SynchedEntityData.defineId(StandEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> BLOCKING = SynchedEntityData.defineId(StandEntity.class, EntityDataSerializers.BOOLEAN);
-    /** Basic attacks so far * 4 + the combo step of the latest one: changes on every attack. */
+    /** Basic attacks so far * 8 + the combo step of the latest one ({@link #COMBO_BITS}): changes on every attack. */
     private static final EntityDataAccessor<Integer> ATTACK = SynchedEntityData.defineId(StandEntity.class, EntityDataSerializers.INT);
     /**
      * "&lt;count&gt;:&lt;out|stay&gt;:&lt;animation&gt;" of the latest ability move (e.g. "3:out:donut_punch"): changes on
@@ -115,6 +115,8 @@ public class StandEntity extends Entity implements GeoEntity {
      * ({@link EpitaphGaze}), the same seed the user's screen gets.
      */
     private static final EntityDataAccessor<Integer> EPITAPH = SynchedEntityData.defineId(StandEntity.class, EntityDataSerializers.INT);
+    /** Held back at its resting spot: no staying out after an attack, no guard spot, no predicted attack (Knife Throw). */
+    private static final EntityDataAccessor<Boolean> HELD_BACK = SynchedEntityData.defineId(StandEntity.class, EntityDataSerializers.BOOLEAN);
     private static final String CONTROLLER = "main";
 
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
@@ -130,6 +132,12 @@ public class StandEntity extends Entity implements GeoEntity {
     private int attackTicks;
     /** Ticks it stays at its guard spot: full while blocking, then counting down (both sides). */
     private int guardTicks;
+    /** Where it stands guard (its Stand type's), looked up once. */
+    @Nullable
+    private StandType.Guard guardPlacement;
+    /** Where it attacks from (its Stand type's), looked up once. */
+    @Nullable
+    private StandType.Spot attackSpot;
     /** Client, owner only: the block button is held (the server's BLOCKING flag follows a moment later). */
     private boolean predictedBlock;
     /** Client, owner only: ticks the held block button still counts without the server's BLOCKING flag. */
@@ -181,16 +189,20 @@ public class StandEntity extends Entity implements GeoEntity {
         builder.define(ABILITY_MOVE, "");
         builder.define(EPITAPH_WINDOW, 0);
         builder.define(EPITAPH, 0);
+        builder.define(HELD_BACK, false);
     }
 
     @Override
     public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
         super.onSyncedDataUpdated(key);
         // tickCount > 0: not the initial data of a Stand that just came into view
+        if (HELD_BACK.equals(key) && level().isClientSide && isHeldBack()) {
+            letGo(); // at once, not on the next tick
+        }
         if (ATTACK.equals(key) && level().isClientSide && tickCount > 0) {
             attackTicks = ATTACK_HOLD_TICKS;
             guardTicks = 0;
-            triggerAnim(CONTROLLER, comboAnimationKey(entityData.get(ATTACK) & 3));
+            triggerAnim(CONTROLLER, comboAnimationKey(entityData.get(ATTACK) & COMBO_MASK));
         }
         if (ABILITY_MOVE.equals(key) && level().isClientSide && tickCount > 0) {
             String[] move = entityData.get(ABILITY_MOVE).split(":", 3); // count, out or stay, animation
@@ -235,7 +247,7 @@ public class StandEntity extends Entity implements GeoEntity {
     public void attack(int comboStep) {
         attackTicks = ATTACK_HOLD_TICKS;
         guardTicks = 0;
-        entityData.set(ATTACK, ((entityData.get(ATTACK) >> 2) + 1) * 4 + (comboStep & 3));
+        entityData.set(ATTACK, (((entityData.get(ATTACK) >> COMBO_BITS) + 1) << COMBO_BITS) + (comboStep & COMBO_MASK));
     }
 
     /**
@@ -254,6 +266,31 @@ public class StandEntity extends Entity implements GeoEntity {
         String previous = entityData.get(ABILITY_MOVE);
         int count = previous.isEmpty() ? 0 : Integer.parseInt(previous.substring(0, previous.indexOf(':')));
         entityData.set(ABILITY_MOVE, (count + 1) + ":" + (stepOut ? MOVE_OUT : MOVE_STAY) + ":" + animation);
+    }
+
+    /**
+     * Server: while {@code heldBack}, the Stand stays at its resting spot behind its owner, however recently it attacked:
+     * its user is doing something themselves (Knife Throw: the user throws, and a Stand out in front was in the way). It
+     * glides back there at once, the way it goes back after an attack, and the owner's client stops predicting attacks
+     * (a held button would bring it straight back out). Afterwards it is free again: a new attack sends it out.
+     */
+    public void setHeldBack(boolean heldBack) {
+        entityData.set(HELD_BACK, heldBack);
+        if (heldBack) {
+            letGo();
+        }
+    }
+
+    public boolean isHeldBack() {
+        return entityData.get(HELD_BACK);
+    }
+
+    /** No more staying out in front for an attack or lingering at the guard spot (both sides). */
+    private void letGo() {
+        attackTicks = 0;
+        if (!isBlocking()) {
+            guardTicks = 0;
+        }
     }
 
     /**
@@ -313,6 +350,10 @@ public class StandEntity extends Entity implements GeoEntity {
      * animations still follow the server.
      */
     public void predictInput(boolean attackPressed, boolean blockHeld) {
+        if (isHeldBack()) { // the server refuses both meanwhile
+            predictedBlock = false;
+            return;
+        }
         if (blockHeld && !predictedBlock) {
             predictedBlockTicks = PREDICT_BLOCK_TICKS;
         }
@@ -330,7 +371,7 @@ public class StandEntity extends Entity implements GeoEntity {
 
     /** The combo step of the latest basic attack (0 = first). */
     public int lastComboStep() {
-        return entityData.get(ATTACK) & 3;
+        return entityData.get(ATTACK) & COMBO_MASK;
     }
 
     /** Server: whether the Stand stands guard in front of its owner. */
@@ -379,10 +420,14 @@ public class StandEntity extends Entity implements GeoEntity {
         } else if (guardTicks > 0) {
             guardTicks--;
         }
+        if (isHeldBack()) {
+            letGo();
+        }
 
         if (owner != null) {
             float yaw = isActing() ? owner.getYHeadRot() : owner.yBodyRot;
-            setPos(followPosition(owner.position(), yaw, emerge, attackWeight(), guardTicks > 0 ? 1f : 0f));
+            setPos(followPosition(owner.position(), yaw, emerge, attackWeight(), attackSpot(), guardTicks > 0 ? 1f : 0f,
+                    guardPlacement()));
             setYRot(yaw);
             setXRot(0);
             if (level().isClientSide) {
@@ -405,7 +450,8 @@ public class StandEntity extends Entity implements GeoEntity {
         guardO = guard;
         guard += ((isBlocking() ? 1f : 0f) - guard) * GUARD_SMOOTHING;
         renderPosO = renderPos;
-        Vec3 next = renderPos.lerp(target, isActing() ? ACTION_SMOOTHING : FOLLOW_SMOOTHING);
+        Vec3 next = renderPos.add(carried(owner, target, targetYaw))
+                .lerp(target, isActing() ? ACTION_SMOOTHING : FOLLOW_SMOOTHING);
         Vec3 trail = next.subtract(target);
         if (trail.lengthSqr() > MAX_TRAIL * MAX_TRAIL) {
             next = target.add(trail.normalize().scale(MAX_TRAIL));
@@ -421,6 +467,24 @@ public class StandEntity extends Entity implements GeoEntity {
         float targetLean = Mth.clamp((float) (forward / SPRINT_SPEED) * SPRINT_LEAN, -MAX_BACK_LEAN, MAX_LEAN);
         leanO = lean;
         lean += (targetLean - lean) * LEAN_SMOOTHING;
+    }
+
+    /**
+     * Client: how much of the owner's movement this tick the Stand makes too, so it only ever trails away from
+     * them, never into them. Moving toward the Stand's side (backing up while it rests behind, walking forward
+     * while it stands guard or attacks in front) moves it with them; moving away from it (or sideways) is left to
+     * the trail. Without this, backing up at Accelerated Time's speed put Made in Heaven's horse into its user.
+     */
+    private static Vec3 carried(Player owner, Vec3 target, float yaw) {
+        double rad = Math.toRadians(yaw);
+        double forwardX = -Math.sin(rad);
+        double forwardZ = Math.cos(rad);
+        double spot = (target.x - owner.getX()) * forwardX + (target.z - owner.getZ()) * forwardZ;
+        double moved = (owner.getX() - owner.xo) * forwardX + (owner.getZ() - owner.zo) * forwardZ;
+        if (spot * moved <= 0.0) {
+            return Vec3.ZERO; // moving away from the Stand's side, sideways or standing still: it trails
+        }
+        return new Vec3(forwardX * moved, 0.0, forwardZ * moved);
     }
 
     /** Client: where to draw the Stand (it trails its spot slightly); null before its first tick. */
@@ -439,6 +503,31 @@ public class StandEntity extends Entity implements GeoEntity {
         return Mth.lerp(partialTick, guardO, guard);
     }
 
+    /** Where this Stand stands guard while its owner blocks, and how it turns there. */
+    public StandType.Guard guardPlacement() {
+        if (guardPlacement == null) {
+            guardPlacement = StandType.forEntity(getType()).map(StandType::guard).orElse(StandType.Guard.IN_FRONT);
+        }
+        return guardPlacement;
+    }
+
+    /** Where this Stand darts to for its basic attack (and an ability that steps out): its Stand type's. */
+    public StandType.Spot attackSpot() {
+        if (attackSpot == null) {
+            attackSpot = StandType.forEntity(getType()).flatMap(StandType::basicAttack).map(StandType.BasicAttack::spot)
+                    .orElse(StandType.Spot.IN_FRONT);
+        }
+        return attackSpot;
+    }
+
+    /**
+     * Client: how many degrees it is turned from where its owner looks (positive = to their right), eased in and out
+     * with its guard ({@link StandType.Guard#turn}).
+     */
+    public float getGuardTurn(float partialTick) {
+        return guardPlacement().turn() * getGuard(partialTick);
+    }
+
     /** Client: forward lean in degrees (negative leans back). */
     public float getLean(float partialTick) {
         return Mth.lerp(partialTick, leanO, lean);
@@ -455,18 +544,19 @@ public class StandEntity extends Entity implements GeoEntity {
 
     /** Where the Stand floats for a given owner position, yaw and emerge progress (resting spot). */
     public static Vec3 followPosition(Vec3 ownerPos, float ownerYaw, float progress) {
-        return followPosition(ownerPos, ownerYaw, progress, 0f, 0f);
+        return followPosition(ownerPos, ownerYaw, progress, 0f, StandType.Spot.IN_FRONT, 0f, StandType.Guard.IN_FRONT);
     }
 
     /**
      * Where the Stand floats: its resting spot behind the owner's right shoulder, moved toward its
-     * attacking spot by {@code attack} and its guarding spot by {@code block} (both 0..1).
+     * attacking spot ({@code spot}) by {@code attack} and its guarding spot ({@code guard}) by {@code block} (both 0..1).
      */
-    public static Vec3 followPosition(Vec3 ownerPos, float ownerYaw, float progress, float attack, float block) {
+    public static Vec3 followPosition(Vec3 ownerPos, float ownerYaw, float progress, float attack, StandType.Spot spot,
+                                      float block, StandType.Guard guard) {
         double t = easeOutCubic(progress);
         double rest = Math.max(0.0, 1.0 - attack - block);
-        double side = SIDE * rest + ATTACK_SIDE * attack + BLOCK_SIDE * block;
-        double forward = -BACK * rest + ATTACK_FORWARD * attack + BLOCK_FORWARD * block;
+        double side = SIDE * rest + spot.side() * attack + guard.side() * block;
+        double forward = -BACK * rest + spot.forward() * attack + guard.forward() * block;
         double up = UP * rest;
         double rad = Math.toRadians(ownerYaw);
         double forwardX = -Math.sin(rad);

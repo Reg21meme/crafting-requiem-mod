@@ -2,7 +2,7 @@
 
 Ideas only. None of this is in the game or in the build plan yet.
 
-Every Stand uses the same controls: left-click = basic attack, right-click (hold) = Block (the same for every Stand), Z = Attack 1, X = Attack 2, C = Utility, V = S-tier ability.
+Every Stand uses the same controls: left-click = basic attack, right-click (hold) = Block (the same for every Stand), Z = Ability 1, X = Ability 2, C = Ability 3, V = Ultimate (the S-tier ability).
 
 ## Tiers
 *Not applied to CLAUDE.md or the code yet; both still have E and ∞.*

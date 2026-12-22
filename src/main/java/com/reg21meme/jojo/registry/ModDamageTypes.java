@@ -17,11 +17,29 @@ public final class ModDamageTypes {
     public static final ResourceKey<DamageType> KING_CRIMSON_DONUT_PUNCH = key("king_crimson_donut_punch");
     /** Bleeding (from the Donut Punch): no armor or shield, no knockback, and it lands even right after another hit. */
     public static final ResourceKey<DamageType> BLEEDING = key("bleeding");
+    /**
+     * Made in Heaven's Accelerated Rush: each dash's hit. Armor lowers it; no knockback, it lands even right after
+     * another hit, and Block doesn't touch it.
+     */
+    public static final ResourceKey<DamageType> MADE_IN_HEAVEN_ACCELERATED_RUSH = key("made_in_heaven_accelerated_rush");
+    /** A knife from Made in Heaven's Knife Throw: a projectile, so Block halves it like an arrow. */
+    public static final ResourceKey<DamageType> MADE_IN_HEAVEN_KNIFE = key("made_in_heaven_knife");
+    /** Bleeding whose latest stack came from Knife Throw (the death message names the knives). */
+    public static final ResourceKey<DamageType> KNIFE_BLEEDING = key("knife_bleeding");
+    /**
+     * Made in Heaven's Rapid Strikes (its basic attack): lands even right after another hit (they come 0.2 s apart) and
+     * pushes nothing back (the target stays in reach); the fifth strike knocks back on its own. Block stops it.
+     */
+    public static final ResourceKey<DamageType> MADE_IN_HEAVEN_STRIKE = key("made_in_heaven_strike");
+    /** Rapid Strikes' fifth strike: a block breaker. */
+    public static final ResourceKey<DamageType> MADE_IN_HEAVEN_FINISHER = key("made_in_heaven_finisher");
 
     /** Attacks made by a Stand: Block stops them completely (from the front). */
     public static final TagKey<DamageType> STAND_ATTACK = tag("stand_attack");
     /** Attacks that go straight through Block and slow the blocker (guard break), e.g. Donut Punch. */
     public static final TagKey<DamageType> BLOCK_BREAKER = tag("block_breaker");
+    /** Attacks Block does nothing against: they go through without breaking the guard, e.g. Accelerated Rush. */
+    public static final TagKey<DamageType> IGNORES_BLOCK = tag("ignores_block");
 
     private static ResourceKey<DamageType> key(String name) {
         return ResourceKey.create(Registries.DAMAGE_TYPE, CraftingRequiem.id(name));

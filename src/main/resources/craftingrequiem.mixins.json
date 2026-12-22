@@ -4,12 +4,16 @@
   "package": "com.reg21meme.jojo.client.mixin",
   "compatibilityLevel": "JAVA_21",
   "client": [
+    "CameraMixin",
+    "ClientLevelMixin",
     "CompositeRenderTypeAccessor",
     "CompositeStateAccessor",
     "EntityGlowColourMixin",
     "EntityShowSelfMixin",
     "KeyMappingMixin",
+    "LevelRendererMixin",
     "MinecraftMixin",
+    "PlayerModelMixin",
     "TextureStateShardInvoker",
     "WalkAnimationStateAccessor"
   ],

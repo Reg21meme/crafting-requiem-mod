@@ -44,5 +44,11 @@ public final class ModNetwork {
                 com.reg21meme.jojo.client.TimeEraseClient.onFlash(payload));
         registrar.playToClient(EpitaphPayload.TYPE, EpitaphPayload.STREAM_CODEC, (payload, context) ->
                 com.reg21meme.jojo.client.EpitaphClient.onPayload(payload));
+        registrar.playToClient(AcceleratedRushPayload.TYPE, AcceleratedRushPayload.STREAM_CODEC, (payload, context) ->
+                com.reg21meme.jojo.client.AcceleratedRushClient.onPayload(payload));
+        registrar.playToClient(KnifeThrowPayload.TYPE, KnifeThrowPayload.STREAM_CODEC, (payload, context) ->
+                com.reg21meme.jojo.client.KnifeThrowClient.onPayload(payload));
+        registrar.playToClient(AcceleratedSkyPayload.TYPE, AcceleratedSkyPayload.STREAM_CODEC, (payload, context) ->
+                com.reg21meme.jojo.client.AcceleratedSkyClient.onPayload(payload));
     }
 }

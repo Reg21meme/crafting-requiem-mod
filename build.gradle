@@ -80,8 +80,8 @@ neoForge {
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
         }
 
-        // Dev only: plays Time Erase in a copy of run/saves/New World, saves screenshots to run/screenshots/tour_*.png
-        // and quits (client/dev/ScreenshotTour).
+        // Dev only: plays Made in Heaven's Accelerated Rush in a copy of run/saves/New World, saves screenshots to
+        // run/screenshots/tour_*.png and quits (client/dev/ScreenshotTour).
         screenshotClient {
             client()
             programArguments.addAll '--quickPlaySingleplayer', 'CR Screenshots', '--width', '1280', '--height', '720'

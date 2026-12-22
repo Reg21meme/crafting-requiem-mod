@@ -30,25 +30,26 @@ public final class ModKeyMappings {
      * The four ability slots every Stand shares: Z, X, C, V. X and C are also vanilla's creative
      * hotbar save/load keys (those only act together with a number key); that overlap is accepted.
      */
-    public static final KeyMapping ABILITY_ATTACK_1 = abilityKey(AbilitySlot.ATTACK_1, GLFW.GLFW_KEY_Z);
-    public static final KeyMapping ABILITY_ATTACK_2 = abilityKey(AbilitySlot.ATTACK_2, GLFW.GLFW_KEY_X);
-    public static final KeyMapping ABILITY_UTILITY = abilityKey(AbilitySlot.UTILITY, GLFW.GLFW_KEY_C);
-    public static final KeyMapping ABILITY_S_TIER = abilityKey(AbilitySlot.S_TIER, GLFW.GLFW_KEY_V);
+    public static final KeyMapping ABILITY_1 = abilityKey(AbilitySlot.ABILITY_1, GLFW.GLFW_KEY_Z);
+    public static final KeyMapping ABILITY_2 = abilityKey(AbilitySlot.ABILITY_2, GLFW.GLFW_KEY_X);
+    public static final KeyMapping ABILITY_3 = abilityKey(AbilitySlot.ABILITY_3, GLFW.GLFW_KEY_C);
+    public static final KeyMapping ULTIMATE = abilityKey(AbilitySlot.ULTIMATE, GLFW.GLFW_KEY_V);
 
     private ModKeyMappings() {}
 
+    /** key.craftingrequiem.ability_1 .. _3 and key.craftingrequiem.ultimate. */
     private static KeyMapping abilityKey(AbilitySlot slot, int key) {
-        return new KeyMapping("key.craftingrequiem.ability." + slot.getSerializedName(),
+        return new KeyMapping("key.craftingrequiem." + slot.getSerializedName(),
                 KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, key, CATEGORY);
     }
 
     /** The key of an ability slot. */
     public static KeyMapping ability(AbilitySlot slot) {
         return switch (slot) {
-            case ATTACK_1 -> ABILITY_ATTACK_1;
-            case ATTACK_2 -> ABILITY_ATTACK_2;
-            case UTILITY -> ABILITY_UTILITY;
-            case S_TIER -> ABILITY_S_TIER;
+            case ABILITY_1 -> ABILITY_1;
+            case ABILITY_2 -> ABILITY_2;
+            case ABILITY_3 -> ABILITY_3;
+            case ULTIMATE -> ULTIMATE;
         };
     }
 

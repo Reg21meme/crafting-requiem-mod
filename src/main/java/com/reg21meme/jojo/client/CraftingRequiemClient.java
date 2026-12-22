@@ -24,13 +24,17 @@ public class CraftingRequiemClient {
         modEventBus.addListener(TimeEraseShaders::register);
         modEventBus.addListener(TimeEraseOverlay::register);
         modEventBus.addListener(EpitaphOverlay::register); // after Time Erase's layer: it goes above it
+        modEventBus.addListener(AcceleratedRushOverlay::register); // above Epitaph's
         modEventBus.addListener(CraftingRequiemClient::registerParticles);
+        modEventBus.addListener(KnifeThrowClient::addLayers); // the knives in a throwing player's hand
+        modEventBus.addListener(KnifeThrowClient::registerModels); // the knife, loaded on its own (it is no item)
     }
 
     private static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(ModEntities.KING_CRIMSON.get(), context -> new StandRenderer(context, "king_crimson"));
         // the rider is player sized, so it is drawn at the player's scale too
         event.registerEntityRenderer(ModEntities.MADE_IN_HEAVEN.get(), context -> new StandRenderer(context, "made_in_heaven"));
+        event.registerEntityRenderer(ModEntities.MADE_IN_HEAVEN_KNIFE.get(), KnifeRenderer::new);
     }
 
     private static void registerParticles(RegisterParticleProvidersEvent event) {

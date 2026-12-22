@@ -202,5 +202,35 @@
     "sounds": [
       "craftingrequiem:king_crimson/donut_punch_effect3"
     ]
+  },
+  "made_in_heaven.knife_throw1": {
+    "subtitle": "subtitles.craftingrequiem.made_in_heaven.knife_throw",
+    "sounds": [
+      "craftingrequiem:made_in_heaven/knife_throw1"
+    ]
+  },
+  "made_in_heaven.knife_throw2": {
+    "subtitle": "subtitles.craftingrequiem.made_in_heaven.knife_throw",
+    "sounds": [
+      "craftingrequiem:made_in_heaven/knife_throw2"
+    ]
+  },
+  "made_in_heaven.knife_hit1": {
+    "subtitle": "subtitles.craftingrequiem.made_in_heaven.knife_hit",
+    "sounds": [
+      "craftingrequiem:made_in_heaven/knife_hit1"
+    ]
+  },
+  "made_in_heaven.knife_hit2": {
+    "subtitle": "subtitles.craftingrequiem.made_in_heaven.knife_hit",
+    "sounds": [
+      "craftingrequiem:made_in_heaven/knife_hit2"
+    ]
+  },
+  "made_in_heaven.knife_hit3": {
+    "subtitle": "subtitles.craftingrequiem.made_in_heaven.knife_hit",
+    "sounds": [
+      "craftingrequiem:made_in_heaven/knife_hit3"
+    ]
   }
 }

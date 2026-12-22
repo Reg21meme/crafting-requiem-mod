@@ -52,5 +52,25 @@ public final class ModColors {
     /** The red afterimage Stand users see where the user was before Epitaph's dodge. */
     public static final int EPITAPH_AFTERIMAGE = 0xFFE8325A;
 
+    // ---- Made in Heaven's Accelerated Rush
+    /** The beams of light its dashes leave: all white (the user's ask), a white middle in a white glow and halo. */
+    public static final int ACCELERATED_RUSH_CORE = 0xFFFFFFFF;
+    public static final int ACCELERATED_RUSH_GLOW = 0xFFFFFFFF;
+    public static final int ACCELERATED_RUSH_HALO = 0xFFFAFCFF;
+    /**
+     * The sparks where a dash hits something, and the burst where the user vanishes and comes back: the light blue at
+     * the base of Made in Heaven's feathers (the user's ask; FEATHER_BASE in tools/made_in_heaven).
+     */
+    public static final int ACCELERATED_RUSH_SPARK = 0xFFC4EEE2;
+    /** Sparks where Made in Heaven's Rapid Strikes land: the same light blue as the rush's. */
+    public static final int RAPID_STRIKES_SPARK = 0xFFC4EEE2;
+    /** The knives' trails of light: white like the rush's beams. */
+    public static final int KNIFE_TRAIL = 0xFFFFFFFF;
+    /** The user's screen during it, all white like the beams (the user's ask): the speed lines from the edges, the edge
+     *  glow and the flash at both ends. */
+    public static final int ACCELERATED_RUSH_LINES = 0xFFFFFFFF;
+    public static final int ACCELERATED_RUSH_EDGE = 0xFFFFFFFF;
+    public static final int ACCELERATED_RUSH_FLASH = 0xFFFFFFFF;
+
     private ModColors() {}
 }

@@ -11,8 +11,8 @@ import software.bernie.geckolib.model.DefaultedEntityGeoModel;
 
 /**
  * GeckoLib model for a humanoid Stand. On top of its animations, the Stand's head turns part of the
- * way toward where its owner is looking (up, down and to the sides), except while it stands guard:
- * then the head stays still behind its crossed arms (turning it would push it into them).
+ * way toward where its owner is looking (up, down and to the sides), except while a Stand that guards with crossed
+ * arms stands guard: then the head stays still behind them (turning it would push it into them).
  */
 public class StandModel extends DefaultedEntityGeoModel<StandEntity> {
     /** How much of the owner's look the Stand's head follows (1 = all of it). */
@@ -36,13 +36,18 @@ public class StandModel extends DefaultedEntityGeoModel<StandEntity> {
             return;
         }
         float partialTick = state.getPartialTick();
-        float follow = HEAD_FOLLOW * (1f - stand.getGuard(partialTick));
+        // a Stand that guards with its arms crossed (King Crimson) holds its head still meanwhile; one that turns
+        // its body across its owner's front (Made in Heaven) keeps looking where its owner looks, over the turn
+        float follow = stand.guardPlacement().keepsLooking()
+                ? HEAD_FOLLOW
+                : HEAD_FOLLOW * (1f - stand.getGuard(partialTick));
         if (follow <= 0f) {
             return;
         }
         float pitch = Mth.clamp(owner.getViewXRot(partialTick), -MAX_HEAD_PITCH, MAX_HEAD_PITCH);
         float headYaw = Mth.rotLerp(partialTick, owner.yHeadRotO, owner.yHeadRot);
-        float yaw = Mth.clamp(Mth.wrapDegrees(headYaw - stand.getRenderYaw(partialTick)), -MAX_HEAD_YAW, MAX_HEAD_YAW);
+        float bodyYaw = stand.getRenderYaw(partialTick) + stand.getGuardTurn(partialTick);
+        float yaw = Mth.clamp(Mth.wrapDegrees(headYaw - bodyYaw), -MAX_HEAD_YAW, MAX_HEAD_YAW);
         // Added on top of the animation's head pose, which GeckoLib sets fresh every frame.
         // GeckoLib bones use negated pitch and yaw (the same as its own head turning).
         head.setRotX(head.getRotX() - pitch * follow * Mth.DEG_TO_RAD);

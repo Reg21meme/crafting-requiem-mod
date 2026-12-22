@@ -20,6 +20,8 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.targeting.TargetingConditions;
+import net.minecraft.world.entity.animal.Cat;
 import net.minecraft.world.entity.animal.Pig;
 import net.minecraft.world.entity.monster.Husk;
 import net.minecraft.world.entity.projectile.AbstractArrow;
@@ -28,7 +30,9 @@ import net.minecraft.world.entity.projectile.ThrownTrident;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.CommonHooks;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -70,7 +74,7 @@ public class TimeEraseGameTest {
             ModCommonConfig.TIME_ERASE_DURATION.set(durationTicks);
         }
         try {
-            return StandAbilities.use(player, AbilitySlot.S_TIER, AbilityInput.NONE);
+            return StandAbilities.use(player, AbilitySlot.ULTIMATE, AbilityInput.NONE);
         } finally {
             ModCommonConfig.TIME_ERASE_RADIUS.set(radius);
             ModCommonConfig.TIME_ERASE_DURATION.set(duration);
@@ -140,7 +144,7 @@ public class TimeEraseGameTest {
         helper.assertTrue(speed.getModifier(TimeErase.SPEED_ID) == null && jump.getModifier(TimeErase.JUMP_ID) == null,
                 "the speed or jump bonus stayed");
         long now = helper.getLevel().getGameTime();
-        helper.assertTrue(StandManager.data(user).cooldownReadyAt(AbilitySlot.S_TIER) > now, "no cooldown after it ended");
+        helper.assertTrue(StandManager.data(user).cooldownReadyAt(AbilitySlot.ULTIMATE) > now, "no cooldown after it ended");
         helper.assertTrue(pressV(user, 0) == StandAbilities.Result.ON_COOLDOWN, "Time Erase is not on cooldown");
 
         farPig.discard();
@@ -184,6 +188,39 @@ public class TimeEraseGameTest {
         });
     }
 
+    /**
+     * Nothing notices an erased user: no mob sees them (a cat's looking, fleeing and being tempted, every mob's
+     * targeting), their vibrations (steps, ...) go nowhere, so no warden or sculk sensor hears them, and their own
+     * cat doesn't follow them. All of it comes back when it ends. (A warden's own sense, WardenMixin, can't be
+     * checked here: mock players always count as creative, and wardens ignore creative players.)
+     */
+    @GameTest(template = "empty_3x3x3", batch = BATCH)
+    public static void nothingNoticesTheErasedUser(GameTestHelper helper) {
+        ServerPlayer user = kingCrimsonUser(helper);
+        Cat stray = helper.spawnWithNoFreeWill(EntityType.CAT, new Vec3(0.5, 1, 0.5));
+        Cat pet = helper.spawnWithNoFreeWill(EntityType.CAT, new Vec3(2.5, 1, 0.5));
+        pet.tame(user);
+        TargetingConditions looking = TargetingConditions.forNonCombat().range(16);
+        Runnable noticed = () -> {
+            helper.assertTrue(looking.test(stray, user), "the cat does not see the user before Time Erase");
+            helper.assertTrue(CommonHooks.onVanillaGameEvent(helper.getLevel(), GameEvent.STEP, user.position(),
+                    GameEvent.Context.of(user)), "the user's steps make no vibration before Time Erase");
+            helper.assertFalse(pet.unableToMoveToOwner(), "the user's cat won't follow them before Time Erase");
+        };
+        noticed.run();
+
+        helper.assertTrue(pressV(user, 0) == StandAbilities.Result.USED, "V did not start Time Erase");
+        helper.assertFalse(looking.test(stray, user), "a cat sees the erased user");
+        helper.assertFalse(CommonHooks.onVanillaGameEvent(helper.getLevel(), GameEvent.STEP, user.position(),
+                GameEvent.Context.of(user)), "the erased user's steps make a vibration");
+        helper.assertTrue(pet.unableToMoveToOwner(), "the erased user's cat follows them");
+
+        helper.assertTrue(pressV(user, 0) == StandAbilities.Result.STOPPED, "V again did not end Time Erase");
+        noticed.run();
+        removePlayer(helper, user);
+        helper.succeed();
+    }
+
     /** During it the Stand's other abilities and Block don't work; it ends by itself when the time is up. */
     @GameTest(template = "empty_3x3x3", batch = BATCH, timeoutTicks = 60)
     public static void blocksOtherAbilitiesAndRunsOut(GameTestHelper helper) {
@@ -191,13 +228,13 @@ public class TimeEraseGameTest {
         int duration = 20;
         helper.assertTrue(pressV(user, duration) == StandAbilities.Result.USED, "V did not start Time Erase");
         long started = helper.getLevel().getGameTime();
-        helper.assertTrue(StandAbilities.use(user, AbilitySlot.ATTACK_2, AbilityInput.NONE) == StandAbilities.Result.BLOCKED,
+        helper.assertTrue(StandAbilities.use(user, AbilitySlot.ABILITY_2, AbilityInput.NONE) == StandAbilities.Result.BLOCKED,
                 "Time Skip worked during Time Erase");
         StandCombat.setInput(user, false, false, true);
         helper.runAfterDelay(2, () -> helper.assertFalse(StandCombat.isBlocking(user), "blocked during Time Erase"));
         helper.runAfterDelay(duration + 2, () -> {
             helper.assertFalse(TimeErase.isActive(user), "Time Erase did not run out");
-            helper.assertTrue(StandManager.data(user).cooldownReadyAt(AbilitySlot.S_TIER) > started + duration,
+            helper.assertTrue(StandManager.data(user).cooldownReadyAt(AbilitySlot.ULTIMATE) > started + duration,
                     "no cooldown after it ran out");
             StandCombat.setInput(user, false, false, false);
             removePlayer(helper, user);

@@ -60,6 +60,16 @@ public final class ModSounds {
     public static final SoundTakes KING_CRIMSON_DONUT_PUNCH_VOICE = takes("king_crimson.donut_punch_voice", 3);
     /** Donut Punch (Z) going through its target, only when it hits (nothing on a miss). Everyone nearby hears it. */
     public static final SoundTakes KING_CRIMSON_DONUT_PUNCH_EFFECT = takes("king_crimson.donut_punch_effect", 3);
+    /**
+     * Made in Heaven's Knife Throw (X): the knives leaving the user's hand, a quick wrist flick (two takes, so they
+     * alternate). Everyone nearby hears it.
+     */
+    public static final SoundTakes MADE_IN_HEAVEN_KNIFE_THROW = takes("made_in_heaven.knife_throw", 2);
+    /**
+     * A thrown knife going into a mob or player: a stab, a slice and a squelch, never the same twice in a row.
+     * Everyone nearby hears it. (Sticking in a block makes the block's own hit sound.)
+     */
+    public static final SoundTakes MADE_IN_HEAVEN_KNIFE_HIT = takes("made_in_heaven.knife_hit", 3);
 
     private static SoundTakes takes(String name, int count) {
         List<DeferredHolder<SoundEvent, SoundEvent>> takes = new ArrayList<>();

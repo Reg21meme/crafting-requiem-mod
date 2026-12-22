@@ -2,49 +2,55 @@ package com.reg21meme.jojo.client.dev;
 
 import com.mojang.logging.LogUtils;
 import com.reg21meme.jojo.CraftingRequiem;
-import com.reg21meme.jojo.client.TimeEraseClient;
-import com.reg21meme.jojo.effect.Bleeding;
-import com.reg21meme.jojo.network.TimeEraseFlashPayload;
-import com.reg21meme.jojo.registry.ModSounds;
+import com.reg21meme.jojo.config.ModCommonConfig;
 import com.reg21meme.jojo.registry.ModStands;
 import com.reg21meme.jojo.stand.AbilityInput;
 import com.reg21meme.jojo.stand.AbilitySlot;
 import com.reg21meme.jojo.stand.StandAbilities;
+import com.reg21meme.jojo.stand.StandAbility;
+import com.reg21meme.jojo.stand.StandCombat;
+import com.reg21meme.jojo.stand.Stun;
 import com.reg21meme.jojo.stand.StandManager;
-import com.reg21meme.jojo.stand.kingcrimson.Epitaph;
-import com.reg21meme.jojo.stand.kingcrimson.EpitaphGaze;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.Consumer;
+import com.reg21meme.jojo.client.ModKeyMappings;
 import net.minecraft.client.CameraType;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.screens.DeathScreen;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
-import net.minecraft.sounds.SoundSource;
-import net.minecraft.util.RandomSource;
+import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.RenderFrameEvent;
 import org.slf4j.Logger;
 
 /**
  * Dev only (not in the jar): with {@code -Dcraftingrequiem.screenshotTour=true} (the {@code runScreenshotClient}
- * Gradle task), plays King Crimson's Time Erase, then Epitaph (with a dodge) and Donut Punch (with its
- * bleeding), in a copy of a saved world and saves screenshots of each stage to {@code run/screenshots/tour_*.png},
- * then quits. For checking the visuals without playing.
+ * Gradle task), gives Made in Heaven and plays its Accelerated Rush three times (from the user's eyes, from behind
+ * them looking down onto the area, and from in front), then Knife Throw at a plank wall three times (from the user's
+ * eyes, from in front, from behind), then a Rapid Strikes combo on the husk three times (from behind, from the user's
+ * eyes, from in front; the Stand Attack key held down like a player would), in a copy of a saved world, saves screenshots of each stage
+ * to {@code run/screenshots/tour_*.png}, then quits. For checking the visuals without playing.
  */
 @EventBusSubscriber(modid = CraftingRequiem.MODID, value = Dist.CLIENT)
 final class ScreenshotTour {
@@ -54,10 +60,32 @@ final class ScreenshotTour {
     private static final int SETTLE = 160;
 
     private static int tick = -1;
-    private static boolean wasActive;
+    /** Facing the plank wall, for Knife Throw. */
+    private static float knifeYaw;
+    /** Where the user started and which way they faced; the husk (in the middle of the rush's area). */
+    private static float startYaw;
+    private static Vec3 start = Vec3.ZERO;
+    private static UUID husk;
     private static final List<UUID> mobs = new ArrayList<>();
+    /** Rapid Strikes looks down at this pitch, at the husk 2 blocks ahead. */
+    private static final float STRIKE_PITCH = 14f;
+    /**
+     * While a Rapid Strikes combo runs, the view is held at {@link #startYaw} and {@link #STRIKE_PITCH} every frame:
+     * a mouse moved over the game window turned it away from the husk mid-combo, so the later strikes missed.
+     */
+    private static boolean holdView;
 
     private ScreenshotTour() {}
+
+    /** Before each frame is drawn (and the crosshair target picked), after the mouse has turned the player. */
+    @SubscribeEvent
+    static void onRenderFrame(RenderFrameEvent.Pre event) {
+        Minecraft mc = Minecraft.getInstance();
+        if (ENABLED && holdView && mc.player != null) {
+            mc.player.setYRot(startYaw);
+            mc.player.setXRot(STRIKE_PITCH);
+        }
+    }
 
     @SubscribeEvent
     static void onClientTick(ClientTickEvent.Post event) {
@@ -76,91 +104,119 @@ final class ScreenshotTour {
             if (mc.screen != null) {
                 mc.setScreen(null);
             }
+        } else if (mc.screen instanceof PauseScreen) {
+            mc.setScreen(null); // a game menu would pause the server, and everything with it
         }
         tick++;
-        int t = tick - SETTLE;
-        if (TimeEraseClient.isActive() != wasActive) {
-            wasActive = TimeEraseClient.isActive();
-            LOGGER.info("Screenshot tour: Time Erase {} on this client at tick {}", wasActive ? "started" : "ended", t);
-        }
-        switch (t) {
+        switch (tick - SETTLE) {
             case -100 -> onServer(mc, ScreenshotTour::setUp);
             case 0 -> shot(mc, "01_before");
-            case 1 -> onServer(mc, player -> log("V", StandAbilities.use(player, AbilitySlot.S_TIER, AbilityInput.NONE)));
-            case 4 -> shot(mc, "02_sweep_coming");
-            case 7 -> shot(mc, "03_sweep_covering");
-            case 10 -> shot(mc, "04_sweep_revealing");
-            case 45 -> shot(mc, "05_settled");
-            case 46 -> mc.player.setXRot(-30f);
-            case 51 -> shot(mc, "06_sky");
-            case 52 -> mc.player.setXRot(40f);
-            case 57 -> shot(mc, "07_ground");
-            case 58 -> {
-                mc.player.setXRot(15f);
-                mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
-            }
-            case 63 -> shot(mc, "08_third_person");
-            case 64 -> {
-                mc.options.setCameraType(CameraType.FIRST_PERSON);
-                mc.player.setXRot(12f);
-                onServer(mc, ScreenshotTour::moveAMob);
-            }
-            case 71 -> shot(mc, "09_ghost");
-            // it runs out by itself, so the end lines up with the user's effect sound like in play
-            case 172 -> shot(mc, "10_end_sweep_coming");
-            case 175 -> shot(mc, "11_end_sweep_covering");
-            case 178 -> shot(mc, "12_end_sweep_revealing");
-            case 200 -> shot(mc, "13_after");
-            // not part of the user's own Time Erase: a demo of what ANOTHER Stand user near it gets at its end
-            // (the sweep and the ending sound, which the server only sends to other Stand users)
-            case 210 -> {
-                LOGGER.info("Screenshot tour: demo of what another Stand user sees and hears at the end");
-                TimeEraseClient.onFlash(TimeEraseFlashPayload.INSTANCE);
-                mc.getSoundManager().play(new SimpleSoundInstance(ModSounds.KING_CRIMSON_TIME_ERASE_END_EFFECT.take(0),
-                        SoundSource.PLAYERS, 1f, 1f, RandomSource.create(), mc.player.blockPosition()));
-            }
-            case 214 -> shot(mc, "14_demo_another_stand_user_sees_the_end_sweep");
-            // Epitaph (C): open, seen in first person and on King Crimson's forehead, then a dodge
-            case 230 -> onServer(mc, player -> log("C", StandAbilities.use(player, AbilitySlot.UTILITY, AbilityInput.NONE)));
-            case 232 -> onServer(mc, player -> log("Epitaph looks",
-                    EpitaphGaze.order(StandManager.getSummoned(player).getEpitaphSeed())));
-            case 236 -> shot(mc, "15_epitaph_open");
-            case 238 -> mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
-            case 244 -> shot(mc, "16_epitaph_on_king_crimsons_forehead");
-            case 246 -> mc.options.setCameraType(CameraType.FIRST_PERSON);
-            case 248 -> shot(mc, "16b_epitaph_looking");
-            case 250 -> onServer(mc, player -> withHusk(player, husk -> {
-                boolean hurt = player.hurt(player.damageSources().mobAttack(husk), 2f);
-                log("the husk hits the player", (hurt ? "hurt" : "dodged") + ", Epitaph open: " + Epitaph.isOpen(player));
-            }));
-            case 252 -> shot(mc, "17_epitaph_dodge_behind_the_husk");
-            // Donut Punch (Z) on the husk, from behind it, seen in third person
-            case 262 -> mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
-            case 266 -> onServer(mc, player -> log("Z", StandAbilities.use(player, AbilitySlot.ATTACK_1, AbilityInput.NONE)));
-            case 272 -> shot(mc, "18_donut_punch_wind_up");
-            case 277 -> shot(mc, "19_donut_punch_lands");
-            case 279 -> onServer(mc, player -> withHusk(player, husk ->
-                    log("the husk after the punch", husk.getHealth() + " health, bleeding x" + Bleeding.stacks(husk))));
-            case 290 -> shot(mc, "20_bleeding_drips");
-            case 292 -> {
-                mc.options.setCameraType(CameraType.FIRST_PERSON);
-                onServer(mc, player -> {
-                    Bleeding.addStack(player, null);
-                    Bleeding.addStack(player, null);
-                });
-            }
-            case 300 -> shot(mc, "21_bleeding_icon");
-            case 302 -> mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
-            case 318 -> shot(mc, "22_bleeding_player_drips");
-            case 322 -> {
+            // from the user's eyes
+            case 2 -> rush(mc);
+            case 4 -> shot(mc, "02_sets_off");
+            case 7 -> shot(mc, "03_first_dash");
+            case 13 -> shot(mc, "04_third_dash");
+            case 20 -> shot(mc, "05_last_dash");
+            case 24 -> shot(mc, "06_back");
+            case 26 -> again(mc, CameraType.THIRD_PERSON_BACK, 40f); // from behind, looking down onto the area
+            case 40 -> rush(mc);
+            case 43 -> shot(mc, "07_behind_first_dash");
+            case 48 -> shot(mc, "08_behind_third_dash");
+            case 54 -> shot(mc, "09_behind_last_dash");
+            case 66 -> shot(mc, "10_behind_back");
+            case 68 -> again(mc, CameraType.THIRD_PERSON_FRONT, 20f); // from in front, as the mobs see it
+            case 80 -> rush(mc);
+            case 85 -> shot(mc, "11_front_second_dash");
+            case 92 -> shot(mc, "12_front_fourth_dash");
+            case 104 -> shot(mc, "13_front_back");
+            // Knife Throw at a plank wall to the left (over the pig): from the user's eyes, then from in front, as
+            // their arm comes round, then from behind
+            case 106 -> knivesAgain(mc, CameraType.FIRST_PERSON, -6f);
+            case 112 -> knives(mc);
+            case 114 -> shot(mc, "14_knife_reach");
+            case 117 -> shot(mc, "15_knife_pull");
+            case 119 -> shot(mc, "16_knife_release");
+            case 120 -> shot(mc, "17_knife_flying");
+            case 121 -> shot(mc, "17b_knife_trail");
+            case 122 -> shot(mc, "18_knife_follow_through");
+            case 126 -> shot(mc, "19_knife_lowering");
+            case 135 -> shot(mc, "20_knives_stuck");
+            case 138 -> knivesAgain(mc, CameraType.THIRD_PERSON_FRONT, -6f);
+            case 142 -> knives(mc);
+            case 144 -> shot(mc, "21_front_reach");
+            case 146 -> shot(mc, "22_front_pocket");
+            case 148 -> shot(mc, "23_front_pull");
+            case 149 -> shot(mc, "24_front_release");
+            case 151 -> shot(mc, "25_front_swing");
+            case 153 -> shot(mc, "26_front_top");
+            case 158 -> shot(mc, "27_front_lowering");
+            case 162 -> knivesAgain(mc, CameraType.THIRD_PERSON_BACK, -6f);
+            case 166 -> knives(mc);
+            case 172 -> shot(mc, "28_behind_pull");
+            case 174 -> shot(mc, "29_behind_flying");
+            case 190 -> shot(mc, "30_behind_stuck");
+            // Rapid Strikes on the husk, 2 blocks in front: from behind, from the user's eyes, from in front
+            case 192 -> strikesAgain(mc, CameraType.THIRD_PERSON_BACK);
+            case 200 -> holdAttack(true);
+            case 203 -> shot(mc, "31_strike1");
+            case 207 -> shot(mc, "32_strike2");
+            case 211 -> shot(mc, "33_strike3");
+            case 215 -> shot(mc, "34_strike4");
+            case 220 -> shot(mc, "35_finisher_rear");
+            case 223 -> shot(mc, "36_finisher_slam");
+            case 225 -> holdAttack(false);
+            // each combo starts after the last one's 1 s rest (its finisher swings ~18 ticks after the press, the rest
+            // ends 25 after that), so the shots land on the moves they are named for
+            case 238 -> strikesAgain(mc, CameraType.FIRST_PERSON);
+            case 246 -> holdAttack(true);
+            case 249 -> shot(mc, "37_eyes_strike1");
+            case 257 -> shot(mc, "38_eyes_strike3");
+            case 266 -> shot(mc, "39_eyes_finisher_rear");
+            case 269 -> shot(mc, "40_eyes_finisher_slam");
+            case 271 -> holdAttack(false);
+            case 284 -> strikesAgain(mc, CameraType.THIRD_PERSON_FRONT);
+            case 292 -> holdAttack(true);
+            case 295 -> shot(mc, "41_front_strike1");
+            case 299 -> shot(mc, "42_front_strike2");
+            case 303 -> shot(mc, "43_front_strike3");
+            case 307 -> shot(mc, "44_front_strike4");
+            case 312 -> shot(mc, "45_front_finisher_rear");
+            case 315 -> shot(mc, "46_front_finisher_slam");
+            case 317 -> holdAttack(false);
+            // a strike, then Knife Throw at once, the button still held (from the user's eyes): Made in Heaven goes
+            // straight back behind them until the knives leave (7 ticks), then strikes again
+            case 330 -> strikesAgain(mc, CameraType.FIRST_PERSON);
+            case 338 -> holdAttack(true);
+            case 341 -> shot(mc, "47_strike_then_knives");
+            case 342 -> knives(mc);
+            case 343 -> shot(mc, "48_knives_stand_going_back");
+            case 345 -> shot(mc, "49_knives_stand_back");
+            case 351 -> shot(mc, "50_knives_left_striking_again");
+            case 353 -> holdAttack(false);
+            // Accelerated World (C): the sky races (noon, a day every 2 s), then C again and it glides on to noon
+            case 356 -> skyAgain(mc);
+            case 358 -> world(mc);
+            case 360 -> shot(mc, "51_world_noon");
+            case 367 -> shot(mc, "52_world_sunset");
+            case 374 -> shot(mc, "53_world_night");
+            case 384 -> shot(mc, "54_world_dawn");
+            case 394 -> world(mc);
+            case 400 -> shot(mc, "55_world_settling");
+            case 445 -> shot(mc, "56_world_settled");
+            case 448 -> {
+                onServer(mc, ScreenshotTour::logMobs);
                 LOGGER.info("Screenshot tour: done");
-                mc.stop();
             }
+            case 450 -> mc.stop();
             default -> {}
         }
     }
 
-    /** Daytime, clear, King Crimson given and out, and a few mobs in front of the player that stay put. */
+    /**
+     * Daytime, clear, Made in Heaven given and out, and mobs that stay put: a husk in the middle of the rush's area
+     * (it takes every dash), a villager further in, a pig beside the user (outside the area) and an iron golem
+     * further off.
+     */
     private static void setUp(ServerPlayer player) {
         MinecraftServer server = player.getServer();
         ServerLevel level = player.serverLevel();
@@ -168,22 +224,38 @@ final class ScreenshotTour {
         level.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING).set(false, server);
         level.setDayTime(6000);
         level.setWeatherParameters(12000, 0, false, false);
-        StandManager.giveStand(player, ModStands.KING_CRIMSON.get());
+        StandManager.giveStand(player, ModStands.MADE_IN_HEAVEN.get());
         StandManager.toggleSummon(player);
-        player.connection.teleport(player.getX(), player.getY(), player.getZ(), player.getYRot(), 12f);
+        player.connection.teleport(player.getX(), player.getY(), player.getZ(), player.getYRot(), 8f);
 
         Vec3 forward = Vec3.directionFromRotation(0f, player.getYRot());
         Vec3 left = new Vec3(forward.z, 0, -forward.x);
-        spawn(level, EntityType.HUSK, player.position().add(forward.scale(6)));
-        spawn(level, EntityType.VILLAGER, player.position().add(forward.scale(5)).add(left.scale(3)));
-        spawn(level, EntityType.PIG, player.position().add(forward.scale(8)).add(left.scale(-3)));
-        spawn(level, EntityType.IRON_GOLEM, player.position().add(forward.scale(11)).add(left.scale(1.5)));
+        double middle = ModCommonConfig.ACCELERATED_RUSH_LENGTH.get() / 2;
+        spawn(level, EntityType.HUSK, player.position().add(forward.scale(middle)));
+        spawn(level, EntityType.VILLAGER, player.position().add(forward.scale(middle + 2)).add(left.scale(-1.2)));
+        spawn(level, EntityType.PIG, player.position().add(left.scale(4)));
+        spawn(level, EntityType.IRON_GOLEM, player.position().add(forward.scale(middle * 2 + 4)).add(left.scale(1.5)));
+        // a plank wall for Knife Throw, to the left past the pig
+        for (int across = -2; across <= 2; across++) {
+            Vec3 column = player.position().add(left.scale(7)).add(forward.scale(across));
+            int ground = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(column.x), (int) Math.floor(column.z));
+            for (int up = 0; up < 4; up++) {
+                level.setBlockAndUpdate(BlockPos.containing(column.x, ground + up, column.z), Blocks.OAK_PLANKS.defaultBlockState());
+            }
+        }
+        knifeYaw = player.getYRot() - 90f;
+        startYaw = player.getYRot();
+        start = player.position();
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY); // the Stand only takes clicks with it empty
         LOGGER.info("Screenshot tour: set up at {}", player.position());
     }
 
     private static void spawn(ServerLevel level, EntityType<? extends Mob> type, Vec3 at) {
         int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(at.x), (int) Math.floor(at.z));
         Mob mob = type.spawn(level, BlockPos.containing(at.x, y, at.z), MobSpawnType.COMMAND);
+        if (mob != null && type == EntityType.HUSK) {
+            husk = mob.getUUID();
+        }
         if (mob != null) {
             mob.setNoAi(true);
             mob.setYRot(level.random.nextFloat() * 360f);
@@ -193,22 +265,111 @@ final class ScreenshotTour {
         }
     }
 
-    /** Moves the husk aside, so its ghost (where it will snap back to) stands apart from it. */
-    private static void moveAMob(ServerPlayer player) {
-        if (!mobs.isEmpty() && player.serverLevel().getEntity(mobs.get(0)) instanceof Mob mob) {
-            Vec3 forward = Vec3.directionFromRotation(0f, player.getYRot());
-            Vec3 to = mob.position().add(forward.z * 3, 0, -forward.x * 3);
-            int y = player.serverLevel().getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(to.x), (int) Math.floor(to.z));
-            mob.teleportTo(to.x, y, to.z);
-        }
+    /**
+     * Ready for the next Rapid Strikes combo: the user stands where they started, facing the way they did, with the husk
+     * 2 blocks in front of them on a flat floor (put back: the last combo knocked it away), with another camera; the mobs are healed. The main hand
+     * is emptied and dropped items cleared away (a mob killed earlier dropped rotten flesh, which the user picked up: with
+     * anything in the hand, left click is an ordinary punch).
+     */
+    private static void strikesAgain(Minecraft mc, CameraType camera) {
+        mc.options.setCameraType(camera);
+        holdView = true;
+        onServer(mc, player -> {
+            logMobs(player);
+            forEachMob(player, mob -> mob.setHealth(mob.getMaxHealth()));
+            ServerLevel level = player.serverLevel();
+            player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            level.getEntitiesOfClass(ItemEntity.class, player.getBoundingBox().inflate(32)).forEach(Entity::discard);
+            // a flat floor, the user on it where they started and the husk 2 blocks ahead, level with them: the saved
+            // world may have pits and steps here, and a husk a block lower is under the crosshair's line
+            Vec3 forward = Vec3.directionFromRotation(0f, startYaw);
+            Vec3 right = new Vec3(-forward.z, 0, forward.x);
+            int floor = BlockPos.containing(start).getY();
+            for (int ahead = -2; ahead <= 5; ahead++) {
+                for (int side = -2; side <= 2; side++) {
+                    Vec3 column = start.add(forward.scale(ahead)).add(right.scale(side));
+                    BlockPos ground = BlockPos.containing(column.x, floor - 1, column.z);
+                    level.setBlockAndUpdate(ground, Blocks.GRASS_BLOCK.defaultBlockState());
+                    for (int up = 1; up <= 4; up++) {
+                        level.setBlockAndUpdate(ground.above(up), Blocks.AIR.defaultBlockState());
+                    }
+                }
+            }
+            Vec3 strikeAt = new Vec3(start.x, floor, start.z).add(forward.scale(2.0));
+            if (level.getEntity(husk) instanceof Mob mob) {
+                mob.teleportTo(strikeAt.x, strikeAt.y, strikeAt.z);
+                mob.setDeltaMovement(Vec3.ZERO);
+            }
+            player.connection.teleport(start.x, floor, start.z, startYaw, STRIKE_PITCH);
+        });
     }
 
-    /** Runs {@code action} with the husk set up in front of the player, if it's still there. */
-    private static void withHusk(ServerPlayer player, Consumer<Mob> action) {
-        if (!mobs.isEmpty() && player.serverLevel().getEntity(mobs.get(0)) instanceof Mob husk) {
-            action.accept(husk);
-        } else {
-            LOGGER.info("Screenshot tour: the husk is gone");
+    /** Holds the Stand Attack key down (or lets it go), as the player would: the client sends it like a real press. */
+    private static void holdAttack(boolean down) {
+        Minecraft mc = Minecraft.getInstance();
+        onServer(mc, player -> log("strikes " + (down ? "press" : "release"), "busy "
+                + StandAbilities.activeToggle(player).map(StandAbility::name).orElse("-")
+                + ", hand " + player.getMainHandItem() + ", stand " + (StandManager.getSummoned(player) != null)
+                + ", stunned " + Stun.isStunned(player) + ", blocking " + StandCombat.isBlocking(player)
+                + ", step " + StandCombat.state(player).comboStep() + " at " + StandCombat.state(player).lastAttackAt()
+                + ", now " + player.level().getGameTime() + ", client hand " + mc.player.getMainHandItem()
+                + ", husk " + (player.serverLevel().getEntity(husk) instanceof Mob mob ? mob.position() : null)
+                + ", user " + player.position() + " yaw " + player.getYRot() + " pitch " + player.getXRot()));
+        if (down) {
+            KeyMapping.click(ModKeyMappings.STAND_ATTACK.getKey());
+        }
+        ModKeyMappings.STAND_ATTACK.setDown(down);
+        holdView = down;
+    }
+
+    private static void rush(Minecraft mc) {
+        onServer(mc, player -> log("Z", StandAbilities.use(player, AbilitySlot.ABILITY_1, AbilityInput.NONE)));
+    }
+
+    private static void world(Minecraft mc) {
+        onServer(mc, player -> log("C", StandAbilities.use(player, AbilitySlot.ABILITY_3, AbilityInput.NONE)));
+    }
+
+    /** First person, looking up at the western sky (where the sun sets), for Accelerated World. */
+    private static void skyAgain(Minecraft mc) {
+        mc.options.setCameraType(CameraType.FIRST_PERSON);
+        mc.player.setYRot(90f);
+        mc.player.setYHeadRot(90f);
+        mc.player.setXRot(-25f);
+        onServer(mc, StandAbilities::resetCooldowns);
+    }
+
+    private static void knives(Minecraft mc) {
+        onServer(mc, player -> log("X", StandAbilities.use(player, AbilitySlot.ABILITY_2, AbilityInput.NONE)));
+    }
+
+    /** Facing the plank wall with another camera for the next Knife Throw; the mobs are healed, the cooldowns cleared. */
+    private static void knivesAgain(Minecraft mc, CameraType camera, float pitch) {
+        mc.player.setYRot(knifeYaw);
+        mc.player.setYHeadRot(knifeYaw);
+        again(mc, camera, pitch);
+    }
+
+    /** Another camera for the next rush: the mobs' health is logged and put back, and the cooldown cleared. */
+    private static void again(Minecraft mc, CameraType camera, float pitch) {
+        mc.options.setCameraType(camera);
+        mc.player.setXRot(pitch);
+        onServer(mc, player -> {
+            logMobs(player);
+            forEachMob(player, mob -> mob.setHealth(mob.getMaxHealth()));
+            StandAbilities.resetCooldowns(player);
+        });
+    }
+
+    private static void logMobs(ServerPlayer player) {
+        forEachMob(player, mob -> log(mob.getType().getDescription().getString(), mob.getHealth() + " health"));
+    }
+
+    private static void forEachMob(ServerPlayer player, Consumer<Mob> action) {
+        for (UUID id : mobs) {
+            if (player.serverLevel().getEntity(id) instanceof Mob mob) {
+                action.accept(mob);
+            }
         }
     }
 

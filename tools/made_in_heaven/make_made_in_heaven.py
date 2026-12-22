@@ -52,6 +52,7 @@ HEAD_TILT = 50     # degrees the horse's head is tipped nose-down from level
 TEX_W, TEX_H = 512, 512
 Z_SHIFT = 10       # px the whole model sits back from the Stand's origin
 BUTT_Z = 2.5       # the back of the horse's body: in line with the rider's back (z=2), plus its bevel
+ROOT_PIVOT = (0.0, 6.0, 2.0)  # what the whole Stand tilts round in its moves: low on the hindquarters
 TUBE_END_Z = BUTT_Z + 0.3
 
 # ------------------------------------------------------------------ palette
@@ -193,16 +194,17 @@ def world_point(bones, name, local):
     return np.array([-v[0] * 16.0, v[1] * 16.0, v[2] * 16.0])
 
 
-def segment(name, start, end, width, thickness, painter, normal=(0, 1, 0), overlap=0.0, hd=None):
+def segment(name, start, end, width, thickness, painter, normal=(0, 1, 0), overlap=0.0, hd=None, parent="root"):
     """A bone holding one straight piece from `start` to `end` (Bedrock px): its cube runs along the bone's local
-    +Z, `width` across (local X) and `thickness` deep (local Y, turned toward `normal`)."""
+    +Z, `width` across (local X) and `thickness` deep (local Y, turned toward `normal`). `parent` must not be rotated
+    at rest (its rest pose is the root's): pivots are absolute, so it is only who it moves with."""
     start, end = np.asarray(start, float), np.asarray(end, float)
     length = float(np.linalg.norm(end - start)) + overlap
     rotation = solve_rotation(end - start, normal)
     px, py, pz = (round(v, 4) for v in start)
     c = cube(painter, [px - width / 2, py - thickness / 2, pz - overlap / 2], [width, thickness, length], hd)
     c["segment"] = {"length": length, "width": width, "start_z": pz - overlap / 2}
-    return {"name": name, "parent": "root", "pivot": [px, py, pz], "rotation": rotation, "cubes": [c]}
+    return {"name": name, "parent": parent, "pivot": [px, py, pz], "rotation": rotation, "cubes": [c]}
 
 
 # ------------------------------------------------------------------ painters: shared
@@ -772,7 +774,8 @@ def leg_cubes(side):
 
 
 def build_bones():
-    bones = [{"name": "root", "pivot": [0, 0, 0], "cubes": []}]
+    # the root turns round the horse's hindquarters, under the rider's back: rearing lifts the front
+    bones = [{"name": "root", "pivot": list(ROOT_PIVOT), "cubes": []}]
 
     # ---- the horse: chest, barrel, hips (ending at the rider's back: no hind legs), neck; the head is its own bone
     horse = [
@@ -786,7 +789,6 @@ def build_bones():
         cube(paint_neck, [-2.75, 12.0, -11.0], [5.5, 6.0, 5.0]),      # neck
         cube(paint_neck, [-2.5, 15.0, -13.0], [5.0, 5.25, 4.5]),      # upper neck
         *both(cube(paint_rump_dial, [-4.85, 9.6, -2.9], [0.5, 4.9, 4.9], hd={"right": HD})),   # the hip clocks
-        *leg_cubes(1),                                                # the left front leg stands
     ]
     bones.append({"name": "horse", "parent": "root", "pivot": [0, 0, 0], "cubes": horse})
 
@@ -818,6 +820,12 @@ def build_bones():
                   "cubes": [right[0]]})
     bones.append({"name": "right_front_shin", "parent": "right_front_leg", "pivot": [-2.5, 4.4, -7.5],
                   "rotation": [95, 0, 0], "cubes": right[1:]})
+    # the left front leg stands (its own bones, so the strikes can lift it)
+    left = leg_cubes(1)
+    bones.append({"name": "left_front_leg", "parent": "horse", "pivot": [2.5, 9.0, -7.5], "rotation": [0, 0, 0],
+                  "cubes": [left[0]]})
+    bones.append({"name": "left_front_shin", "parent": "left_front_leg", "pivot": [2.5, 4.4, -7.5],
+                  "rotation": [0, 0, 0], "cubes": left[1:]})
 
     # ---- the rider: torso from the horse's back, head, arms holding the reins
     bones.append({"name": "body", "parent": "root", "pivot": [0, 15, 0], "cubes": [
@@ -827,7 +835,7 @@ def build_bones():
           for a in both(cube(paint_ab, [-2.1, y0, -2.35], [1.95, h, 0.35]))],       # a six-pack
         *both(cube(paint_lat, [-4.45, 19.5, -1.6], [0.5, 5.75, 3.4])),
         *both(cube(paint_blade, [-3.6, 21.5, 2.0], [3.3, 3.75, 0.4])),              # shoulder blades
-        cube(paint_fitting, [0.6, 23.0, 2.0], [3.0, 3.0, 0.75]),      # where the gold tube leaves the back
+        cube(paint_fitting, [-1.5, 23.0, 2.0], [3.0, 3.0, 0.75]),     # where the gold tube leaves the back (centred)
     ]})
     bones.append({"name": "head", "parent": "body", "pivot": [0, 27, 0], "cubes": [
         cube(paint_skull, [-4.0, 27.0, -4.0], [8.0, 8.0, 8.0], hd={"front": HD}),
@@ -868,16 +876,18 @@ def build_bones():
                 direction = np.array([math.sin(a) * sign, math.cos(a), 0.32 + 0.1 * layer])
                 end = start + unit(direction) * length
                 feathers.append(segment(f"feather_{side}{layer}{i}", start, end, 2.4, 0.5, paint_feather,
-                                        normal=(0, 0, -1), hd={"top": HD, "bottom": HD}))
+                                        normal=(0, 0, -1), hd={"top": HD, "bottom": HD}, parent="body"))
     bones.extend(feathers)
 
-    # ---- the gold tube: from the rider's upper back, arcing up and back, then down and forward into the butt
-    points = bezier([(2.1, 24.5, 2.6), (3.4, 30.0, 10.5), (3.6, 12.5, 12.5), (2.2, 12.1, TUBE_END_Z)], 9)
+    # ---- the gold tube: from the middle of the rider's upper back, arcing up and back, then down and forward into
+    # the middle of the butt (centred, the user's ask: it was off to one side). It moves with the rider: its far end is
+    # close to where the rider's torso turns, so it stays on the butt's fitting while the rider twists and leans a little.
+    points = bezier([(0.0, 24.5, 2.6), (0.0, 30.0, 10.5), (0.0, 12.5, 12.5), (0.0, 12.1, TUBE_END_Z)], 9)
     for i in range(len(points) - 1):
         bones.append(segment(f"tube_{i}", points[i], points[i + 1], 1.5, 1.5, paint_tube,
-                             normal=(1, 0, 0), overlap=0.5))
+                             normal=(1, 0, 0), overlap=0.5, parent="body"))
     bones.append({"name": "tube_end", "parent": "root", "pivot": [0, 0, 0], "cubes": [
-        cube(paint_fitting, [0.95, 10.6, BUTT_Z], [2.5, 3.0, 0.6])]})   # flat on the butt
+        cube(paint_fitting, [-1.25, 10.6, BUTT_Z], [2.5, 3.0, 0.6])]})  # flat on the middle of the butt
     return bones
 
 
@@ -973,23 +983,302 @@ def build_geo(bones):
     }
 
 
-# ------------------------------------------------------------------ animations: all still for now
-def still(length, loop):
-    return {"loop": loop, "animation_length": length,
-            "bones": {"root": {"rotation": {"0.0": [0, 0, 0]}, "position": {"0.0": [0, 0, 0]}}}}
+# ------------------------------------------------------------------ animations
+# The pose is baked into the geo, so 0 is rest: summon, idle, unsummon and block still hold it (the user asked for the
+# model alone). The basic attack, Rapid Strikes (RapidStrikes.java), is a 5-strike combo: strike1..strike4 are 0.2 s
+# each (one every 4 ticks) and land 0.1 s in (RapidStrikes.HIT_DELAY_TICKS); strike5, the finisher, rears up and slams
+# down 0.25 s in (FINISHER_HIT_DELAY_TICKS), 0.45 s in all (StandEntity.ATTACK_TICKS). Every animation moves the same
+# bones and channels (MOVING, plus the reins), so switching between them is clean.
+# Rotation signs (as King Crimson's): -x swings an arm or leg forward/up, a forearm -x bends up; +z lifts the right
+# arm outward (-z the left); +y turns a bone to the Stand's own right; root -x rears up (round ROOT_PIVOT); root
+# position -z is forward.
+ANIM_STEP = 0.0125  # the moves are fast: sample them often so the arcs stay round
+STRIKE_LENGTH = 0.2
+STRIKE_HIT = 0.1
+FINISHER_LENGTH = 0.45
+FINISHER_HIT = 0.25
+MOVING = {
+    "root": ("rotation", "position"),
+    "horse_head": ("rotation",),
+    "right_front_leg": ("rotation",), "right_front_shin": ("rotation",),
+    "left_front_leg": ("rotation",), "left_front_shin": ("rotation",),
+    "body": ("rotation",),
+    "right_arm": ("rotation",), "right_forearm": ("rotation",),
+    "left_arm": ("rotation",), "left_forearm": ("rotation",),
+}
+# the reins run from these points (Bedrock px, before Z_SHIFT, in each bone's own unrotated frame): bit to fist
+REIN_BIT = {"right": (-2.05, 17.6, -18.25), "left": (2.05, 17.6, -18.25)}
+REIN_HAND = {"right": (-6.0, 15.6, -1.9), "left": (6.0, 15.6, -1.9)}
 
 
-def build_animation():
-    """The game needs these four (StandEntity); none moves anything yet: the pose is in the model."""
+def rest_pose():
+    return {bone: {ch: [0.0, 0.0, 0.0] for ch in channels} for bone, channels in MOVING.items()}
+
+
+def posed(changes, base=None):
+    """The rest pose (or `base`) with some bones changed."""
+    pose = {b: {c: list(v) for c, v in ch.items()} for b, ch in (base or rest_pose()).items()}
+    for bone, channels in changes.items():
+        pose[bone].update({c: list(v) for c, v in channels.items()})
+    return pose
+
+
+def blend_pose(a, b, w):
+    return {bone: {ch: [x + (y - x) * w for x, y in zip(a[bone][ch], b[bone][ch])] for ch in a[bone]} for bone in a}
+
+
+def mirrored(pose):
+    """The same move to the other side: left and right swap, sideways turns and moves flip."""
+    out = {}
+    for bone, channels in pose.items():
+        other = bone.replace("right_", "@").replace("left_", "right_").replace("@", "left_")
+        out[other] = {ch: ([-x, y, z] if ch == "position" else [x, -y, -z]) for ch, (x, y, z) in channels.items()}
+    return out
+
+
+def timeline(keys):
+    """A pose function through (time, pose) keys, eased in and out between them."""
+    def pose_at(t):
+        for (t0, a), (t1, b) in zip(keys, keys[1:]):
+            if t <= t1:
+                w = (t - t0) / (t1 - t0)
+                return blend_pose(a, b, w * w * (3 - 2 * w))
+        return keys[-1][1]
+    return pose_at
+
+
+# ---- strike 1: a right jab. It cocks back to its right, then lunges and turns to its left, rolling that way, the
+# right fist straight out ahead and the horse's head dipping as its lifted hoof stamps.
+JAB_WIND = posed({
+    "root": {"rotation": [-3, 8, -3], "position": [0, 0.5, 1.5]},
+    "horse_head": {"rotation": [-6, 0, 0]},
+    "right_front_leg": {"rotation": [-10, 0, 0]},
+    "body": {"rotation": [-4, 16, 0]},
+    "right_arm": {"rotation": [12, 10, 4]},
+    "right_forearm": {"rotation": [-30, 0, 0]},
+})
+JAB_HIT = posed({
+    "root": {"rotation": [5, -6, 8], "position": [0, 0.6, -4]},
+    "horse_head": {"rotation": [12, 0, 0]},
+    "right_front_leg": {"rotation": [20, 0, 0]},
+    "right_front_shin": {"rotation": [-60, 0, 0]},
+    "left_front_leg": {"rotation": [-8, 0, 0]},
+    "body": {"rotation": [10, -14, 0]},
+    "right_arm": {"rotation": [-70, 12, -16]},
+    "right_forearm": {"rotation": [46, 0, 10]},
+    "left_arm": {"rotation": [16, 0, 0]},
+    "left_forearm": {"rotation": [-10, 0, 0]},
+})
+JAB_FOLLOW = blend_pose(JAB_HIT, rest_pose(), 0.3)
+strike1_pose = timeline([(0.0, rest_pose()), (0.04, JAB_WIND), (STRIKE_HIT, JAB_HIT), (0.14, JAB_FOLLOW),
+                         (STRIKE_LENGTH, rest_pose())])
+
+# ---- strike 2: the same jab with the left fist, turning and rolling the other way.
+strike2_pose = timeline([(0.0, rest_pose()), (0.04, mirrored(JAB_WIND)), (STRIKE_HIT, mirrored(JAB_HIT)),
+                         (0.14, mirrored(JAB_FOLLOW)), (STRIKE_LENGTH, rest_pose())])
+
+# ---- strike 3: the horse strikes. It rears a little with both front legs up, then pitches forward and stamps the
+# right hoof down straight ahead, rolling to its right; the rider hauls on the reins and leans in.
+STAMP_WIND = posed({
+    "root": {"rotation": [-14, 6, -4], "position": [0, 1, 1]},
+    "horse_head": {"rotation": [-15, 0, 0]},
+    "right_front_leg": {"rotation": [-55, 0, 0]},
+    "right_front_shin": {"rotation": [-30, 0, 0]},
+    "left_front_leg": {"rotation": [-45, 0, 0]},
+    "left_front_shin": {"rotation": [70, 0, 0]},
+    "body": {"rotation": [-8, 10, 0]},
+    "right_arm": {"rotation": [8, 0, 0]},
+    "left_arm": {"rotation": [8, 0, 0]},
+    "right_forearm": {"rotation": [-15, 0, 0]},
+    "left_forearm": {"rotation": [-15, 0, 0]},
+})
+STAMP_HIT = posed({
+    "root": {"rotation": [7, -4, -7], "position": [0, 1.2, -3.5]},
+    "horse_head": {"rotation": [14, 0, 0]},
+    "right_front_leg": {"rotation": [22, 0, 0]},
+    "right_front_shin": {"rotation": [-90, 0, 0]},
+    "left_front_leg": {"rotation": [-50, 0, 0]},
+    "left_front_shin": {"rotation": [80, 0, 0]},
+    "body": {"rotation": [12, -8, 0]},
+    "right_arm": {"rotation": [14, 0, 6]},
+    "left_arm": {"rotation": [14, 0, -6]},
+    "right_forearm": {"rotation": [-25, 0, 0]},
+    "left_forearm": {"rotation": [-25, 0, 0]},
+})
+strike3_pose = timeline([(0.0, rest_pose()), (0.05, STAMP_WIND), (STRIKE_HIT, STAMP_HIT),
+                         (0.14, blend_pose(STAMP_HIT, rest_pose(), 0.3)), (STRIKE_LENGTH, rest_pose())])
+
+# ---- strike 4: a spinning backhand. The whole centaur turns to its left with the right arm across its chest, then
+# whips round to its right, the arm flung out straight, tilting that way.
+BACKHAND_WIND = posed({
+    "root": {"rotation": [-2, -22, 5], "position": [0, 0.5, 0.5]},
+    "horse_head": {"rotation": [0, -14, 0]},
+    "left_front_leg": {"rotation": [-20, 0, 0]},
+    "left_front_shin": {"rotation": [30, 0, 0]},
+    "body": {"rotation": [0, -24, 0]},
+    "right_arm": {"rotation": [-55, -50, -16]},
+    "right_forearm": {"rotation": [-20, 0, 10]},
+    "left_arm": {"rotation": [10, 0, 0]},
+})
+BACKHAND_HIT = posed({
+    "root": {"rotation": [4, 16, -8], "position": [0, 0.4, -3]},
+    "horse_head": {"rotation": [8, 12, 0]},
+    "right_front_leg": {"rotation": [15, 0, 0]},
+    "right_front_shin": {"rotation": [-70, 0, 0]},
+    "left_front_leg": {"rotation": [-30, 0, 0]},
+    "left_front_shin": {"rotation": [50, 0, 0]},
+    "body": {"rotation": [8, 18, 0]},
+    "right_arm": {"rotation": [-72, 22, 10]},
+    "right_forearm": {"rotation": [46, 0, 10]},
+    "left_arm": {"rotation": [12, 0, -6]},
+})
+BACKHAND_FOLLOW = posed({
+    "root": {"rotation": [3, 20, -6], "position": [0, 0.3, -2.5]},
+    "body": {"rotation": [6, 24, 0]},
+    "right_arm": {"rotation": [-66, 34, 16]},
+}, base=BACKHAND_HIT)
+strike4_pose = timeline([(0.0, rest_pose()), (0.05, BACKHAND_WIND), (STRIKE_HIT, BACKHAND_HIT),
+                         (0.14, BACKHAND_FOLLOW), (STRIKE_LENGTH, rest_pose())])
+
+# ---- strike 5, the finisher: it rears up high, both front legs pawing and both fists raised together over the
+# rider's head, then slams down: hooves stamping, fists hammering down ahead, the whole body pitched forward.
+REAR = posed({
+    "root": {"rotation": [-28, 0, 0], "position": [0, 1.5, 1]},
+    "horse_head": {"rotation": [-20, 0, 0]},
+    "right_front_leg": {"rotation": [-70, 0, 0]},
+    "right_front_shin": {"rotation": [-40, 0, 0]},
+    "left_front_leg": {"rotation": [-80, 0, 0]},
+    "left_front_shin": {"rotation": [75, 0, 0]},
+    "body": {"rotation": [12, 0, 0]},
+    "right_arm": {"rotation": [-110, 0, -24]},
+    "right_forearm": {"rotation": [-10, 0, 10]},
+})
+REAR = posed({"left_arm": mirrored(REAR)["left_arm"], "left_forearm": mirrored(REAR)["left_forearm"]}, base=REAR)
+REAR_PEAK = posed({"root": {"rotation": [-32, 0, 0], "position": [0, 2, 1.5]}}, base=REAR)
+SLAM = posed({
+    "root": {"rotation": [14, 0, 0], "position": [0, 1.4, -5]},
+    "horse_head": {"rotation": [18, 0, 0]},
+    "right_front_leg": {"rotation": [18, 0, 0]},
+    "right_front_shin": {"rotation": [-95, 0, 0]},
+    "left_front_leg": {"rotation": [-10, 0, 0]},
+    "left_front_shin": {"rotation": [0, 0, 0]},
+    "body": {"rotation": [24, 0, 0]},
+    "right_arm": {"rotation": [-50, 0, -24]},
+    "right_forearm": {"rotation": [48, 0, 10]},
+})
+SLAM = posed({"left_arm": mirrored(SLAM)["left_arm"], "left_forearm": mirrored(SLAM)["left_forearm"]}, base=SLAM)
+SLAM_HOLD = posed({"root": {"rotation": [12, 0, 0], "position": [0, 1.2, -4.5]}}, base=SLAM)
+strike5_pose = timeline([(0.0, rest_pose()), (0.14, REAR), (0.2, REAR_PEAK), (FINISHER_HIT, SLAM),
+                         (0.33, SLAM_HOLD), (FINISHER_LENGTH, rest_pose())])
+
+STRIKES = (("strike1", strike1_pose, STRIKE_LENGTH), ("strike2", strike2_pose, STRIKE_LENGTH),
+           ("strike3", strike3_pose, STRIKE_LENGTH), ("strike4", strike4_pose, STRIKE_LENGTH),
+           ("strike5", strike5_pose, FINISHER_LENGTH))
+
+
+class Reins:
+    """The reins follow the fists: for a pose, each rein bone is moved to its bit, turned toward its fist and
+    stretched to reach it (scale along its length), so they never come loose however the rider swings."""
+
+    def __init__(self, geo_bones):
+        self.bones = geo_bones
+        self.by_name = {b["name"]: b for b in geo_bones}
+        mats = geo_preview._bone_matrices(geo_bones, {})
+        self.rest_length = {side: float(np.linalg.norm(np.subtract(*self.ends(mats, side)[::-1])))
+                            for side in ("right", "left")}
+        self.previous = {}
+
+    @staticmethod
+    def ends(mats, side):
+        """The bit and the fist, in the root bone's frame (GeckoLib's space, blocks)."""
+        root_inv = np.linalg.inv(mats["root"])
+
+        def at(bone, p):
+            v = mats[bone] @ np.array([-p[0] / 16.0, p[1] / 16.0, (p[2] + Z_SHIFT) / 16.0, 1.0])
+            return (root_inv @ v)[:3]
+        return at("horse_head", REIN_BIT[side]), at(f"{side}_forearm", REIN_HAND[side])
+
+    def start(self):
+        """A new animation: angles carry on from rest."""
+        self.previous = {}
+
+    def follow(self, pose):
+        mats = geo_preview._bone_matrices(self.bones, pose)
+        out = {b: {c: list(v) for c, v in ch.items()} for b, ch in pose.items()}
+        for side in ("right", "left"):
+            bit, hand = self.ends(mats, side)
+            bone = self.by_name[f"{side}_rein"]
+            px, py, pz = bone["pivot"]
+            moved = bit - np.array([-px / 16.0, py / 16.0, pz / 16.0])
+            d = hand - bit
+            length = float(np.linalg.norm(d))
+            brx, bry, brz = bone["rotation"]
+            # GeckoLib turns by Rz(rz) Ry(ry) Rx(rx) with rx = -(brx + x), ry = -(bry + y), rz = brz (+ 0): local +Z must
+            # end up along d, so Ry Rx e_z = Rz(-rz) d = (sin ry cos rx, -sin rx, cos ry cos rx)
+            u = geo_preview._rz(-math.radians(brz))[:3, :3] @ (d / length)
+            rx = math.asin(max(-1.0, min(1.0, -u[1])))
+            ry = math.atan2(u[0], u[2])
+            prev = self.previous.get(side, (0.0, 0.0))
+            best = None
+            for cx, cy in ((rx, ry), (math.pi - rx, ry + math.pi)):
+                x, y = -math.degrees(cx) - brx, -math.degrees(cy) - bry
+                x = prev[0] + (x - prev[0] + 180) % 360 - 180   # nearest to the last sample, so it never spins
+                y = prev[1] + (y - prev[1] + 180) % 360 - 180
+                if best is None or abs(x - prev[0]) + abs(y - prev[1]) < abs(best[0] - prev[0]) + abs(best[1] - prev[1]):
+                    best = (x, y)
+            self.previous[side] = best
+            out[f"{side}_rein"] = {"rotation": [best[0], best[1], 0.0],
+                                   "position": [-moved[0] * 16, moved[1] * 16, moved[2] * 16],
+                                   "scale": [1.0, 1.0, length / self.rest_length[side]]}
+        return out
+
+
+def time_key(t):
+    """Keyframe time as written in the file: "0.05", "0.0125", "1.0"."""
+    text = f"{t:.4f}".rstrip("0")
+    return text + "0" if text.endswith(".") else text
+
+
+def keyframes(pose_fn, length, reins):
+    reins.start()
+    bones = {}
+    steps = max(1, round(length / ANIM_STEP))
+    for k in range(steps + 1):
+        t = length * k / steps
+        for bone, channels in reins.follow(pose_fn(t)).items():
+            for channel, value in channels.items():
+                bones.setdefault(bone, {}).setdefault(channel, {})[time_key(t)] = [round(v, 3) for v in value]
+    return bones
+
+
+def still(length, loop, reins):
+    reins.start()
+    bones = {}
+    for bone, channels in reins.follow(rest_pose()).items():
+        for channel, value in channels.items():
+            bones.setdefault(bone, {})[channel] = {"0.0": [round(v, 3) for v in value]}
+    return {"loop": loop, "animation_length": length, "bones": bones}
+
+
+def build_animation(geo_bones):
+    """The four the game needs (StandEntity), holding the model's pose, and the five strikes."""
+    reins = Reins(geo_bones)
+    rest = reins.follow(rest_pose())
+    off = max(abs(v - (1.0 if ch == "scale" else 0.0)) for side in ("right", "left")
+              for ch, vals in rest[f"{side}_rein"].items() for v in vals)
+    assert off < 0.05, ("the reins don't rest where the model has them", rest["right_rein"], rest["left_rein"])
     return {
         "format_version": "1.8.0",
         "animations": {
-            "animation." + NAME + ".summon": still(0.4, False),
-            "animation." + NAME + ".idle": still(1.0, True),
-            "animation." + NAME + ".unsummon": still(0.3, "hold_on_last_frame"),
-            "animation." + NAME + ".block": still(1.0, True),
+            "animation." + NAME + ".summon": still(0.4, False, reins),
+            "animation." + NAME + ".idle": still(1.0, True, reins),
+            "animation." + NAME + ".unsummon": still(0.3, "hold_on_last_frame", reins),
+            "animation." + NAME + ".block": still(1.0, True, reins),
+            **{"animation." + NAME + "." + name: {"loop": False, "animation_length": length,
+                                                  "bones": keyframes(fn, length, reins)}
+               for name, fn, length in STRIKES},
         },
-    }
+    }, reins
 
 
 # ------------------------------------------------------------------ checks + main
@@ -1034,8 +1323,10 @@ def main():
     bones = build_bones()
     check(bones)
     tex = build_texture_and_uvs(bones)
-    write_json(GEO_OUT, build_geo(bones))
-    write_json(ANIM_OUT, build_animation())
+    geo = build_geo(bones)
+    write_json(GEO_OUT, geo)
+    animation, reins = build_animation(geo["minecraft:geometry"][0]["bones"])
+    write_json(ANIM_OUT, animation)
     os.makedirs(os.path.dirname(TEX_OUT), exist_ok=True)
     tex.save(TEX_OUT)
     print("wrote", os.path.relpath(TEX_OUT, ROOT))
@@ -1054,6 +1345,23 @@ def main():
     geo_preview.contact_sheet(horse, ["horse head front", "3/4", "side"]).save(os.path.join(PREVIEW_DIR, "horse_head.png"))
     big = tex.resize((TEX_W * 2, TEX_H * 2), Image.NEAREST)
     big.save(os.path.join(PREVIEW_DIR, "texture.png"))
+
+    # the strikes, from behind (the owner's view), the side and the front, at a few moments each
+    for name, fn, length in STRIKES:
+        times = (0.0, 0.04, 0.07, STRIKE_HIT, 0.14, STRIKE_LENGTH) if length == STRIKE_LENGTH \
+            else (0.07, 0.14, 0.2, FINISHER_HIT, 0.33, FINISHER_LENGTH)
+        rows = []
+        for yaw, view in ((180, "behind"), (90, "side"), (25, "front")):
+            frames = []
+            for t in times:
+                reins.start()
+                frames.append(geo_preview.render(GEO_OUT, TEX_OUT, yaw, pose=reins.follow(fn(t)), px_per_block=110,
+                                                 size=(330, 330)))
+            rows.append(geo_preview.contact_sheet(frames, [f"{name} {view} t={t:.2f}s" for t in times]))
+        sheet = Image.new("RGB", (rows[0].width, rows[0].height * len(rows)))
+        for i, row in enumerate(rows):
+            sheet.paste(row, (0, row.height * i))
+        sheet.save(os.path.join(PREVIEW_DIR, f"{name}.png"))
     print("wrote previews in", os.path.relpath(PREVIEW_DIR, ROOT))
 
 
