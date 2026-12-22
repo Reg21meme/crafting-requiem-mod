@@ -280,12 +280,8 @@ public final class ModCommonConfig {
             .defineInRange("acceleratedWorldRadius", 32.0, 1.0, 128.0);
 
     public static final ModConfigSpec.DoubleValue ACCELERATED_WORLD_SKY_SPEED = BUILDER
-            .comment("How fast the sky races for players near an Accelerated World, in day ticks per tick (600 = a day every 2 s; 0 = no racing sky). Only what they see: the real time never changes.")
+            .comment("How fast the sky races for players near an Accelerated World, in day ticks per tick (600 = a day every 2 s; 0 = no racing sky). Their clouds drift with it (601x). Only what they see: the real time never changes.")
             .defineInRange("acceleratedWorldSkySpeed", 600.0, 0.0, 2400.0);
-
-    public static final ModConfigSpec.DoubleValue ACCELERATED_WORLD_CLOUD_SPEED = BUILDER
-            .comment("How many times faster the clouds drift for players near an Accelerated World (1 = normal). Only what they see; they ease back to normal when it ends.")
-            .defineInRange("acceleratedWorldCloudSpeed", 60.0, 1.0, 400.0);
 
     public static final ModConfigSpec.DoubleValue ACCELERATED_WORLD_GROWTH_RATE = BUILDER
             .comment("How many times faster crops, saplings and other plants (tag craftingrequiem:accelerated_growth) grow near an Accelerated World (1 = normal).")

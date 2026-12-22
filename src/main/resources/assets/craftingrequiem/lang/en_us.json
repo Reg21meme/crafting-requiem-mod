@@ -129,7 +129,6 @@
   "craftingrequiem.configuration.acceleratedWorldCooldownRate": "Accelerated World Cooldown Rate",
   "craftingrequiem.configuration.acceleratedWorldRadius": "Accelerated World Radius",
   "craftingrequiem.configuration.acceleratedWorldSkySpeed": "Accelerated World Sky Speed (day ticks per tick)",
-  "craftingrequiem.configuration.acceleratedWorldCloudSpeed": "Accelerated World Cloud Speed",
   "craftingrequiem.configuration.acceleratedWorldGrowthRate": "Accelerated World Growth Rate",
   "craftingrequiem.configuration.acceleratedWorldFurnaceRate": "Accelerated World Furnace Rate",
   "entity.craftingrequiem.made_in_heaven_knife": "Knife",

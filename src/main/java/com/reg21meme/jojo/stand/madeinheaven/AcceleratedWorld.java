@@ -67,9 +67,9 @@ import net.neoforged.neoforge.network.PacketDistributor;
  *       block higher ({@link AcceleratedTime} reads {@link #isActive}).</li>
  *   <li>Their other abilities' cooldowns run {@code acceleratedWorldCooldownRate} (2x) faster.</li>
  *   <li>The user and the players within {@code acceleratedWorldRadius} (32) see the sun and moon race (a day every 2 s,
- *       {@code client/AcceleratedSkyClient}) and the clouds rush past ({@code acceleratedWorldCloudSpeed}, 60x; the
- *       user's ask); when it ends for them, their sky glides on to the real time and the clouds ease back to their own
- *       speed. Only what they see: the real time never changes.</li>
+ *       {@code client/AcceleratedSkyClient}), the clouds rushing past with it (601x, the same as the drawn time; the
+ *       user's ask); when it ends for them, their sky glides on to the real time, the clouds slowing with it. Only what
+ *       they see: the real time never changes.</li>
  *   <li>Within that radius, plants (tag {@code craftingrequiem:accelerated_growth}: crops, saplings, cane, ...) get
  *       extra random ticks so they grow {@code acceleratedWorldGrowthRate} (7.5x) faster, and furnaces, smokers and blast
  *       furnaces run {@code acceleratedWorldFurnaceRate} (7.5x) faster (extra ticks of their own).</li>
@@ -443,10 +443,9 @@ public final class AcceleratedWorld {
         if (ACTIVE.isEmpty() && SKY_VIEWERS.isEmpty()) {
             return;
         }
-        AcceleratedSkyPayload racing = new AcceleratedSkyPayload(ModCommonConfig.ACCELERATED_WORLD_SKY_SPEED.get().floatValue(),
-                ModCommonConfig.ACCELERATED_WORLD_CLOUD_SPEED.get().floatValue());
+        AcceleratedSkyPayload racing = new AcceleratedSkyPayload(ModCommonConfig.ACCELERATED_WORLD_SKY_SPEED.get().floatValue());
         Map<UUID, ServerPlayer> wanted = new HashMap<>();
-        if (racing.dayTicksPerTick() > 0 || racing.cloudSpeed() > 1) {
+        if (racing.dayTicksPerTick() > 0) {
             double radius = ModCommonConfig.ACCELERATED_WORLD_RADIUS.get();
             for (UUID id : ACTIVE.keySet()) {
                 ServerPlayer user = server.getPlayerList().getPlayer(id);
