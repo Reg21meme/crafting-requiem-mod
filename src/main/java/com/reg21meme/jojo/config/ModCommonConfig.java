@@ -292,15 +292,15 @@ public final class ModCommonConfig {
             .defineInRange("acceleratedWorldFurnaceRate", 7.5, 1.0, 20.0);
 
     public static final ModConfigSpec.IntValue UNIVERSE_RESET_DURATION = BUILDER
-            .comment("How long Made in Heaven's Universe Reset (V) runs before the reset, in ticks (160 = 8 s).")
-            .defineInRange("universeResetDurationTicks", 160, 20, 1200);
+            .comment("How long Made in Heaven's Universe Reset (V) runs before the reset, in ticks (240 = 12 s).")
+            .defineInRange("universeResetDurationTicks", 240, 20, 1200);
 
     public static final ModConfigSpec.IntValue UNIVERSE_RESET_COOLDOWN = BUILDER
             .comment("Universe Reset's cooldown in ticks (1200 = 60 s), from when it ends.")
             .defineInRange("universeResetCooldownTicks", 1200, 0, 12000);
 
     public static final ModConfigSpec.DoubleValue UNIVERSE_RESET_TIME_SPEED = BUILDER
-            .comment("How fast the world's real time of day races by the end of a Universe Reset, in day ticks per tick. It speeds up from normal to this over the whole reset (2400 = a day every half second by the end; about 8 days in 8 s).")
+            .comment("How fast the world's real time of day races by the end of a Universe Reset, in day ticks per tick. It speeds up from normal to this over the whole reset (2400 = a day every half second by the end; about 12 days in 12 s).")
             .defineInRange("universeResetTimeSpeed", 2400.0, 1.0, 12000.0);
 
     public static final ModConfigSpec.DoubleValue UNIVERSE_RESET_RADIUS = BUILDER
@@ -316,7 +316,7 @@ public final class ModCommonConfig {
             .defineInRange("universeResetSpeedBonus", 6.5, 0.0, 10.0);
 
     public static final ModConfigSpec.DoubleValue UNIVERSE_RESET_MAX_DAMAGE = BUILDER
-            .comment("The most damage the hits stored during a Universe Reset deal to one target when they land at the reset (20 = 10 hearts). Armor counts.")
+            .comment("The most health the hits stored during a Universe Reset take from one target when they land at the reset (20 = 10 hearts), counted after its armor, Resistance and Protection, absorption hearts included. Never more, however much was stored, so it never kills outright something with more health.")
             .defineInRange("universeResetMaxDamage", 20.0, 0.0, 1024.0);
 
     public static final ModConfigSpec SPEC = BUILDER.build();

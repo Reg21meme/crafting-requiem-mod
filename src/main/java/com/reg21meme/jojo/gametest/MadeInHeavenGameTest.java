@@ -734,6 +734,7 @@ public class MadeInHeavenGameTest {
         helper.runAfterDelay(2, () -> helper.assertTrue(acceleratedWorld(player) == StandAbilities.Result.USED,
                 "Accelerated World was not used"));
         helper.runAfterDelay(6, () -> {
+            helper.assertTrue(StandManager.getSummoned(player).hasSpeedTrail(), "no light blue trail during Accelerated World");
             StandAbilities.Result result = acceleratedWorld(player);
             helper.assertTrue(result == StandAbilities.Result.STOPPED, "C again did not end it: " + result);
             helper.assertFalse(AcceleratedWorld.isActive(player), "still on after C again");
@@ -744,8 +745,42 @@ public class MadeInHeavenGameTest {
         helper.runAfterDelay(9, () -> {
             double wanted = baseSpeed * (1 + ModCommonConfig.MADE_IN_HEAVEN_SPEED_BONUS.get());
             helper.assertTrue(Math.abs(speed(player) - wanted) < 1.0e-6, "the speed did not go back to 2.5x: " + speed(player));
+            helper.assertFalse(StandManager.getSummoned(player).hasSpeedTrail(), "the trail goes on after Accelerated World");
             StandAbilities.Result result = acceleratedWorld(player);
             helper.assertTrue(result == StandAbilities.Result.ON_COOLDOWN, "C right after it ended gave " + result);
+            removePlayer(helper, player);
+            helper.succeed();
+        });
+    }
+
+    /**
+     * Accelerated World's sky has a weather of its own: a copy of the real weather's timers run at the sky's speed (600
+     * a tick), so rain due in 3000 ticks comes for it in 5, while the real weather stays dry. Its own batch: it sets the
+     * real weather's timers (put back at the end).
+     */
+    @GameTest(template = "empty_3x3x3", batch = "accelerated_world_weather", timeoutTicks = 30)
+    public static void acceleratedWorldsSkyHasItsOwnWeather(GameTestHelper helper) {
+        ServerPlayer player = standUser(helper, new Vec3(1.5, 1, 1.5), 0f, ModStands.MADE_IN_HEAVEN.get());
+        net.minecraft.server.level.ServerLevel overworld = helper.getLevel().getServer().overworld();
+        net.minecraft.world.level.storage.ServerLevelData weather = overworld.getServer().getWorldData().overworldData();
+        int[] timers = {weather.getClearWeatherTime(), weather.getRainTime(), weather.getThunderTime()};
+        boolean[] flags = {weather.isRaining(), weather.isThundering()};
+        helper.runAfterDelay(2, () -> {
+            overworld.setWeatherParameters(0, 3000, false, false);
+            helper.assertTrue(acceleratedWorld(player) == StandAbilities.Result.USED, "Accelerated World was not used");
+            helper.assertFalse(AcceleratedWorld.skyRains(player), "its sky rains at once");
+        });
+        helper.runAfterDelay(10, () -> {
+            helper.assertTrue(AcceleratedWorld.skyRains(player), "its sky's own weather did not race on to rain");
+            helper.assertFalse(weather.isRaining() || overworld.isRaining(), "the real weather changed");
+            helper.assertTrue(weather.getRainTime() == 3000, "the real weather's timer moved: " + weather.getRainTime());
+            acceleratedWorld(player); // C again
+            helper.assertFalse(AcceleratedWorld.skyRains(player), "its sky still rains after it ended");
+            weather.setClearWeatherTime(timers[0]);
+            weather.setRainTime(timers[1]);
+            weather.setThunderTime(timers[2]);
+            weather.setRaining(flags[0]);
+            weather.setThundering(flags[1]);
             removePlayer(helper, player);
             helper.succeed();
         });
@@ -934,8 +969,8 @@ public class MadeInHeavenGameTest {
 
     /**
      * During Universe Reset its user runs at universeResetSpeedBonus (7.5x); a player and a pig within the radius are
-     * slowed (the pig thinks one tick in ten), and that player can't use their Stand's abilities; a player further off
-     * isn't touched. V again resets at once: they are free, the near Stand user has every ability on full cooldown,
+     * slowed (the pig thinks one tick in ten), and that player can't use their Stand's abilities or attack at all; a
+     * player further off isn't touched. V again resets at once: they are free, the near Stand user has every ability on full cooldown,
      * the far one none, and V's own cooldown runs from then.
      */
     @GameTest(template = "empty_3x3x3", batch = "universe_reset", timeoutTicks = 40)
@@ -960,6 +995,7 @@ public class MadeInHeavenGameTest {
             double wanted = baseSpeed * (1 + ModCommonConfig.UNIVERSE_RESET_SPEED_BONUS.get());
             helper.assertTrue(Math.abs(speed(player) - wanted) < 1.0e-6, "the user's speed is " + speed(player) + ", not " + wanted);
             helper.assertFalse(slowedByReset(player), "the user is slowed by their own Universe Reset");
+            helper.assertTrue(StandManager.getSummoned(player).hasSpeedTrail(), "no light blue trail during Universe Reset");
             helper.assertTrue(UniverseReset.isSlowed(near) && slowedByReset(near), "a player 0.9 blocks off isn't slowed");
             double rate = ModCommonConfig.UNIVERSE_RESET_SLOW_RATE.get();
             double nearBase = near.getAttributeBaseValue(Attributes.MOVEMENT_SPEED);
@@ -968,6 +1004,12 @@ public class MadeInHeavenGameTest {
             helper.assertFalse(UniverseReset.isSlowed(far) || slowedByReset(far), "a player 1.8 blocks off is slowed");
             StandAbilities.Result result = StandAbilities.use(near, AbilitySlot.ABILITY_2, AbilityInput.NONE);
             helper.assertTrue(result == StandAbilities.Result.BLOCKED, "a slowed player's Time Skip gave " + result);
+            // nobody it slows can attack: no swing, no hit; a player out of its reach still can
+            near.attack(pig);
+            helper.assertTrue(pig.getHealth() == pig.getMaxHealth(), "a slowed player's swing hurt the pig");
+            helper.assertFalse(pig.hurt(near.damageSources().playerAttack(near), 4f), "a slowed player's hit landed");
+            helper.assertTrue(pig.hurt(far.damageSources().playerAttack(far), 1f), "a player out of reach couldn't hit");
+            pig.setDeltaMovement(Vec3.ZERO); // its knockback would take the pig out of the test's small radius
         });
         helper.runAfterDelay(15, () -> {
             StandAbilities.Result result = StandAbilities.use(player, UniverseReset.SLOT, AbilityInput.NONE);
@@ -981,6 +1023,7 @@ public class MadeInHeavenGameTest {
                     "still slowed after the reset");
             double wanted = baseSpeed * (1 + ModCommonConfig.MADE_IN_HEAVEN_SPEED_BONUS.get());
             helper.assertTrue(Math.abs(speed(player) - wanted) < 1.0e-6, "the user's speed is " + speed(player) + " after it");
+            helper.assertFalse(StandManager.getSummoned(player).hasSpeedTrail(), "the trail goes on after Universe Reset");
             StandManager.getStand(near).orElseThrow().abilities().forEach((slot, ability) -> {
                 long left = cooldownLeft(helper, near, slot);
                 int cooldown = ability.cooldownTicks().getAsInt();
@@ -1019,6 +1062,9 @@ public class MadeInHeavenGameTest {
             helper.assertTrue(target.getHealth() == target.getMaxHealth() - 1f, "the villager's health is " + target.getHealth());
             helper.assertTrue(UniverseReset.storedDamage(player, target) == 14f,
                     "stored " + UniverseReset.storedDamage(player, target) + ", not 14");
+            float cracked = UniverseReset.crackShare(player, target); // no armor: 14 of the 20 cap
+            helper.assertTrue(Math.abs(cracked - 14f / ModCommonConfig.UNIVERSE_RESET_MAX_DAMAGE.get().floatValue()) < 1.0e-4,
+                    "the villager is " + cracked + " cracked");
             helper.assertTrue(Bleeding.stacks(target) == 0, "the knife's bleed came before the reset");
         });
         helper.runAfterDelay(6, () -> {
@@ -1031,6 +1077,70 @@ public class MadeInHeavenGameTest {
             helper.assertTrue(Math.abs(target.getHealth() - wanted) < 1.0e-4,
                     "the villager's health is " + target.getHealth() + " after the reset, not " + wanted);
             helper.assertTrue(Bleeding.stacks(target) == 1, "the knife's bleed stack didn't come at the reset");
+            removePlayer(helper, player);
+            helper.succeed();
+        });
+    }
+
+    /**
+     * The cap is on what is left after armor: an iron golem with 20 armor takes 4 for 10 stored (armor counts), and for
+     * 60 stored (50.4 after armor) exactly the 20 of the cap, fully cracked: never more, whatever its health.
+     */
+    @GameTest(template = "empty_3x3x3", batch = "universe_reset", timeoutTicks = 40)
+    public static void theResetsCapCountsAfterArmor(GameTestHelper helper) {
+        ServerPlayer player = standUser(helper, new Vec3(1.5, 1, 0.5), 0f, ModStands.MADE_IN_HEAVEN.get());
+        net.minecraft.world.entity.animal.IronGolem golem =
+                helper.spawnWithNoFreeWill(EntityType.IRON_GOLEM, new Vec3(1.5, 0, 2.1));
+        golem.getAttribute(Attributes.ARMOR).addTransientModifier(new net.minecraft.world.entity.ai.attributes.AttributeModifier(
+                CraftingRequiem.id("test_armor"), 20.0, net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_VALUE));
+        float health = golem.getMaxHealth();
+        helper.runAfterDelay(2, () -> universeReset(helper, player, 200));
+        helper.runAfterDelay(4, () -> {
+            helper.assertFalse(golem.hurt(player.damageSources().playerAttack(player), 10f), "the user's hit landed");
+            helper.assertTrue(Math.abs(UniverseReset.crackShare(player, golem) - 4f / 20f) < 1.0e-3,
+                    "10 stored through 20 armor is " + UniverseReset.crackShare(player, golem) + " cracked, not 0.2");
+        });
+        helper.runAfterDelay(6, () -> {
+            helper.assertTrue(StandAbilities.use(player, UniverseReset.SLOT, AbilityInput.NONE) == StandAbilities.Result.STOPPED,
+                    "V again didn't reset");
+            helper.assertTrue(Math.abs(golem.getHealth() - (health - 4f)) < 1.0e-3, "the golem has " + golem.getHealth() + " health");
+            StandAbilities.resetCooldowns(player);
+            universeReset(helper, player, 200);
+        });
+        helper.runAfterDelay(8, () -> {
+            for (int i = 0; i < 3; i++) {
+                helper.assertFalse(golem.hurt(player.damageSources().playerAttack(player), 20f), "the user's hit landed");
+            }
+            helper.assertTrue(UniverseReset.crackShare(player, golem) == 1f, "60 stored isn't fully cracked");
+        });
+        helper.runAfterDelay(10, () -> {
+            helper.assertTrue(StandAbilities.use(player, UniverseReset.SLOT, AbilityInput.NONE) == StandAbilities.Result.STOPPED,
+                    "V again didn't reset");
+            float cap = ModCommonConfig.UNIVERSE_RESET_MAX_DAMAGE.get().floatValue();
+            helper.assertTrue(Math.abs(golem.getHealth() - (health - 4f - cap)) < 1.0e-3,
+                    "the golem has " + golem.getHealth() + " health, not " + (health - 4f - cap) + " (the cap after armor)");
+            removePlayer(helper, player);
+            helper.succeed();
+        });
+    }
+
+    /** Accelerated World (C) and Universe Reset (V) never run together: each refuses the other while it is on. */
+    @GameTest(template = "empty_3x3x3", batch = "universe_reset", timeoutTicks = 30)
+    public static void acceleratedWorldAndUniverseResetRefuseEachOther(GameTestHelper helper) {
+        ServerPlayer player = standUser(helper, new Vec3(1.5, 1, 1.5), 0f, ModStands.MADE_IN_HEAVEN.get());
+        helper.runAfterDelay(2, () -> helper.assertTrue(acceleratedWorld(player) == StandAbilities.Result.USED, "C was not used"));
+        helper.runAfterDelay(3, () -> {
+            StandAbilities.Result result = StandAbilities.use(player, UniverseReset.SLOT, AbilityInput.NONE);
+            helper.assertTrue(result == StandAbilities.Result.BLOCKED, "V during C gave " + result);
+            helper.assertFalse(UniverseReset.isActive(player), "Universe Reset started during Accelerated World");
+            helper.assertTrue(acceleratedWorld(player) == StandAbilities.Result.STOPPED, "C again didn't end it");
+        });
+        helper.runAfterDelay(4, () -> universeReset(helper, player, 200));
+        helper.runAfterDelay(5, () -> {
+            StandAbilities.Result result = acceleratedWorld(player); // refused, not just on cooldown
+            helper.assertTrue(result == StandAbilities.Result.BLOCKED, "C during V gave " + result);
+            helper.assertFalse(AcceleratedWorld.isActive(player), "Accelerated World started during Universe Reset");
+            helper.assertTrue(StandManager.toggleSummon(player), "G failed");
             removePlayer(helper, player);
             helper.succeed();
         });
@@ -1095,14 +1205,18 @@ public class MadeInHeavenGameTest {
 
     /**
      * The world's day races (NeoForge's day speed, rising through it), and when it runs out it is sunrise of a later
-     * day, the day speed back to what it was. Its own batch: the other tests' resets would move the day too.
+     * day, the day speed back to what it was. The weather races with it (rain due in 3000 ticks comes) and the reset
+     * leaves clear skies. Its own batch: the other tests' resets would move the day too.
      */
     @GameTest(template = "empty_3x3x3", batch = "universe_reset_day", timeoutTicks = 60)
     public static void universeResetRacesTheDayToSunrise(GameTestHelper helper) {
         raceToSunrise(helper, true);
     }
 
-    /** The same with the daylight cycle off: the reset moves the stopped clock on itself (the game rule stays off). */
+    /**
+     * The same with the daylight and weather cycles off: the reset moves the stopped clock and weather on itself (the
+     * game rules stay off).
+     */
     @GameTest(template = "empty_3x3x3", batch = "universe_reset_day_stopped", timeoutTicks = 60)
     public static void universeResetRacesAStoppedDayToo(GameTestHelper helper) {
         raceToSunrise(helper, false);
@@ -1115,12 +1229,27 @@ public class MadeInHeavenGameTest {
                 overworld.getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_DAYLIGHT);
         boolean ruleBefore = rule.get();
         rule.set(daylightCycle, overworld.getServer()); // alone in its batch, so nothing else sees it; put back at the end
+        net.minecraft.world.level.GameRules.BooleanValue weatherRule =
+                overworld.getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_WEATHER_CYCLE);
+        boolean weatherRuleBefore = weatherRule.get();
+        weatherRule.set(daylightCycle, overworld.getServer());
+        net.minecraft.world.level.storage.ServerLevelData weather = overworld.getServer().getWorldData().overworldData();
         int length = 20;
         long[] startDay = new long[1];
         float[] before = new float[1];
+        boolean[] rained = new boolean[2]; // the timers said rain, the rain showed
+        helper.onEachTick(() -> {
+            if (UniverseReset.isActive(player)) {
+                rained[0] |= weather.isRaining();
+                rained[1] |= overworld.isRaining();
+            }
+        });
         helper.runAfterDelay(2, () -> {
             before[0] = overworld.getDayTimePerTick();
             startDay[0] = overworld.getDayTime();
+            overworld.setWeatherParameters(0, 3000, false, false); // rain (and thunder) due in 3000 ticks
+            overworld.setRainLevel(0f);
+            overworld.setThunderLevel(0f);
             universeReset(helper, player, length);
         });
         helper.runAfterDelay(2 + length / 2, () -> {
@@ -1136,7 +1265,14 @@ public class MadeInHeavenGameTest {
             helper.assertTrue(overworld.getDayTimePerTick() == before[0],
                     "the day speed is " + overworld.getDayTimePerTick() + ", not " + before[0] + " again");
             helper.assertTrue(rule.get() == daylightCycle, "the daylight cycle rule changed");
+            helper.assertTrue(rained[0] && rained[1], "the weather didn't race to rain (timers " + rained[0] + ", rain " + rained[1] + ")");
+            helper.assertFalse(weather.isRaining() || weather.isThundering() || overworld.isRaining()
+                    || overworld.rainLevel > 0f || overworld.thunderLevel > 0f, "the reset didn't clear the skies");
+            helper.assertTrue(weather.getClearWeatherTime() == 0 && weather.getRainTime() > 11000,
+                    "after the reset the next rain is due in " + weather.getRainTime() + " ticks");
+            helper.assertTrue(weatherRule.get() == daylightCycle, "the weather cycle rule changed");
             rule.set(ruleBefore, overworld.getServer());
+            weatherRule.set(weatherRuleBefore, overworld.getServer());
             removePlayer(helper, player);
             helper.succeed();
         });

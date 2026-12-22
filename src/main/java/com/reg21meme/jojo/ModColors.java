@@ -77,6 +77,11 @@ public final class ModColors {
     public static final int UNIVERSE_RESET_BURST = 0xFFE8FFF8;
     /** Universe Reset: the white flash every player sees at the reset. */
     public static final int UNIVERSE_RESET_FLASH = 0xFFFFFFFF;
+    /** The trail Made in Heaven's user leaves while Accelerated World or Universe Reset speeds them up: a whitish light
+     * blue, not white (the user's ask), paler in the middle. */
+    public static final int SPEED_TRAIL_CORE = 0xFFD6F1FF;
+    public static final int SPEED_TRAIL_GLOW = 0xFFB3E3FF;
+    public static final int SPEED_TRAIL_HALO = 0xFF9CD9FF;
 
     private ModColors() {}
 }

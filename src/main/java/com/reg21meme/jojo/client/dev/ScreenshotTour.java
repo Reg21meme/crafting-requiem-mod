@@ -32,6 +32,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.block.Blocks;
@@ -50,7 +51,8 @@ import org.slf4j.Logger;
  * them looking down onto the area, and from in front), then Knife Throw at a plank wall three times (from the user's
  * eyes, from in front, from behind), then a Rapid Strikes combo on the husk three times (from behind, from the user's
  * eyes, from in front; the Basic Attack key held down like a player would), then Accelerated World's racing sky and
- * Universe Reset's racing day, flash and sunrise, in a copy of a saved world, saves screenshots of each stage
+ * Universe Reset's racing day (with a Rapid Strikes combo on the husk to show its cracks, runs to show the light blue
+ * trail, and its racing weather: rain coming and going, a storm the reset clears), flash and sunrise, in a copy of a saved world, saves screenshots of each stage
  * to {@code run/screenshots/tour_*.png}, then quits. For checking the visuals without playing.
  */
 @EventBusSubscriber(modid = CraftingRequiem.MODID, value = Dist.CLIENT)
@@ -201,24 +203,61 @@ final class ScreenshotTour {
             case 367 -> shot(mc, "52_world_sunset");
             case 374 -> shot(mc, "53_world_night");
             case 384 -> shot(mc, "54_world_dawn");
+            // its sky's own weather: the tour's clear spell (12000 ticks) runs out ~20 ticks in at 600 a tick, then rain
+            case 391 -> {
+                shot(mc, "54a_world_own_rain");
+                logWeather(mc, "C's sky");
+            }
             case 394 -> world(mc);
-            case 400 -> shot(mc, "55_world_settling");
+            case 400 -> {
+                shot(mc, "55_world_settling");
+                logWeather(mc, "after C");
+            }
             case 445 -> shot(mc, "56_world_settled");
-            // Universe Reset (V): the real day races faster and faster for 8 s, then the white flash and sunrise
+            // Universe Reset (V): the real day races faster and faster for 12 s, then the white flash and sunrise
             case 448 -> skyAgain(mc);
+            // rain due in 60000 ticks: about 108 ticks into the race (as it speeds up), then it stops again
+            case 449 -> onServer(mc, player -> player.serverLevel().setWeatherParameters(0, 60000, false, false));
             case 450 -> reset(mc);
             case 456 -> shot(mc, "57_reset_racing_early");
-            case 500 -> shot(mc, "58_reset_racing_mid");
-            case 560 -> shot(mc, "59_reset_racing_late");
-            case 605 -> shot(mc, "60_reset_racing_end");
-            case 612 -> shot(mc, "61_reset_flash");
-            case 624 -> shot(mc, "62_reset_flash_fading");
-            case 660 -> shot(mc, "63_reset_sunrise");
-            case 662 -> {
+            // a Rapid Strikes combo on the husk meanwhile (from the user's eyes): its hits are stored, and it cracks
+            case 458 -> strikesAgain(mc, CameraType.FIRST_PERSON);
+            case 466 -> holdAttack(true);
+            case 471 -> shot(mc, "57a_cracks_two_strikes");
+            case 480 -> shot(mc, "57b_cracks_four_strikes");
+            case 490 -> holdAttack(false);
+            case 514 -> {
+                mc.player.setYRot(startYaw); // Made in Heaven is back behind the user: the husk in full view
+                mc.player.setXRot(STRIKE_PITCH);
+            }
+            case 516 -> shot(mc, "57c_cracks_after_finisher");
+            // the light blue trail while V speeds the user up: running sideways, seen from behind, then a sprint from
+            // the user's eyes (nothing of it ahead of them)
+            case 518 -> run(mc, CameraType.THIRD_PERSON_BACK, true);
+            case 524 -> shot(mc, "57d_trail_running");
+            case 527 -> shot(mc, "57e_trail_running_on");
+            case 529 -> stopRunning(mc);
+            case 533 -> shot(mc, "57f_trail_fading");
+            case 535 -> run(mc, CameraType.FIRST_PERSON, false);
+            case 540 -> shot(mc, "57g_trail_from_the_eyes");
+            case 542 -> stopRunning(mc);
+            case 548 -> skyAgain(mc);
+            case 554 -> weatherShot(mc, "58_reset_racing_mid");
+            case 562 -> weatherShot(mc, "58a_reset_rain");
+            case 568 -> weatherShot(mc, "58b_reset_rain_on");
+            case 580 -> weatherShot(mc, "58c_reset_rain_gone");
+            case 620 -> weatherShot(mc, "59_reset_racing_late");
+            // a storm right before the reset (forced, to show it clearing; the race's own rain is random)
+            case 674 -> onServer(mc, player -> player.serverLevel().setWeatherParameters(0, 999999, true, true));
+            case 686 -> weatherShot(mc, "60_reset_storm_before_it");
+            case 692 -> shot(mc, "61_reset_flash");
+            case 704 -> shot(mc, "62_reset_flash_fading");
+            case 740 -> weatherShot(mc, "63_reset_sunrise");
+            case 742 -> {
                 onServer(mc, ScreenshotTour::logMobs);
                 LOGGER.info("Screenshot tour: done");
             }
-            case 664 -> mc.stop();
+            case 744 -> mc.stop();
             default -> {}
         }
     }
@@ -235,6 +274,9 @@ final class ScreenshotTour {
         level.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING).set(false, server);
         level.setDayTime(6000);
         level.setWeatherParameters(12000, 0, false, false);
+        // hostile mobs already in the saved world (a slime killed the user while the tour settled, so nothing worked)
+        level.getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(128), mob -> mob instanceof Enemy)
+                .forEach(Entity::discard);
         StandManager.giveStand(player, ModStands.MADE_IN_HEAVEN.get());
         StandManager.toggleSummon(player);
         player.connection.teleport(player.getX(), player.getY(), player.getZ(), player.getYRot(), 8f);
@@ -339,6 +381,41 @@ final class ScreenshotTour {
 
     private static void world(Minecraft mc) {
         onServer(mc, player -> log("C", StandAbilities.use(player, AbilitySlot.ABILITY_3, AbilityInput.NONE)));
+    }
+
+    /** Running away from the mobs: sideways (to the left, so the trail goes across the view) or sprinting forward. */
+    private static void run(Minecraft mc, CameraType camera, boolean sideways) {
+        mc.options.setCameraType(camera);
+        mc.player.setYRot(startYaw + 180f);
+        mc.player.setYHeadRot(startYaw + 180f);
+        mc.player.setXRot(sideways ? 12f : 0f);
+        (sideways ? mc.options.keyLeft : mc.options.keyUp).setDown(true);
+        mc.options.keySprint.setDown(!sideways);
+    }
+
+    private static void stopRunning(Minecraft mc) {
+        mc.options.keyLeft.setDown(false);
+        mc.options.keyUp.setDown(false);
+        mc.options.keySprint.setDown(false);
+    }
+
+    private static void weatherShot(Minecraft mc, String name) {
+        shot(mc, name);
+        logWeather(mc, name);
+    }
+
+    /** The weather as this client draws it and as the server has it. */
+    private static void logWeather(Minecraft mc, String when) {
+        float rain = mc.level.getRainLevel(1f);
+        float thunder = mc.level.getThunderLevel(1f);
+        onServer(mc, player -> {
+            ServerLevel level = player.serverLevel();
+            log("weather " + when, String.format("drawn rain %.2f thunder %.2f; real rain %.2f thunder %.2f, timers rain %s %d thunder %s %d clear %d",
+                    rain, thunder, level.rainLevel, level.thunderLevel, level.getLevelData().isRaining(),
+                    player.server.getWorldData().overworldData().getRainTime(), level.getLevelData().isThundering(),
+                    player.server.getWorldData().overworldData().getThunderTime(),
+                    player.server.getWorldData().overworldData().getClearWeatherTime()));
+        });
     }
 
     private static void reset(Minecraft mc) {

@@ -6,6 +6,7 @@ import com.reg21meme.jojo.config.ModCommonConfig;
 import com.reg21meme.jojo.effect.Bleeding;
 import com.reg21meme.jojo.entity.StandEntity;
 import com.reg21meme.jojo.entity.ThrownKnife;
+import com.reg21meme.jojo.network.UniverseResetCracksPayload;
 import com.reg21meme.jojo.network.UniverseResetFieldPayload;
 import com.reg21meme.jojo.network.UniverseResetFlashPayload;
 import com.reg21meme.jojo.registry.ModDamageTypes;
@@ -32,7 +33,10 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.world.damagesource.CombatRules;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
@@ -43,15 +47,19 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.FishingHook;
 import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.storage.ServerLevelData;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.common.NeoForgeMod;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
@@ -62,21 +70,26 @@ import org.joml.Vector3f;
  * Made in Heaven's Universe Reset (V, its ultimate), the draft agreed with the user ("Zero Hour"):
  *
  * <ul>
- *   <li><b>Time races for the whole world.</b> For {@code universeResetDurationTicks} (8 s) the real time of day speeds
+ *   <li><b>Time races for the whole world.</b> For {@code universeResetDurationTicks} (12 s) the real time of day speeds
  *       up from normal to {@code universeResetTimeSpeed} (a day every half second by the end; NeoForge's day speed,
- *       which every client follows; with the daylight cycle off it moves the clock itself), so about 8 days go by. At the reset it is sunrise of a new day, and every player
+ *       which every client follows; with the daylight cycle off it moves the clock itself), so about 12 days go by. At the reset it is sunrise of a new day, and every player
  *       sees a white flash. The time race itself hurts no one.</li>
  *   <li><b>Everyone else nearly freezes</b> within {@code universeResetRadius} of the user, wherever the user goes (so
  *       they can bring it to someone): mobs and players run at {@code universeResetSlowRate} (10%: walking, flying,
  *       swimming, jumping, falling, attack speed and mining as attribute modifiers, {@link #SLOW_ID}; a mob thinks
  *       every 10th tick, {@code MobMixin}), projectiles crawl (on the clients too, which are told where,
- *       {@link UniverseResetFieldPayload}), and players there can't use Stand abilities or their Stand's basic attack.</li>
+ *       {@link UniverseResetFieldPayload}), and players there can't use Stand abilities or their Stand's basic attack.
+ *       <b>None of them can attack</b> (the user's ask): their swings, their Stands, their mobs' bites and the projectiles
+ *       they shot do nothing while they are slowed.</li>
  *   <li><b>The user</b> runs at {@code universeResetSpeedBonus} (7.5x, like Accelerated World), their whole kit
  *       working.</li>
  *   <li><b>Stored hits:</b> whatever the user hits (with their Stand, its knives, the rush, their own fist) takes
  *       nothing yet: the damage (and the knives' bleed stacks) is stored per target, and at the reset it all lands at
- *       once as one hit with a burst, at most {@code universeResetMaxDamage} (10 hearts) per target. Armor counts
- *       (the user's pick, for now); Block, Epitaph and a hurt cooldown don't.</li>
+ *       once as one hit with a burst. Armor counts (the user's pick, for now), and the cap is on what is left after it:
+ *       at most {@code universeResetMaxDamage} (10 hearts) taken per target, absorption hearts included, never a
+ *       kill outright for something with more health (the user's ask, for modded mobs). Block, Epitaph and a hurt
+ *       cooldown don't count. The user sees cracks spread over each target ({@link UniverseResetCracksPayload}),
+ *       fully cracked at the cap.</li>
  *   <li>At the reset every other Stand user within the radius gets all their abilities on full cooldown.</li>
  * </ul>
  * A toggle that blocks nothing. V again resets at once (everything above happens then); G (or the Stand given or
@@ -129,9 +142,19 @@ public final class UniverseReset {
     }
 
     private static final class Stored {
+        final int entityId;
         float damage;
         int knifeStacks;
+        /** The share of the cap last sent to the user's cracks (-1: none yet). */
+        float shownShare = -1f;
+
+        Stored(int entityId) {
+            this.entityId = entityId;
+        }
     }
+
+    /** How often the cracks are worked out again (armor put on or taken off changes them). */
+    private static final int CRACK_REFRESH_TICKS = 10;
 
     private record Field(double radius, double rate) {}
 
@@ -155,6 +178,11 @@ public final class UniverseReset {
             if (session != null) {
                 reset(player, session);
             }
+        }
+
+        @Override
+        public boolean refuses(AbilitySlot slot) {
+            return slot == AcceleratedWorld.SLOT; // the two never run together
         }
 
         @Override
@@ -198,6 +226,47 @@ public final class UniverseReset {
     }
 
     /**
+     * How cracked {@code target} is for the user: the share of the cap its stored hits will take at the reset, after
+     * its armor (0..1; 0 for none).
+     */
+    public static float crackShare(ServerPlayer user, LivingEntity target) {
+        return crackShare(user, target, storedDamage(user, target));
+    }
+
+    private static float crackShare(ServerPlayer user, LivingEntity target, float stored) {
+        float cap = ModCommonConfig.UNIVERSE_RESET_MAX_DAMAGE.get().floatValue();
+        if (stored <= 0f) {
+            return 0f;
+        }
+        return cap <= 0f ? 1f : Math.min(1f, afterArmor(user, target, stored) / cap);
+    }
+
+    /**
+     * What {@code damage} of the reset's type would come to on {@code target} now, after its armor, Resistance and
+     * Protection, the way {@code LivingEntity.actuallyHurt} works it out (without wearing the armor down).
+     */
+    private static float afterArmor(ServerPlayer user, LivingEntity target, float damage) {
+        DamageSource source = resetDamage(user);
+        float left = CombatRules.getDamageAfterAbsorb(target, damage, source, target.getArmorValue(),
+                (float) target.getAttributeValue(Attributes.ARMOR_TOUGHNESS));
+        MobEffectInstance resistance = target.getEffect(MobEffects.DAMAGE_RESISTANCE);
+        if (resistance != null) {
+            left = Math.max(left * (25 - (resistance.getAmplifier() + 1) * 5) / 25f, 0f);
+        }
+        if (target.level() instanceof ServerLevel level) {
+            float protection = EnchantmentHelper.getDamageProtection(level, target, source);
+            if (protection > 0f) {
+                left = CombatRules.getDamageAfterMagicAbsorb(left, protection);
+            }
+        }
+        return left;
+    }
+
+    private static DamageSource resetDamage(ServerPlayer user) {
+        return user.damageSources().source(ModDamageTypes.MADE_IN_HEAVEN_UNIVERSE_RESET, user);
+    }
+
+    /**
      * Whether a slowed mob skips this tick's thinking ({@code MobMixin}, at the head of {@code Mob.serverAiStep}): at
      * a rate of 0.1 it thinks every 10th tick (goals, targets, path, looking, attack timers).
      */
@@ -228,6 +297,7 @@ public final class UniverseReset {
         ServerLevel overworld = server.overworld(); // every dimension keeps the overworld's time
         overworld.setDayTime((Math.floorDiv(overworld.getDayTime(), DAY) + 1) * DAY); // sunrise of a new day
         server.forceTimeSynchronization();
+        RacingWeather.clearSkies(server); // always a clear one (the user's ask): no rain, snow or thunder
         sendToAll(server, UniverseResetFlashPayload.INSTANCE);
 
         double radius = session.radius;
@@ -250,14 +320,17 @@ public final class UniverseReset {
         }
         SERVER_FIELDS.remove(session.userId);
         sendToAll(user.server, UniverseResetFieldPayload.over(session.userId));
+        send(user, UniverseResetCracksPayload.CLEAR);
         StandAbilities.startCooldown(user, SLOT);
     }
 
-    /** One hit for everything stored (at most {@code universeResetMaxDamage}), the knives' bleed stacks, and a burst. */
+    /**
+     * One hit for everything stored (armor counts; {@link #capAfterArmor} keeps what it takes to the cap), the knives'
+     * bleed stacks, and a burst.
+     */
     private static void land(ServerPlayer user, LivingEntity target, Stored stored) {
-        float damage = Math.min(stored.damage, ModCommonConfig.UNIVERSE_RESET_MAX_DAMAGE.get().floatValue());
-        if (damage > 0f) {
-            target.hurt(user.damageSources().source(ModDamageTypes.MADE_IN_HEAVEN_UNIVERSE_RESET, user), damage);
+        if (stored.damage > 0f) {
+            target.hurt(resetDamage(user), stored.damage);
         }
         int bleedTicks = ModCommonConfig.KNIFE_BLEED_DURATION.get();
         if (target.isAlive() && bleedTicks > 0) {
@@ -319,6 +392,9 @@ public final class UniverseReset {
                 reset(user, session);
                 continue;
             }
+            if (ran % CRACK_REFRESH_TICKS == 0) {
+                session.stored.forEach((targetId, stored) -> showCracks(user, server, targetId, stored));
+            }
             // from normal to the top speed over the whole of it, so time keeps speeding up to the reset
             double share = Math.min(1.0, (ran + 1.0) / session.duration);
             dayTimePerTick = Math.max(dayTimePerTick, (float) Math.round(1 + (topSpeed - 1) * share));
@@ -373,7 +449,7 @@ public final class UniverseReset {
     /**
      * The world's day speed: {@code dayTimePerTick} while a reset runs (0 = none does), then back to what it was. With
      * the daylight cycle off the world's clock doesn't move at all, so the reset moves it on itself (the game rule is
-     * left alone) and tells every client each tick.
+     * left alone) and tells every client each tick. The weather races with it ({@link #raceWeather}).
      */
     private static void race(MinecraftServer server, float dayTimePerTick) {
         ServerLevel overworld = server.overworld();
@@ -386,36 +462,105 @@ public final class UniverseReset {
                 overworld.setDayTime(overworld.getDayTime() + Math.round(dayTimePerTick));
                 server.forceTimeSynchronization();
             }
+            raceWeather(server, dayTimePerTick);
         } else if (!Float.isNaN(dayTimePerTickBefore)) {
             overworld.setDayTimePerTick(dayTimePerTickBefore); // -1: vanilla's one day tick per tick
             dayTimePerTickBefore = Float.NaN;
         }
     }
 
+    /**
+     * The weather races with the day (the user's ask: it comes and goes): its timers run {@code dayTimePerTick} ticks on
+     * each tick (one of them vanilla's own, with the weather cycle on; with it off the reset runs them all, as it moves
+     * a stopped clock), so rain, snow and thunder come and go as they would over those days, fading in and out faster
+     * to keep up ({@link RacingWeather#hurryFade}).
+     */
+    private static void raceWeather(MinecraftServer server, float dayTimePerTick) {
+        ServerLevel overworld = server.overworld(); // every dimension keeps the overworld's weather timers
+        long ticks = Math.round(dayTimePerTick) - (overworld.getGameRules().getBoolean(GameRules.RULE_WEATHER_CYCLE) ? 1 : 0);
+        if (ticks > 0) {
+            ServerLevelData data = server.getWorldData().overworldData();
+            RacingWeather weather = RacingWeather.of(data);
+            weather.advance(overworld.getRandom(), ticks);
+            weather.applyTo(data);
+        }
+        for (ServerLevel level : server.getAllLevels()) {
+            RacingWeather.hurryFade(level, dayTimePerTick);
+        }
+    }
+
     // ------------------------------------------------------------------ stored hits
 
-    /** Before everything else (Epitaph, Block, Time Erase): the user's hits are stored, not dealt. */
+    /**
+     * Before everything else (Epitaph, Block, Time Erase): whoever it slows can't hurt anything (their own hits, their
+     * Stand's, their projectiles, a mob's bite), and the user's hits are stored, not dealt.
+     */
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     static void onIncomingDamage(LivingIncomingDamageEvent event) {
-        if (ACTIVE.isEmpty() || !(event.getSource().getEntity() instanceof ServerPlayer user)) {
+        if (ACTIVE.isEmpty()) {
+            return;
+        }
+        DamageSource source = event.getSource();
+        if (source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+            return; // /kill, the void
+        }
+        if (source.getEntity() instanceof LivingEntity attacker && isSlowed(attacker)) {
+            event.setCanceled(true);
+            return;
+        }
+        if (!(source.getEntity() instanceof ServerPlayer user)) {
             return;
         }
         Session session = ACTIVE.get(user.getUUID());
         LivingEntity target = event.getEntity();
-        DamageSource source = event.getSource();
-        if (session == null || target == user || event.getAmount() <= 0f || source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+        if (session == null || target == user || event.getAmount() <= 0f) {
             return;
         }
         event.setCanceled(true);
-        Stored stored = session.stored.computeIfAbsent(target.getUUID(), id -> new Stored());
+        Stored stored = session.stored.computeIfAbsent(target.getUUID(), id -> new Stored(target.getId()));
         stored.damage += event.getAmount();
         if (source.is(ModDamageTypes.MADE_IN_HEAVEN_KNIFE)) {
             stored.knifeStacks++;
         }
+        showCracks(user, target, stored);
         if (target.level() instanceof ServerLevel level) { // a small mark, so the user sees it counted
             Vec3 at = target.getBoundingBox().getCenter();
             level.sendParticles(MARK, at.x, at.y, at.z, 5, 0.2, 0.2, 0.2, 0.0);
             level.sendParticles(ParticleTypes.ENCHANTED_HIT, at.x, at.y, at.z, 4, 0.1, 0.1, 0.1, 0.3);
+        }
+    }
+
+    /** A player it slows can't even swing at anything (no hit, push, sweep or worn-down weapon). */
+    @SubscribeEvent
+    static void onAttack(AttackEntityEvent event) {
+        if (!SLOWED.isEmpty() && isSlowed(event.getEntity())) {
+            event.setCanceled(true);
+        }
+    }
+
+    /**
+     * The stored hits' landing takes at most {@code universeResetMaxDamage} (10 hearts) once armor, Resistance and
+     * Protection have had their say: here, before absorption, so the cap counts every heart taken, gold ones too.
+     */
+    @SubscribeEvent
+    static void capAfterArmor(LivingDamageEvent.Pre event) {
+        if (event.getSource().is(ModDamageTypes.MADE_IN_HEAVEN_UNIVERSE_RESET)) {
+            event.setNewDamage(Math.min(event.getNewDamage(), ModCommonConfig.UNIVERSE_RESET_MAX_DAMAGE.get().floatValue()));
+        }
+    }
+
+    private static void showCracks(ServerPlayer user, MinecraftServer server, UUID targetId, Stored stored) {
+        if (find(server, targetId) instanceof LivingEntity target && target.isAlive()) {
+            showCracks(user, target, stored);
+        }
+    }
+
+    /** Tells the user how cracked {@code target} is now, if that changed. */
+    private static void showCracks(ServerPlayer user, LivingEntity target, Stored stored) {
+        float share = crackShare(user, target, stored.damage);
+        if (Math.abs(share - stored.shownShare) > 1.0e-3f) {
+            stored.shownShare = share;
+            send(user, new UniverseResetCracksPayload(stored.entityId, share));
         }
     }
 
@@ -497,6 +642,12 @@ public final class UniverseReset {
     }
 
     // ------------------------------------------------------------------ helpers and the rest
+
+    private static void send(ServerPlayer player, CustomPacketPayload payload) {
+        if (player.connection != null && player.connection.hasChannel(payload)) { // not GameTest mock players
+            player.connection.send(payload);
+        }
+    }
 
     private static void sendToAll(MinecraftServer server, CustomPacketPayload payload) {
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {

@@ -117,6 +117,8 @@ public class StandEntity extends Entity implements GeoEntity {
     private static final EntityDataAccessor<Integer> EPITAPH = SynchedEntityData.defineId(StandEntity.class, EntityDataSerializers.INT);
     /** Held back at its resting spot: no staying out after an attack, no guard spot, no predicted attack (Knife Throw). */
     private static final EntityDataAccessor<Boolean> HELD_BACK = SynchedEntityData.defineId(StandEntity.class, EntityDataSerializers.BOOLEAN);
+    /** Its user leaves a light blue trail as they run (Made in Heaven's Accelerated World and Universe Reset). */
+    private static final EntityDataAccessor<Boolean> SPEED_TRAIL = SynchedEntityData.defineId(StandEntity.class, EntityDataSerializers.BOOLEAN);
     private static final String CONTROLLER = "main";
 
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
@@ -190,6 +192,7 @@ public class StandEntity extends Entity implements GeoEntity {
         builder.define(EPITAPH_WINDOW, 0);
         builder.define(EPITAPH, 0);
         builder.define(HELD_BACK, false);
+        builder.define(SPEED_TRAIL, false);
     }
 
     @Override
@@ -283,6 +286,20 @@ public class StandEntity extends Entity implements GeoEntity {
 
     public boolean isHeldBack() {
         return entityData.get(HELD_BACK);
+    }
+
+    /**
+     * Server: whether its user leaves a light blue trail as they run (Made in Heaven's Accelerated World and Universe
+     * Reset). Synced, so everyone near draws it ({@code client/SpeedTrails}), those who come near later too.
+     */
+    public void setSpeedTrail(boolean trail) {
+        if (entityData.get(SPEED_TRAIL) != trail) {
+            entityData.set(SPEED_TRAIL, trail);
+        }
+    }
+
+    public boolean hasSpeedTrail() {
+        return entityData.get(SPEED_TRAIL);
     }
 
     /** No more staying out in front for an attack or lingering at the guard spot (both sides). */

@@ -76,6 +76,14 @@ public record StandAbility(String name, AbilityTier tier, IntSupplier cooldownTi
             stop(player);
         }
 
+        /**
+         * Whether, while it is on, the Stand's ability in {@code slot} is refused even though it {@linkplain #blocksOthers
+         * blocks nothing else} (Accelerated World and Universe Reset refuse each other).
+         */
+        default boolean refuses(AbilitySlot slot) {
+            return false;
+        }
+
         /** Whether the Stand's other abilities and Block are refused while it is on. */
         default boolean blocksOthers() {
             return true;

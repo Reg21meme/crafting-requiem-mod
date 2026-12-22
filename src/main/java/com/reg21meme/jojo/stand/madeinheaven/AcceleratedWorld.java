@@ -68,8 +68,10 @@ import net.neoforged.neoforge.network.PacketDistributor;
  *   <li>Their other abilities' cooldowns run {@code acceleratedWorldCooldownRate} (2x) faster.</li>
  *   <li>The user and the players within {@code acceleratedWorldRadius} (32) see the sun and moon race (a day every 2 s,
  *       {@code client/AcceleratedSkyClient}), the clouds rushing past with it (601x, the same as the drawn time; the
- *       user's ask); when it ends for them, their sky glides on to the real time, the clouds slowing with it. Only what
- *       they see: the real time never changes.</li>
+ *       user's ask); when it ends for them, their sky glides on to the real time, the clouds slowing with it. Its
+ *       weather races too (the user's ask: it comes and goes): a copy of the real weather's timers run at the sky's
+ *       speed ({@link RacingWeather}), so rain, snow and thunder come and go for them. Only what they see: the real
+ *       time and weather never change.</li>
  *   <li>Within that radius, plants (tag {@code craftingrequiem:accelerated_growth}: crops, saplings, cane, ...) get
  *       extra random ticks so they grow {@code acceleratedWorldGrowthRate} (7.5x) faster, and furnaces, smokers and blast
  *       furnaces run {@code acceleratedWorldFurnaceRate} (7.5x) faster (extra ticks of their own).</li>
@@ -78,8 +80,8 @@ import net.neoforged.neoforge.network.PacketDistributor;
  *       within the radius is fully grown, melon and pumpkin stems with their fruit, and every sapling becomes a tree
  *       (where a tree fits, as with bone meal). Not when it is ended early.</li>
  * </ul>
- * A toggle that doesn't block anything (the user can strike, block and use Z/X meanwhile, the user's kit at full
- * speed); C again ends it. It also ends when its time runs out, on G, death, a dimension change, a respawn or logout.
+ * A toggle that doesn't block anything but Universe Reset (the user can strike, block and use Z/X meanwhile, the user's
+ * kit at full speed; V waits until it ends, the user's ask); C again ends it. It also ends when its time runs out, on G, death, a dimension change, a respawn or logout.
  * The cooldown ({@code acceleratedWorldCooldownTicks}) starts when it ends.
  */
 @EventBusSubscriber(modid = CraftingRequiem.MODID)
@@ -103,11 +105,15 @@ public final class AcceleratedWorld {
 
     private static final class Session {
         final long endsAt;
+        /** Its sky's own weather (a copy of the real one when it started, run at the sky's speed); null where there is none. */
+        @Nullable
+        final RacingWeather weather;
         /** The share of an extra cooldown tick carried to the next tick. */
         double cooldownCarry;
 
-        Session(long endsAt) {
+        Session(long endsAt, @Nullable RacingWeather weather) {
             this.endsAt = endsAt;
+            this.weather = weather;
         }
     }
 
@@ -121,6 +127,11 @@ public final class AcceleratedWorld {
         @Override
         public void stop(ServerPlayer player) {
             end(player);
+        }
+
+        @Override
+        public boolean refuses(AbilitySlot slot) {
+            return slot == UniverseReset.SLOT; // the two never run together
         }
 
         @Override
@@ -138,8 +149,16 @@ public final class AcceleratedWorld {
 
     /** The ability's action: time speeds up round the user. */
     public static boolean use(ServerPlayer player, StandEntity stand, AbilityInput input) {
-        ACTIVE.put(player.getUUID(), new Session(player.level().getGameTime() + ModCommonConfig.ACCELERATED_WORLD_DURATION.get()));
+        RacingWeather weather = RacingWeather.hasWeather(player.serverLevel())
+                ? RacingWeather.of(player.server.getWorldData().overworldData()) : null;
+        ACTIVE.put(player.getUUID(), new Session(player.level().getGameTime() + ModCommonConfig.ACCELERATED_WORLD_DURATION.get(), weather));
         return true;
+    }
+
+    /** Whether its sky's own weather rains (false while it isn't on, or where there is no weather). */
+    public static boolean skyRains(ServerPlayer player) {
+        Session session = ACTIVE.get(player.getUUID());
+        return session != null && session.weather != null && session.weather.raining();
     }
 
     public static boolean isActive(ServerPlayer player) {
@@ -175,6 +194,9 @@ public final class AcceleratedWorld {
                 continue;
             }
             speedUpCooldowns(player, session);
+            if (session.weather != null) {
+                session.weather.advance(player.getRandom(), Math.round(ModCommonConfig.ACCELERATED_WORLD_SKY_SPEED.get()));
+            }
             centres.computeIfAbsent(player.serverLevel(), level -> new ArrayList<>()).add(player.position());
         }
         if (!centres.isEmpty()) {
@@ -443,20 +465,28 @@ public final class AcceleratedWorld {
         if (ACTIVE.isEmpty() && SKY_VIEWERS.isEmpty()) {
             return;
         }
-        AcceleratedSkyPayload racing = new AcceleratedSkyPayload(ModCommonConfig.ACCELERATED_WORLD_SKY_SPEED.get().floatValue());
+        float speed = ModCommonConfig.ACCELERATED_WORLD_SKY_SPEED.get().floatValue();
         Map<UUID, ServerPlayer> wanted = new HashMap<>();
-        if (racing.dayTicksPerTick() > 0) {
+        Map<UUID, AcceleratedSkyPayload> skies = new HashMap<>();
+        if (speed > 0) {
             double radius = ModCommonConfig.ACCELERATED_WORLD_RADIUS.get();
-            for (UUID id : ACTIVE.keySet()) {
+            ACTIVE.forEach((id, session) -> {
                 ServerPlayer user = server.getPlayerList().getPlayer(id);
                 if (user != null) {
-                    skyViewers(user, radius).forEach(viewer -> wanted.put(viewer.getUUID(), viewer));
+                    RacingWeather weather = session.weather;
+                    AcceleratedSkyPayload racing = new AcceleratedSkyPayload(speed,
+                            weather != null && weather.raining(), weather != null && weather.thundering());
+                    for (ServerPlayer viewer : skyViewers(user, radius)) {
+                        wanted.put(viewer.getUUID(), viewer);
+                        skies.put(viewer.getUUID(), racing);
+                    }
                 }
-            }
+            });
         }
         wanted.forEach((id, viewer) -> {
+            AcceleratedSkyPayload racing = skies.get(id);
             if (!racing.equals(SKY_VIEWERS.put(id, racing))) {
-                send(viewer, racing); // new to it, or the settings changed
+                send(viewer, racing); // new to it, the settings changed, or its weather did
             }
         });
         for (UUID id : List.copyOf(SKY_VIEWERS.keySet())) {

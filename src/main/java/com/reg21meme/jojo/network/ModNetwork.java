@@ -54,6 +54,8 @@ public final class ModNetwork {
                 UniverseReset.onFieldPayload(payload));
         registrar.playToClient(UniverseResetFlashPayload.TYPE, UniverseResetFlashPayload.STREAM_CODEC, (payload, context) ->
                 com.reg21meme.jojo.client.UniverseResetClient.onFlash());
+        registrar.playToClient(UniverseResetCracksPayload.TYPE, UniverseResetCracksPayload.STREAM_CODEC, (payload, context) ->
+                com.reg21meme.jojo.client.UniverseResetCracks.onPayload(payload));
         registrar.playToClient(AcceleratedSkyPayload.TYPE, AcceleratedSkyPayload.STREAM_CODEC, (payload, context) ->
                 com.reg21meme.jojo.client.AcceleratedSkyClient.onPayload(payload));
     }

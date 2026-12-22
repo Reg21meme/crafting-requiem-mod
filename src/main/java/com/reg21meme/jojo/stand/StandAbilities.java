@@ -67,6 +67,12 @@ public final class StandAbilities {
             showBlocked(player, active.get());
             return Result.BLOCKED;
         }
+        for (StandAbility other : type.abilities().values()) { // e.g. no Accelerated World during Universe Reset
+            if (other != ability && other.isToggle() && other.toggle().refuses(slot) && other.toggle().isActive(player)) {
+                showBlocked(player, other);
+                return Result.BLOCKED;
+            }
+        }
         StandEntity stand = StandManager.getSummoned(player);
         if (stand == null || stand.isRetracting()) {
             player.displayClientMessage(Component.translatable("message.craftingrequiem.stand_not_out"), true);

@@ -26,6 +26,7 @@ public class CraftingRequiemClient {
         modEventBus.addListener(EpitaphOverlay::register); // after Time Erase's layer: it goes above it
         modEventBus.addListener(AcceleratedRushOverlay::register); // above Epitaph's
         modEventBus.addListener(UniverseResetClient::register); // above everything
+        modEventBus.addListener(UniverseResetCracks::addLayers);
         modEventBus.addListener(CraftingRequiemClient::registerParticles);
         modEventBus.addListener(KnifeThrowClient::addLayers); // the knives in a throwing player's hand
         modEventBus.addListener(KnifeThrowClient::registerModels); // the knife, loaded on its own (it is no item)

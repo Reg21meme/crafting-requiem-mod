@@ -5,6 +5,10 @@ import com.reg21meme.jojo.network.AcceleratedSkyPayload;
 import com.reg21meme.jojo.stand.madeinheaven.UniverseReset;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.GameRules;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -24,6 +28,12 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
  * <p>When it stops, the sky doesn't jump back: it keeps going, slowing down, on to the next whole day past where it was,
  * so it lands on the real time of day; then the offset is dropped (the moon's phase is back to the real one).
  *
+ * <p>Its sky has a weather of its own (the user's ask: during Accelerated World the weather comes and goes): the server
+ * races a copy of the real weather at the sky's speed and says when it rains and thunders; {@code ClientLevelMixin}
+ * draws this client's rain and thunder from {@link #rainLevel}/{@link #thunderLevel}, which fade in and out over half a
+ * second ({@link #WEATHER_FADE}), with distant thunder flashing and rumbling in a storm. When it is over they fade back
+ * to the real weather. The real weather (the server's, everyone else's) never changes.
+ *
  * <p>Universe Reset races the real time instead (NeoForge's day speed, which the client follows). Vanilla draws the
  * sky from whole ticks, so at hundreds of day ticks per tick the sun would jump; {@link #raceLead} carries it on
  * between ticks. The clouds drift with that real race too, the same way as with Accelerated World's.
@@ -39,6 +49,10 @@ public final class AcceleratedSkyClient {
     private static final double CLOUD_DRIFT = 0.03;
     /** The clouds' pattern repeats every 2048 cells of 12 blocks, so their offset is kept under that. */
     private static final double CLOUD_WRAP = 2048 * 12;
+    /** How fast the sky's own rain and thunder fade in and out: a share a tick (half a second; vanilla's takes 5 s). */
+    private static final float WEATHER_FADE = 0.1f;
+    /** In its storm, one tick in this many a distant lightning flash and thunder (about every 1.5 s). */
+    private static final int THUNDER_EVERY = 30;
 
     /** Day ticks per tick while it races; 0 when it doesn't (it may still be settling). */
     private static double speed;
@@ -50,6 +64,16 @@ public final class AcceleratedSkyClient {
     /** How far (blocks) the clouds have been pushed on, this tick and the last. */
     private static double cloudOffset;
     private static double cloudOffsetO;
+    /** Whether this client draws the sky's own weather (it races, or is fading back to the real one). */
+    private static boolean ownWeather;
+    /** What the sky's own weather is heading for while it races. */
+    private static boolean wantRain;
+    private static boolean wantThunder;
+    /** Its rain and thunder levels (0..1), this tick and the last. */
+    private static float rain;
+    private static float rainO;
+    private static float thunder;
+    private static float thunderO;
 
     private AcceleratedSkyClient() {}
 
@@ -57,7 +81,25 @@ public final class AcceleratedSkyClient {
         speed = Math.max(0, payload.dayTicksPerTick());
         if (speed > 0) {
             lastSpeed = speed;
+            ClientLevel level = Minecraft.getInstance().level;
+            if (!ownWeather && level != null) { // from the real weather as it is, so nothing jumps
+                rain = rainO = level.rainLevel;
+                thunder = thunderO = level.thunderLevel;
+                ownWeather = true;
+            }
+            wantRain = payload.raining();
+            wantThunder = payload.thundering();
         }
+    }
+
+    /** The rain level this client draws ({@code real}: the level's own); the sky's own while it has one. */
+    public static float rainLevel(float partialTick, float real) {
+        return ownWeather ? Mth.lerp(partialTick, rainO, rain) : real;
+    }
+
+    /** The thunder level this client draws, before the rain's share ({@code real}: the level's own). */
+    public static float thunderLevel(float partialTick, float real) {
+        return ownWeather ? Mth.lerp(partialTick, thunderO, thunder) : real;
     }
 
     /** How far the clouds are pushed on past where they would be (blocks along their drift, between ticks too). */
@@ -137,6 +179,42 @@ public final class AcceleratedSkyClient {
             cloudOffset -= CLOUD_WRAP;
             cloudOffsetO -= CLOUD_WRAP;
         }
+        tickWeather(mc);
+    }
+
+    /** The sky's own rain and thunder fade toward what it wants, or once it is over back toward the real weather. */
+    private static void tickWeather(Minecraft mc) {
+        if (!ownWeather) {
+            return;
+        }
+        rainO = rain;
+        thunderO = thunder;
+        boolean racing = speed > 0;
+        float rainTarget = racing ? (wantRain ? 1f : 0f) : mc.level.rainLevel;
+        float thunderTarget = racing ? (wantThunder ? 1f : 0f) : mc.level.thunderLevel;
+        rain = toward(rain, rainTarget);
+        thunder = toward(thunder, thunderTarget);
+        if (!racing && rain == rainTarget && thunder == thunderTarget) {
+            ownWeather = false; // back on the real weather
+            return;
+        }
+        if (racing && thunder * rain > 0.9f && mc.player != null && mc.level.random.nextInt(THUNDER_EVERY) == 0) {
+            distantThunder(mc, mc.player);
+        }
+    }
+
+    private static float toward(float level, float target) {
+        return level < target ? Math.min(target, level + WEATHER_FADE) : Math.max(target, level - WEATHER_FADE);
+    }
+
+    /** A lightning flash on the sky and thunder from somewhere off (this client's own; nothing strikes). */
+    private static void distantThunder(Minecraft mc, Player player) {
+        ClientLevel level = mc.level;
+        level.setSkyFlashTime(2);
+        double angle = level.random.nextDouble() * Math.PI * 2;
+        double distance = 48 + level.random.nextDouble() * 64;
+        level.playLocalSound(player.getX() + Math.cos(angle) * distance, player.getY(), player.getZ() + Math.sin(angle) * distance,
+                SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.WEATHER, 10000f, 0.8f + level.random.nextFloat() * 0.2f, false);
     }
 
     @SubscribeEvent
@@ -144,5 +222,6 @@ public final class AcceleratedSkyClient {
         speed = 0;
         offset = 0;
         offsetO = 0;
+        ownWeather = false;
     }
 }
