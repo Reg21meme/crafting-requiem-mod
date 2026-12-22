@@ -316,9 +316,9 @@ final class ScreenshotTour {
                 + ", husk " + (player.serverLevel().getEntity(husk) instanceof Mob mob ? mob.position() : null)
                 + ", user " + player.position() + " yaw " + player.getYRot() + " pitch " + player.getXRot()));
         if (down) {
-            KeyMapping.click(ModKeyMappings.STAND_ATTACK.getKey());
+            KeyMapping.click(ModKeyMappings.BASIC_ATTACK.getKey());
         }
-        ModKeyMappings.STAND_ATTACK.setDown(down);
+        ModKeyMappings.BASIC_ATTACK.setDown(down);
         holdView = down;
     }
 

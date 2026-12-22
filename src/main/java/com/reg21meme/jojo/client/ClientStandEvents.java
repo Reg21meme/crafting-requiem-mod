@@ -87,10 +87,10 @@ public final class ClientStandEvents {
     /** Reports the Stand buttons to the server whenever what they do changes. */
     private static void sendStandInput(Minecraft mc) {
         boolean pressed = false;
-        while (ModKeyMappings.STAND_ATTACK.consumeClick()) {
+        while (ModKeyMappings.BASIC_ATTACK.consumeClick()) {
             pressed = true;
         }
-        while (ModKeyMappings.STAND_BLOCK.consumeClick()) {
+        while (ModKeyMappings.BLOCK.consumeClick()) {
             // Block only cares whether the button is held
         }
         if (mc.player == null || mc.getConnection() == null) {
@@ -100,8 +100,8 @@ public final class ClientStandEvents {
         }
         boolean active = standTakesClicks(mc);
         boolean attacks = active && hasBasicAttack(mc);
-        boolean attackHeld = attacks && ModKeyMappings.STAND_ATTACK.isDown();
-        boolean blockHeld = active && ModKeyMappings.STAND_BLOCK.isDown();
+        boolean attackHeld = attacks && ModKeyMappings.BASIC_ATTACK.isDown();
+        boolean blockHeld = active && ModKeyMappings.BLOCK.isDown();
         pressed &= attacks;
         StandEntity stand = ownStand(mc);
         if (stand != null) {
@@ -158,8 +158,8 @@ public final class ClientStandEvents {
     @SubscribeEvent
     static void onInteraction(InputEvent.InteractionKeyMappingTriggered event) {
         Minecraft mc = Minecraft.getInstance();
-        KeyMapping standKey = event.isAttack() ? ModKeyMappings.STAND_ATTACK
-                : event.isUseItem() ? ModKeyMappings.STAND_BLOCK : null;
+        KeyMapping standKey = event.isAttack() ? ModKeyMappings.BASIC_ATTACK
+                : event.isUseItem() ? ModKeyMappings.BLOCK : null;
         if (standKey != null && standKey.getKey().equals(event.getKeyMapping().getKey()) && standTakesClicks(mc)
                 && (!event.isAttack() || hasBasicAttack(mc))) { // a Stand with no basic attack leaves left click alone
             event.setCanceled(true);

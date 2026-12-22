@@ -21,9 +21,9 @@ public final class ModKeyMappings {
      * Attack/Destroy and Use Item on purpose: with an empty main hand and the Stand out, the click
      * goes to the Stand ({@link ClientStandEvents}); otherwise it does what it normally does.
      */
-    public static final KeyMapping STAND_ATTACK = new KeyMapping("key.craftingrequiem.stand_attack",
+    public static final KeyMapping BASIC_ATTACK = new KeyMapping("key.craftingrequiem.basic_attack",
             KeyConflictContext.IN_GAME, InputConstants.Type.MOUSE, GLFW.GLFW_MOUSE_BUTTON_LEFT, CATEGORY);
-    public static final KeyMapping STAND_BLOCK = new KeyMapping("key.craftingrequiem.stand_block",
+    public static final KeyMapping BLOCK = new KeyMapping("key.craftingrequiem.block",
             KeyConflictContext.IN_GAME, InputConstants.Type.MOUSE, GLFW.GLFW_MOUSE_BUTTON_RIGHT, CATEGORY);
 
     /**
@@ -55,15 +55,15 @@ public final class ModKeyMappings {
 
     public static void register(RegisterKeyMappingsEvent event) {
         event.register(SUMMON_STAND);
-        event.register(STAND_ATTACK);
-        event.register(STAND_BLOCK);
+        event.register(BASIC_ATTACK);
+        event.register(BLOCK);
         for (AbilitySlot slot : AbilitySlot.values()) {
             event.register(ability(slot));
         }
     }
 
     /**
-     * True for the pairs that share a button on purpose (Stand Attack with Attack/Destroy, Stand Block
+     * True for the pairs that share a button on purpose (Basic Attack with Attack/Destroy, Block
      * with Use Item), so the controls screen does not mark them as conflicting (see KeyMappingMixin).
      */
     public static boolean sharesButtonOnPurpose(KeyMapping a, KeyMapping b) {
@@ -71,7 +71,7 @@ public final class ModKeyMappings {
         if (options == null) {
             return false;
         }
-        return isPair(a, b, STAND_ATTACK, options.keyAttack) || isPair(a, b, STAND_BLOCK, options.keyUse);
+        return isPair(a, b, BASIC_ATTACK, options.keyAttack) || isPair(a, b, BLOCK, options.keyUse);
     }
 
     private static boolean isPair(KeyMapping a, KeyMapping b, KeyMapping first, KeyMapping second) {
