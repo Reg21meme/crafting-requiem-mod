@@ -49,7 +49,8 @@ import org.slf4j.Logger;
  * Gradle task), gives Made in Heaven and plays its Accelerated Rush three times (from the user's eyes, from behind
  * them looking down onto the area, and from in front), then Knife Throw at a plank wall three times (from the user's
  * eyes, from in front, from behind), then a Rapid Strikes combo on the husk three times (from behind, from the user's
- * eyes, from in front; the Stand Attack key held down like a player would), in a copy of a saved world, saves screenshots of each stage
+ * eyes, from in front; the Basic Attack key held down like a player would), then Accelerated World's racing sky and
+ * Universe Reset's racing day, flash and sunrise, in a copy of a saved world, saves screenshots of each stage
  * to {@code run/screenshots/tour_*.png}, then quits. For checking the visuals without playing.
  */
 @EventBusSubscriber(modid = CraftingRequiem.MODID, value = Dist.CLIENT)
@@ -203,11 +204,21 @@ final class ScreenshotTour {
             case 394 -> world(mc);
             case 400 -> shot(mc, "55_world_settling");
             case 445 -> shot(mc, "56_world_settled");
-            case 448 -> {
+            // Universe Reset (V): the real day races faster and faster for 8 s, then the white flash and sunrise
+            case 448 -> skyAgain(mc);
+            case 450 -> reset(mc);
+            case 456 -> shot(mc, "57_reset_racing_early");
+            case 500 -> shot(mc, "58_reset_racing_mid");
+            case 560 -> shot(mc, "59_reset_racing_late");
+            case 605 -> shot(mc, "60_reset_racing_end");
+            case 612 -> shot(mc, "61_reset_flash");
+            case 624 -> shot(mc, "62_reset_flash_fading");
+            case 660 -> shot(mc, "63_reset_sunrise");
+            case 662 -> {
                 onServer(mc, ScreenshotTour::logMobs);
                 LOGGER.info("Screenshot tour: done");
             }
-            case 450 -> mc.stop();
+            case 664 -> mc.stop();
             default -> {}
         }
     }
@@ -330,7 +341,11 @@ final class ScreenshotTour {
         onServer(mc, player -> log("C", StandAbilities.use(player, AbilitySlot.ABILITY_3, AbilityInput.NONE)));
     }
 
-    /** First person, looking up at the western sky (where the sun sets), for Accelerated World. */
+    private static void reset(Minecraft mc) {
+        onServer(mc, player -> log("V", StandAbilities.use(player, AbilitySlot.ULTIMATE, AbilityInput.NONE)));
+    }
+
+    /** First person, looking up at the western sky (where the sun sets), for Accelerated World and Universe Reset. */
     private static void skyAgain(Minecraft mc) {
         mc.options.setCameraType(CameraType.FIRST_PERSON);
         mc.player.setYRot(90f);

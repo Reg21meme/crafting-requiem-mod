@@ -291,6 +291,34 @@ public final class ModCommonConfig {
             .comment("How many times faster furnaces, smokers and blast furnaces run near an Accelerated World (1 = normal).")
             .defineInRange("acceleratedWorldFurnaceRate", 7.5, 1.0, 20.0);
 
+    public static final ModConfigSpec.IntValue UNIVERSE_RESET_DURATION = BUILDER
+            .comment("How long Made in Heaven's Universe Reset (V) runs before the reset, in ticks (160 = 8 s).")
+            .defineInRange("universeResetDurationTicks", 160, 20, 1200);
+
+    public static final ModConfigSpec.IntValue UNIVERSE_RESET_COOLDOWN = BUILDER
+            .comment("Universe Reset's cooldown in ticks (1200 = 60 s), from when it ends.")
+            .defineInRange("universeResetCooldownTicks", 1200, 0, 12000);
+
+    public static final ModConfigSpec.DoubleValue UNIVERSE_RESET_TIME_SPEED = BUILDER
+            .comment("How fast the world's real time of day races by the end of a Universe Reset, in day ticks per tick. It speeds up from normal to this over the whole reset (2400 = a day every half second by the end; about 8 days in 8 s).")
+            .defineInRange("universeResetTimeSpeed", 2400.0, 1.0, 12000.0);
+
+    public static final ModConfigSpec.DoubleValue UNIVERSE_RESET_RADIUS = BUILDER
+            .comment("Blocks around the Universe Reset's user in which everyone else nearly freezes (it goes with the user). The same radius picks the Stand users whose abilities all go on cooldown at the reset.")
+            .defineInRange("universeResetRadius", 32.0, 1.0, 128.0);
+
+    public static final ModConfigSpec.DoubleValue UNIVERSE_RESET_SLOW_RATE = BUILDER
+            .comment("How fast time runs for everyone else within the radius during a Universe Reset (0.1 = a tenth: they walk at 10%, mobs think every 10th tick, projectiles crawl).")
+            .defineInRange("universeResetSlowRate", 0.1, 0.01, 1.0);
+
+    public static final ModConfigSpec.DoubleValue UNIVERSE_RESET_SPEED_BONUS = BUILDER
+            .comment("The Universe Reset user's speed bonus while it runs, in place of Accelerated Time's (6.5 = 7.5x speed, the same as Accelerated World).")
+            .defineInRange("universeResetSpeedBonus", 6.5, 0.0, 10.0);
+
+    public static final ModConfigSpec.DoubleValue UNIVERSE_RESET_MAX_DAMAGE = BUILDER
+            .comment("The most damage the hits stored during a Universe Reset deal to one target when they land at the reset (20 = 10 hearts). Armor counts.")
+            .defineInRange("universeResetMaxDamage", 20.0, 0.0, 1024.0);
+
     public static final ModConfigSpec SPEC = BUILDER.build();
 
     private ModCommonConfig() {}

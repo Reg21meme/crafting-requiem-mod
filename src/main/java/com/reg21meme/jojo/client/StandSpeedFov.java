@@ -5,6 +5,7 @@ import com.reg21meme.jojo.stand.Stun;
 import com.reg21meme.jojo.stand.kingcrimson.TimeErase;
 import com.reg21meme.jojo.stand.madeinheaven.AcceleratedRush;
 import com.reg21meme.jojo.stand.madeinheaven.AcceleratedTime;
+import com.reg21meme.jojo.stand.madeinheaven.UniverseReset;
 import java.util.Set;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
@@ -26,7 +27,7 @@ import net.neoforged.neoforge.client.event.ComputeFovModifierEvent;
 public final class StandSpeedFov {
     /** The speed modifiers the view ignores (all ADD_MULTIPLIED_TOTAL, see MovementBoosts). */
     private static final Set<ResourceLocation> IGNORED = Set.of(TimeErase.SPEED_ID, AcceleratedTime.SPEED_ID,
-            AcceleratedRush.HOLD_SPEED_ID, Stun.SPEED_ID);
+            AcceleratedRush.HOLD_SPEED_ID, Stun.SPEED_ID, UniverseReset.SLOW_ID);
 
     private StandSpeedFov() {}
 

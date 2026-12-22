@@ -2,7 +2,10 @@ package com.reg21meme.jojo.client;
 
 import com.reg21meme.jojo.CraftingRequiem;
 import com.reg21meme.jojo.network.AcceleratedSkyPayload;
+import com.reg21meme.jojo.stand.madeinheaven.UniverseReset;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.world.level.GameRules;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -20,6 +23,10 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
  *
  * <p>When it stops, the sky doesn't jump back: it keeps going, slowing down, on to the next whole day past where it was,
  * so it lands on the real time of day; then the offset is dropped (the moon's phase is back to the real one).
+ *
+ * <p>Universe Reset races the real time instead (NeoForge's day speed, which the client follows). Vanilla draws the
+ * sky from whole ticks, so at hundreds of day ticks per tick the sun would jump; {@link #raceLead} carries it on
+ * between ticks. The clouds drift with that real race too, the same way as with Accelerated World's.
  */
 @EventBusSubscriber(modid = CraftingRequiem.MODID, value = Dist.CLIENT)
 public final class AcceleratedSkyClient {
@@ -62,6 +69,28 @@ public final class AcceleratedSkyClient {
         return cloudOffsetO + (cloudOffset - cloudOffsetO) * partialTick;
     }
 
+    /**
+     * While the real day runs faster than one day tick per tick (a Universe Reset; NeoForge's day speed), how far it has
+     * got since the last tick, so the sun moves smoothly between ticks; else 0.
+     */
+    public static long raceLead(ClientLevel level) {
+        float perTick = racingDayTimePerTick(level);
+        if (perTick <= 0f) {
+            return 0;
+        }
+        return (long) Math.floor(perTick * Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false));
+    }
+
+    /**
+     * The level's day speed if its real day races (more than 1 day tick per tick, with the daylight cycle on, or during
+     * a Universe Reset, which moves the clock on itself when the cycle is off), else 0.
+     */
+    private static float racingDayTimePerTick(ClientLevel level) {
+        float perTick = level.getDayTimePerTick();
+        boolean moving = level.getLevelData().getGameRules().getBoolean(GameRules.RULE_DAYLIGHT) || UniverseReset.runsOnClient();
+        return perTick > 1f && moving ? perTick : 0f;
+    }
+
     /** How far the drawn sky is ahead of the real time right now (day ticks, between ticks too). */
     public static long offset() {
         if (offset == 0 && offsetO == 0) {
@@ -93,6 +122,10 @@ public final class AcceleratedSkyClient {
         }
         offset += step;
         cloudOffset += step * CLOUD_DRIFT; // the clouds drift with the drawn time, as they do with the real
+        float racing = racingDayTimePerTick(mc.level); // the real day racing (a Universe Reset): them too
+        if (racing > 0f) {
+            cloudOffset += (racing - 1) * CLOUD_DRIFT;
+        }
         if (landed) {
             offset = 0; // back on the real time: whole days on, so drop them
             offsetO = 0;

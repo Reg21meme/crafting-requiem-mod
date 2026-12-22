@@ -4,6 +4,7 @@ import com.reg21meme.jojo.stand.StandAbilities;
 import com.reg21meme.jojo.stand.StandCombat;
 import com.reg21meme.jojo.stand.StandManager;
 import com.reg21meme.jojo.stand.kingcrimson.ErasedPlayers;
+import com.reg21meme.jojo.stand.madeinheaven.UniverseReset;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
@@ -48,6 +49,11 @@ public final class ModNetwork {
                 com.reg21meme.jojo.client.AcceleratedRushClient.onPayload(payload));
         registrar.playToClient(KnifeThrowPayload.TYPE, KnifeThrowPayload.STREAM_CODEC, (payload, context) ->
                 com.reg21meme.jojo.client.KnifeThrowClient.onPayload(payload));
+        // common code: it only keeps where projectiles crawl, for this client's own ticks
+        registrar.playToClient(UniverseResetFieldPayload.TYPE, UniverseResetFieldPayload.STREAM_CODEC, (payload, context) ->
+                UniverseReset.onFieldPayload(payload));
+        registrar.playToClient(UniverseResetFlashPayload.TYPE, UniverseResetFlashPayload.STREAM_CODEC, (payload, context) ->
+                com.reg21meme.jojo.client.UniverseResetClient.onFlash());
         registrar.playToClient(AcceleratedSkyPayload.TYPE, AcceleratedSkyPayload.STREAM_CODEC, (payload, context) ->
                 com.reg21meme.jojo.client.AcceleratedSkyClient.onPayload(payload));
     }

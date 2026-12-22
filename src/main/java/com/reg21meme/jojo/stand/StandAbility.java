@@ -68,6 +68,14 @@ public record StandAbility(String name, AbilityTier tier, IntSupplier cooldownTi
             return true;
         }
 
+        /**
+         * Its key pressed again while it is on (if {@link #keyStopsIt}). Turns it off like anything else, unless the
+         * key ends it its own way (Universe Reset: V again resets at once; G cancels it).
+         */
+        default void stopWithKey(ServerPlayer player) {
+            stop(player);
+        }
+
         /** Whether the Stand's other abilities and Block are refused while it is on. */
         default boolean blocksOthers() {
             return true;

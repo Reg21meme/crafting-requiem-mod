@@ -1,0 +1,555 @@
+package com.reg21meme.jojo.stand.madeinheaven;
+
+import com.reg21meme.jojo.CraftingRequiem;
+import com.reg21meme.jojo.ModColors;
+import com.reg21meme.jojo.config.ModCommonConfig;
+import com.reg21meme.jojo.effect.Bleeding;
+import com.reg21meme.jojo.entity.StandEntity;
+import com.reg21meme.jojo.entity.ThrownKnife;
+import com.reg21meme.jojo.network.UniverseResetFieldPayload;
+import com.reg21meme.jojo.network.UniverseResetFlashPayload;
+import com.reg21meme.jojo.registry.ModDamageTypes;
+import com.reg21meme.jojo.stand.AbilityInput;
+import com.reg21meme.jojo.stand.AbilitySlot;
+import com.reg21meme.jojo.stand.StandAbilities;
+import com.reg21meme.jojo.stand.StandAbility;
+import com.reg21meme.jojo.stand.StandManager;
+import java.util.HashMap;
+import java.util.IdentityHashMap;
+import java.util.Iterator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import javax.annotation.Nullable;
+import net.minecraft.core.Holder;
+import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.Attribute;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.FishingHook;
+import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.common.NeoForgeMod;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.server.ServerStoppingEvent;
+import net.neoforged.neoforge.event.tick.EntityTickEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import org.joml.Vector3f;
+
+/**
+ * Made in Heaven's Universe Reset (V, its ultimate), the draft agreed with the user ("Zero Hour"):
+ *
+ * <ul>
+ *   <li><b>Time races for the whole world.</b> For {@code universeResetDurationTicks} (8 s) the real time of day speeds
+ *       up from normal to {@code universeResetTimeSpeed} (a day every half second by the end; NeoForge's day speed,
+ *       which every client follows; with the daylight cycle off it moves the clock itself), so about 8 days go by. At the reset it is sunrise of a new day, and every player
+ *       sees a white flash. The time race itself hurts no one.</li>
+ *   <li><b>Everyone else nearly freezes</b> within {@code universeResetRadius} of the user, wherever the user goes (so
+ *       they can bring it to someone): mobs and players run at {@code universeResetSlowRate} (10%: walking, flying,
+ *       swimming, jumping, falling, attack speed and mining as attribute modifiers, {@link #SLOW_ID}; a mob thinks
+ *       every 10th tick, {@code MobMixin}), projectiles crawl (on the clients too, which are told where,
+ *       {@link UniverseResetFieldPayload}), and players there can't use Stand abilities or their Stand's basic attack.</li>
+ *   <li><b>The user</b> runs at {@code universeResetSpeedBonus} (7.5x, like Accelerated World), their whole kit
+ *       working.</li>
+ *   <li><b>Stored hits:</b> whatever the user hits (with their Stand, its knives, the rush, their own fist) takes
+ *       nothing yet: the damage (and the knives' bleed stacks) is stored per target, and at the reset it all lands at
+ *       once as one hit with a burst, at most {@code universeResetMaxDamage} (10 hearts) per target. Armor counts
+ *       (the user's pick, for now); Block, Epitaph and a hurt cooldown don't.</li>
+ *   <li>At the reset every other Stand user within the radius gets all their abilities on full cooldown.</li>
+ * </ul>
+ * A toggle that blocks nothing. V again resets at once (everything above happens then); G (or the Stand given or
+ * cleared), death, a dimension change or a respawn cancel it: no reset, the stored hits are lost, and the day stays
+ * where the race left it. Logout drops it. The cooldown ({@code universeResetCooldownTicks}) starts when it ends.
+ */
+@EventBusSubscriber(modid = CraftingRequiem.MODID)
+public final class UniverseReset {
+    public static final AbilitySlot SLOT = AbilitySlot.ULTIMATE;
+    /** The modifier (on each of {@link #SLOWED_ATTRIBUTES}) that slows everyone else near the user. */
+    public static final ResourceLocation SLOW_ID = CraftingRequiem.id("universe_reset_slow");
+    private static final List<Holder<Attribute>> SLOWED_ATTRIBUTES = List.of(Attributes.MOVEMENT_SPEED,
+            Attributes.FLYING_SPEED, Attributes.JUMP_STRENGTH, Attributes.GRAVITY, Attributes.ATTACK_SPEED,
+            Attributes.BLOCK_BREAK_SPEED, NeoForgeMod.SWIM_SPEED);
+    private static final long DAY = Level.TICKS_PER_DAY;
+
+    private static final DustParticleOptions MARK = new DustParticleOptions(rgb(ModColors.UNIVERSE_RESET_MARK), 0.7f);
+    private static final DustParticleOptions BURST = new DustParticleOptions(rgb(ModColors.UNIVERSE_RESET_BURST), 1.6f);
+
+    /** The users with it on, by UUID. Server thread only. */
+    private static final Map<UUID, Session> ACTIVE = new LinkedHashMap<>();
+    /** Everyone it slows now, and how fast their time runs (the slowest, if two users' reach them). Server thread only. */
+    private static final Map<LivingEntity, Double> SLOWED = new IdentityHashMap<>();
+    /** The world's day speed before the first reset raced it; NaN while nothing races. */
+    private static float dayTimePerTickBefore = Float.NaN;
+
+    /** Where projectiles crawl, by the user's entity id: the server's own, and what the server told this client. */
+    private static final Map<Integer, Field> SERVER_FIELDS = new HashMap<>();
+    private static final Map<Integer, Field> CLIENT_FIELDS = new HashMap<>();
+    /** The projectiles crawling through this tick (from {@link EntityTickEvent.Pre} to its Post), per side. */
+    private static final Map<Entity, Crawl> SERVER_CRAWLING = new IdentityHashMap<>();
+    private static final Map<Entity, Crawl> CLIENT_CRAWLING = new IdentityHashMap<>();
+
+    private static final class Session {
+        final int userId;
+        final long startedAt;
+        final int duration;
+        final double radius;
+        final double rate;
+        /** What each target has coming at the reset, by UUID, in the order they were first hit. */
+        final Map<UUID, Stored> stored = new LinkedHashMap<>();
+
+        Session(int userId, long startedAt, int duration, double radius, double rate) {
+            this.userId = userId;
+            this.startedAt = startedAt;
+            this.duration = duration;
+            this.radius = radius;
+            this.rate = rate;
+        }
+    }
+
+    private static final class Stored {
+        float damage;
+        int knifeStacks;
+    }
+
+    private record Field(double radius, double rate) {}
+
+    private record Crawl(Vec3 velocity, Vec3 position, double rate) {}
+
+    /** On until it runs out; V again resets at once, G cancels; blocks nothing and attacks don't end it. */
+    public static final StandAbility.Toggle TOGGLE = new StandAbility.Toggle() {
+        @Override
+        public boolean isActive(ServerPlayer player) {
+            return UniverseReset.isActive(player);
+        }
+
+        @Override
+        public void stop(ServerPlayer player) {
+            cancel(player);
+        }
+
+        @Override
+        public void stopWithKey(ServerPlayer player) {
+            Session session = ACTIVE.get(player.getUUID());
+            if (session != null) {
+                reset(player, session);
+            }
+        }
+
+        @Override
+        public boolean blocksOthers() {
+            return false;
+        }
+
+        @Override
+        public boolean attackStopsIt() {
+            return false;
+        }
+    };
+
+    private UniverseReset() {}
+
+    /** The ability's action: time races, everyone near the user nearly freezes, and their hits are stored. */
+    public static boolean use(ServerPlayer player, StandEntity stand, AbilityInput input) {
+        Session session = new Session(player.getId(), player.level().getGameTime(),
+                ModCommonConfig.UNIVERSE_RESET_DURATION.get(), ModCommonConfig.UNIVERSE_RESET_RADIUS.get(),
+                ModCommonConfig.UNIVERSE_RESET_SLOW_RATE.get());
+        ACTIVE.put(player.getUUID(), session);
+        SERVER_FIELDS.put(session.userId, new Field(session.radius, session.rate));
+        sendToAll(player.server, new UniverseResetFieldPayload(session.userId, (float) session.radius, (float) session.rate));
+        return true;
+    }
+
+    public static boolean isActive(ServerPlayer player) {
+        return ACTIVE.containsKey(player.getUUID());
+    }
+
+    /** Whether someone's Universe Reset has this mob or player nearly frozen (server side). */
+    public static boolean isSlowed(LivingEntity entity) {
+        return !SLOWED.isEmpty() && SLOWED.containsKey(entity);
+    }
+
+    /** The damage stored for {@code target} so far by the user's Universe Reset (0 for none). */
+    public static float storedDamage(ServerPlayer user, Entity target) {
+        Session session = ACTIVE.get(user.getUUID());
+        Stored stored = session == null ? null : session.stored.get(target.getUUID());
+        return stored == null ? 0f : stored.damage;
+    }
+
+    /**
+     * Whether a slowed mob skips this tick's thinking ({@code MobMixin}, at the head of {@code Mob.serverAiStep}): at
+     * a rate of 0.1 it thinks every 10th tick (goals, targets, path, looking, attack timers).
+     */
+    public static boolean skipsAiStep(Mob mob) {
+        if (SLOWED.isEmpty()) {
+            return false;
+        }
+        Double rate = SLOWED.get(mob);
+        if (rate == null) {
+            return false;
+        }
+        int every = Math.max(1, (int) Math.round(1 / rate));
+        return Math.floorMod(mob.tickCount + mob.getId(), every) != 0;
+    }
+
+    // ------------------------------------------------------------------ the end
+
+    /** The reset (its time ran out, or V again): the stored hits land, a new day dawns, everyone sees the flash. */
+    private static void reset(ServerPlayer user, Session session) {
+        end(user);
+        MinecraftServer server = user.server;
+        session.stored.forEach((id, stored) -> {
+            if (find(server, id) instanceof LivingEntity target && target.isAlive()) {
+                land(user, target, stored);
+            }
+        });
+
+        ServerLevel overworld = server.overworld(); // every dimension keeps the overworld's time
+        overworld.setDayTime((Math.floorDiv(overworld.getDayTime(), DAY) + 1) * DAY); // sunrise of a new day
+        server.forceTimeSynchronization();
+        sendToAll(server, UniverseResetFlashPayload.INSTANCE);
+
+        double radius = session.radius;
+        for (ServerPlayer other : user.serverLevel().players()) {
+            if (other != user && other.distanceToSqr(user) <= radius * radius && StandManager.getStand(other).isPresent()) {
+                putEverythingOnCooldown(other);
+            }
+        }
+    }
+
+    /** Cancelled (G, death, a dimension change, a respawn): no reset, the stored hits are lost. */
+    private static void cancel(ServerPlayer user) {
+        end(user);
+    }
+
+    private static void end(ServerPlayer user) {
+        Session session = ACTIVE.remove(user.getUUID());
+        if (session == null) {
+            return;
+        }
+        SERVER_FIELDS.remove(session.userId);
+        sendToAll(user.server, UniverseResetFieldPayload.over(session.userId));
+        StandAbilities.startCooldown(user, SLOT);
+    }
+
+    /** One hit for everything stored (at most {@code universeResetMaxDamage}), the knives' bleed stacks, and a burst. */
+    private static void land(ServerPlayer user, LivingEntity target, Stored stored) {
+        float damage = Math.min(stored.damage, ModCommonConfig.UNIVERSE_RESET_MAX_DAMAGE.get().floatValue());
+        if (damage > 0f) {
+            target.hurt(user.damageSources().source(ModDamageTypes.MADE_IN_HEAVEN_UNIVERSE_RESET, user), damage);
+        }
+        int bleedTicks = ModCommonConfig.KNIFE_BLEED_DURATION.get();
+        if (target.isAlive() && bleedTicks > 0) {
+            for (int i = 0; i < stored.knifeStacks; i++) {
+                Bleeding.addStack(target, user, bleedTicks, ModDamageTypes.KNIFE_BLEEDING);
+            }
+        }
+        if (target.level() instanceof ServerLevel level) {
+            Vec3 at = target.getBoundingBox().getCenter();
+            double spread = target.getBbWidth() * 0.5;
+            level.sendParticles(BURST, at.x, at.y, at.z, 40, spread, target.getBbHeight() * 0.4, spread, 0.0);
+            level.sendParticles(ParticleTypes.END_ROD, at.x, at.y, at.z, 24, 0.1, 0.1, 0.1, 0.3);
+            level.sendParticles(ParticleTypes.CRIT, at.x, at.y, at.z, 24, 0.2, 0.2, 0.2, 0.9);
+            level.sendParticles(ParticleTypes.FLASH, at.x, at.y, at.z, 1, 0.0, 0.0, 0.0, 0.0);
+        }
+    }
+
+    /** Every ability of the player's Stand on its whole cooldown, from now (unless cooldowns are off). */
+    private static void putEverythingOnCooldown(ServerPlayer player) {
+        StandManager.getStand(player).ifPresent(type -> {
+            type.abilities().forEach((slot, ability) ->
+                    StandAbilities.setCooldown(player, slot, ability.cooldownTicks().getAsInt()));
+            if (ModCommonConfig.ABILITY_COOLDOWNS.get() && !type.abilities().isEmpty()) {
+                player.displayClientMessage(Component.translatable("message.craftingrequiem.universe_reset_cooldowns"), true);
+            }
+        });
+    }
+
+    @Nullable
+    private static Entity find(MinecraftServer server, UUID id) {
+        for (ServerLevel level : server.getAllLevels()) {
+            Entity entity = level.getEntity(id);
+            if (entity != null) {
+                return entity;
+            }
+        }
+        return null;
+    }
+
+    // ------------------------------------------------------------------ every tick
+
+    @SubscribeEvent
+    static void onServerTick(ServerTickEvent.Post event) {
+        MinecraftServer server = event.getServer();
+        SERVER_CRAWLING.clear(); // every Pre has had its Post by now
+        float dayTimePerTick = 0f;
+        Map<LivingEntity, Double> slowedNow = new IdentityHashMap<>();
+        double topSpeed = ModCommonConfig.UNIVERSE_RESET_TIME_SPEED.get();
+        for (UUID id : List.copyOf(ACTIVE.keySet())) {
+            ServerPlayer user = server.getPlayerList().getPlayer(id);
+            Session session = ACTIVE.get(id);
+            if (user == null) {
+                ACTIVE.remove(id); // left (logout drops it without a cooldown, like Accelerated World)
+                SERVER_FIELDS.remove(session.userId);
+                continue;
+            }
+            long ran = user.level().getGameTime() - session.startedAt;
+            if (ran >= session.duration) {
+                reset(user, session);
+                continue;
+            }
+            // from normal to the top speed over the whole of it, so time keeps speeding up to the reset
+            double share = Math.min(1.0, (ran + 1.0) / session.duration);
+            dayTimePerTick = Math.max(dayTimePerTick, (float) Math.round(1 + (topSpeed - 1) * share));
+            double radiusSqr = session.radius * session.radius;
+            for (LivingEntity entity : user.serverLevel().getEntitiesOfClass(LivingEntity.class,
+                    user.getBoundingBox().inflate(session.radius),
+                    entity -> entity.distanceToSqr(user) <= radiusSqr && slows(user, entity))) {
+                slowedNow.merge(entity, session.rate, Math::min);
+            }
+        }
+        updateSlowed(slowedNow);
+        race(server, dayTimePerTick);
+    }
+
+    /** Mobs and players other than the user (and other users), and not what the user rides or carries. */
+    private static boolean slows(ServerPlayer user, LivingEntity entity) {
+        return (entity instanceof Mob || entity instanceof Player) && entity != user && entity.isAlive()
+                && !entity.isSpectator() && !ACTIVE.containsKey(entity.getUUID())
+                && entity.getRootVehicle() != user.getRootVehicle();
+    }
+
+    private static void updateSlowed(Map<LivingEntity, Double> slowedNow) {
+        for (Iterator<Map.Entry<LivingEntity, Double>> it = SLOWED.entrySet().iterator(); it.hasNext(); ) {
+            LivingEntity entity = it.next().getKey();
+            if (!slowedNow.containsKey(entity)) {
+                setSlow(entity, 1.0); // out of reach, or it ended
+                it.remove();
+            }
+        }
+        slowedNow.forEach((entity, rate) -> {
+            Double had = SLOWED.put(entity, rate);
+            if (had == null || had.doubleValue() != rate) {
+                setSlow(entity, rate);
+            }
+        });
+    }
+
+    /** Everything in {@link #SLOWED_ATTRIBUTES} at {@code rate} of itself (1 = back to normal). */
+    private static void setSlow(LivingEntity entity, double rate) {
+        for (Holder<Attribute> attribute : SLOWED_ATTRIBUTES) {
+            AttributeInstance instance = entity.getAttribute(attribute);
+            if (instance == null) {
+                continue;
+            }
+            instance.removeModifier(SLOW_ID);
+            if (rate < 1.0) {
+                instance.addTransientModifier(new AttributeModifier(SLOW_ID, rate - 1.0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+            }
+        }
+    }
+
+    /**
+     * The world's day speed: {@code dayTimePerTick} while a reset runs (0 = none does), then back to what it was. With
+     * the daylight cycle off the world's clock doesn't move at all, so the reset moves it on itself (the game rule is
+     * left alone) and tells every client each tick.
+     */
+    private static void race(MinecraftServer server, float dayTimePerTick) {
+        ServerLevel overworld = server.overworld();
+        if (dayTimePerTick > 0f) {
+            if (Float.isNaN(dayTimePerTickBefore)) {
+                dayTimePerTickBefore = overworld.getDayTimePerTick();
+            }
+            overworld.setDayTimePerTick(dayTimePerTick); // synced to every client when it changes
+            if (!overworld.getGameRules().getBoolean(GameRules.RULE_DAYLIGHT)) {
+                overworld.setDayTime(overworld.getDayTime() + Math.round(dayTimePerTick));
+                server.forceTimeSynchronization();
+            }
+        } else if (!Float.isNaN(dayTimePerTickBefore)) {
+            overworld.setDayTimePerTick(dayTimePerTickBefore); // -1: vanilla's one day tick per tick
+            dayTimePerTickBefore = Float.NaN;
+        }
+    }
+
+    // ------------------------------------------------------------------ stored hits
+
+    /** Before everything else (Epitaph, Block, Time Erase): the user's hits are stored, not dealt. */
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    static void onIncomingDamage(LivingIncomingDamageEvent event) {
+        if (ACTIVE.isEmpty() || !(event.getSource().getEntity() instanceof ServerPlayer user)) {
+            return;
+        }
+        Session session = ACTIVE.get(user.getUUID());
+        LivingEntity target = event.getEntity();
+        DamageSource source = event.getSource();
+        if (session == null || target == user || event.getAmount() <= 0f || source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+            return;
+        }
+        event.setCanceled(true);
+        Stored stored = session.stored.computeIfAbsent(target.getUUID(), id -> new Stored());
+        stored.damage += event.getAmount();
+        if (source.is(ModDamageTypes.MADE_IN_HEAVEN_KNIFE)) {
+            stored.knifeStacks++;
+        }
+        if (target.level() instanceof ServerLevel level) { // a small mark, so the user sees it counted
+            Vec3 at = target.getBoundingBox().getCenter();
+            level.sendParticles(MARK, at.x, at.y, at.z, 5, 0.2, 0.2, 0.2, 0.0);
+            level.sendParticles(ParticleTypes.ENCHANTED_HIT, at.x, at.y, at.z, 4, 0.1, 0.1, 0.1, 0.3);
+        }
+    }
+
+    // ------------------------------------------------------------------ crawling projectiles (both sides)
+
+    /** Called on the client by the payload's handler. */
+    public static void onFieldPayload(UniverseResetFieldPayload payload) {
+        if (payload.isOver()) {
+            CLIENT_FIELDS.remove(payload.user());
+        } else {
+            CLIENT_FIELDS.put(payload.user(), new Field(payload.radius(), payload.rate()));
+        }
+    }
+
+    /** Whether this client has been told a Universe Reset is on (in any dimension). */
+    public static boolean runsOnClient() {
+        return !CLIENT_FIELDS.isEmpty();
+    }
+
+    /** The client left its world: whatever it was told is over. */
+    public static void clearClientFields() {
+        CLIENT_FIELDS.clear();
+        CLIENT_CRAWLING.clear();
+    }
+
+    /**
+     * A projectile within reach (not the user's own) flies this tick at the field's rate: its velocity is scaled down
+     * for its tick and put back after it ({@link #afterTick}), so between ticks, in packets and once it leaves, it
+     * has its real speed. The client does the same with what the server told it, so the two agree.
+     */
+    @SubscribeEvent
+    static void beforeTick(EntityTickEvent.Pre event) {
+        if (!(event.getEntity() instanceof Projectile projectile) || projectile instanceof ThrownKnife
+                || projectile instanceof FishingHook) {
+            return;
+        }
+        boolean client = projectile.level().isClientSide;
+        Map<Integer, Field> fields = client ? CLIENT_FIELDS : SERVER_FIELDS;
+        if (fields.isEmpty()) {
+            return;
+        }
+        double rate = 1.0;
+        for (Map.Entry<Integer, Field> entry : fields.entrySet()) {
+            Field field = entry.getValue();
+            Entity user = projectile.level().getEntity(entry.getKey());
+            if (user != null && projectile.getOwner() != user
+                    && projectile.distanceToSqr(user) <= field.radius() * field.radius()) {
+                rate = Math.min(rate, field.rate());
+            }
+        }
+        if (rate >= 1.0) {
+            return;
+        }
+        Vec3 velocity = projectile.getDeltaMovement();
+        (client ? CLIENT_CRAWLING : SERVER_CRAWLING).put(projectile, new Crawl(velocity, projectile.position(), rate));
+        projectile.setDeltaMovement(velocity.scale(rate));
+    }
+
+    @SubscribeEvent
+    static void afterTick(EntityTickEvent.Post event) {
+        if (!(event.getEntity() instanceof Projectile projectile)) {
+            return;
+        }
+        Map<Entity, Crawl> crawling = projectile.level().isClientSide ? CLIENT_CRAWLING : SERVER_CRAWLING;
+        Crawl crawl = crawling.isEmpty() ? null : crawling.remove(projectile);
+        if (crawl == null || projectile.isRemoved()) {
+            return;
+        }
+        Vec3 expected = crawl.position().add(crawl.velocity().scale(crawl.rate()));
+        if (projectile.position().distanceToSqr(expected) > 1.0e-6) {
+            return; // it hit something, stuck in a block or bounced off: leave what that did
+        }
+        // Its real velocity after a share (the rate) of a whole tick's drag and gravity. This tick it flew at
+        // rate x v and then got (rate x v) x drag - g; a share of a whole tick is v + rate x (v x drag - g - v),
+        // which comes to v + (what it has now - rate x v) + (1 - rate) x g.
+        Vec3 now = projectile.getDeltaMovement();
+        projectile.setDeltaMovement(crawl.velocity().add(now.subtract(crawl.velocity().scale(crawl.rate())))
+                .add(0, (1.0 - crawl.rate()) * projectile.getGravity(), 0));
+    }
+
+    // ------------------------------------------------------------------ helpers and the rest
+
+    private static void sendToAll(MinecraftServer server, CustomPacketPayload payload) {
+        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+            if (player.connection != null && player.connection.hasChannel(payload)) { // not GameTest mock players
+                player.connection.send(payload);
+            }
+        }
+    }
+
+    private static Vector3f rgb(int colour) {
+        return new Vector3f((colour >> 16 & 0xFF) / 255f, (colour >> 8 & 0xFF) / 255f, (colour & 0xFF) / 255f);
+    }
+
+    @SubscribeEvent
+    static void onDeath(LivingDeathEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            cancel(player);
+        }
+    }
+
+    @SubscribeEvent
+    static void onChangedDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            cancel(player);
+        }
+    }
+
+    @SubscribeEvent
+    static void onRespawn(PlayerEvent.PlayerRespawnEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            cancel(player);
+        }
+    }
+
+    @SubscribeEvent
+    static void onLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
+        Session session = ACTIVE.remove(event.getEntity().getUUID());
+        if (session != null && event.getEntity() instanceof ServerPlayer player) {
+            SERVER_FIELDS.remove(session.userId);
+            sendToAll(player.server, UniverseResetFieldPayload.over(session.userId));
+        }
+    }
+
+    /** Don't leave the world's day racing in its save. */
+    @SubscribeEvent
+    static void onServerStopping(ServerStoppingEvent event) {
+        ACTIVE.clear();
+        SERVER_FIELDS.clear();
+        SERVER_CRAWLING.clear();
+        SLOWED.clear();
+        if (!Float.isNaN(dayTimePerTickBefore)) {
+            event.getServer().overworld().setDayTimePerTick(dayTimePerTickBefore);
+            dayTimePerTickBefore = Float.NaN;
+        }
+    }
+}

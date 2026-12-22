@@ -2,6 +2,7 @@ package com.reg21meme.jojo.stand;
 
 import com.reg21meme.jojo.config.ModCommonConfig;
 import com.reg21meme.jojo.entity.StandEntity;
+import com.reg21meme.jojo.stand.madeinheaven.UniverseReset;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
@@ -49,9 +50,13 @@ public final class StandAbilities {
             player.displayClientMessage(Component.translatable("message.craftingrequiem.stunned"), true);
             return Result.BLOCKED;
         }
+        if (UniverseReset.isSlowed(player)) { // nearly frozen by someone else's Universe Reset
+            player.displayClientMessage(Component.translatable("message.craftingrequiem.universe_reset_slowed"), true);
+            return Result.BLOCKED;
+        }
         if (ability.isToggle() && ability.toggle().isActive(player)) {
             if (ability.toggle().keyStopsIt()) {
-                ability.toggle().stop(player);
+                ability.toggle().stopWithKey(player);
                 return Result.STOPPED;
             }
             showBlocked(player, ability);

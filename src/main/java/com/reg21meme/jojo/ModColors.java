@@ -71,6 +71,12 @@ public final class ModColors {
     public static final int ACCELERATED_RUSH_LINES = 0xFFFFFFFF;
     public static final int ACCELERATED_RUSH_EDGE = 0xFFFFFFFF;
     public static final int ACCELERATED_RUSH_FLASH = 0xFFFFFFFF;
+    /** Universe Reset: a hit stored for the reset (a small mint spark on the target). */
+    public static final int UNIVERSE_RESET_MARK = 0xFFC4EEE2;
+    /** Universe Reset: the burst on each target as its stored hits land at the reset. */
+    public static final int UNIVERSE_RESET_BURST = 0xFFE8FFF8;
+    /** Universe Reset: the white flash every player sees at the reset. */
+    public static final int UNIVERSE_RESET_FLASH = 0xFFFFFFFF;
 
     private ModColors() {}
 }

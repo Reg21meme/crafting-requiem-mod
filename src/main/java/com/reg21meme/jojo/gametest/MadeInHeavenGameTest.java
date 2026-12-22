@@ -5,6 +5,7 @@ import com.reg21meme.jojo.config.ModCommonConfig;
 import com.reg21meme.jojo.effect.Bleeding;
 import com.reg21meme.jojo.entity.StandEntity;
 import com.reg21meme.jojo.entity.ThrownKnife;
+import com.reg21meme.jojo.registry.ModDamageTypes;
 import com.reg21meme.jojo.registry.ModStands;
 import com.reg21meme.jojo.stand.AbilityInput;
 import com.reg21meme.jojo.stand.AbilitySlot;
@@ -20,6 +21,7 @@ import com.reg21meme.jojo.stand.madeinheaven.AcceleratedTime;
 import com.reg21meme.jojo.stand.madeinheaven.AcceleratedWorld;
 import com.reg21meme.jojo.stand.madeinheaven.KnifeThrow;
 import com.reg21meme.jojo.stand.madeinheaven.RapidStrikes;
+import com.reg21meme.jojo.stand.madeinheaven.UniverseReset;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -32,6 +34,7 @@ import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.world.entity.projectile.Arrow;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
@@ -900,6 +903,241 @@ public class MadeInHeavenGameTest {
                     "a player 1.2 blocks off is in a 0.5 block radius");
             removePlayer(helper, player);
             removePlayer(helper, near);
+            helper.succeed();
+        });
+    }
+
+    // ------------------------------------------------------------------ Universe Reset (V)
+
+    /** The reach the Universe Reset tests use: their whole structure, nothing of the tests beside them. */
+    private static final double RESET_RADIUS = 1.6;
+
+    /**
+     * V with {@code length} ticks to run and {@link #RESET_RADIUS} (both put back in the same tick). Its tests have
+     * their own batch: the field reaches round its user, and the day races for the whole level.
+     */
+    private static void universeReset(GameTestHelper helper, ServerPlayer player, int length) {
+        int duration = ModCommonConfig.UNIVERSE_RESET_DURATION.get();
+        double radius = ModCommonConfig.UNIVERSE_RESET_RADIUS.get();
+        ModCommonConfig.UNIVERSE_RESET_DURATION.set(length);
+        ModCommonConfig.UNIVERSE_RESET_RADIUS.set(RESET_RADIUS);
+        StandAbilities.Result result = StandAbilities.use(player, UniverseReset.SLOT, AbilityInput.NONE);
+        ModCommonConfig.UNIVERSE_RESET_DURATION.set(duration);
+        ModCommonConfig.UNIVERSE_RESET_RADIUS.set(radius);
+        helper.assertTrue(result == StandAbilities.Result.USED, "Universe Reset was not used: " + result);
+        helper.assertTrue(UniverseReset.isActive(player), "Universe Reset is not on after V");
+    }
+
+    private static boolean slowedByReset(net.minecraft.world.entity.LivingEntity entity) {
+        return entity.getAttribute(Attributes.MOVEMENT_SPEED).hasModifier(UniverseReset.SLOW_ID);
+    }
+
+    /**
+     * During Universe Reset its user runs at universeResetSpeedBonus (7.5x); a player and a pig within the radius are
+     * slowed (the pig thinks one tick in ten), and that player can't use their Stand's abilities; a player further off
+     * isn't touched. V again resets at once: they are free, the near Stand user has every ability on full cooldown,
+     * the far one none, and V's own cooldown runs from then.
+     */
+    @GameTest(template = "empty_3x3x3", batch = "universe_reset", timeoutTicks = 40)
+    public static void universeResetSlowsEveryoneNearAndVAgainResets(GameTestHelper helper) {
+        ServerPlayer player = standUser(helper, new Vec3(1.5, 1, 1.5), 0f, ModStands.MADE_IN_HEAVEN.get());
+        ServerPlayer near = standUser(helper, new Vec3(1.5, 1, 0.6), 0f, ModStands.KING_CRIMSON.get());
+        ServerPlayer far = standUser(helper, new Vec3(0.2, 1, 0.2), 0f, ModStands.KING_CRIMSON.get());
+        net.minecraft.world.entity.animal.Pig pig = helper.spawnWithNoFreeWill(EntityType.PIG, new Vec3(1.5, 1, 2.3));
+        double baseSpeed = player.getAttributeBaseValue(Attributes.MOVEMENT_SPEED);
+        int[] slowedTicks = {0};
+        int[] thinkingTicks = {0};
+        helper.onEachTick(() -> {
+            if (UniverseReset.isSlowed(pig)) {
+                slowedTicks[0]++;
+                if (!UniverseReset.skipsAiStep(pig)) {
+                    thinkingTicks[0]++;
+                }
+            }
+        });
+        helper.runAfterDelay(2, () -> universeReset(helper, player, 200));
+        helper.runAfterDelay(4, () -> {
+            double wanted = baseSpeed * (1 + ModCommonConfig.UNIVERSE_RESET_SPEED_BONUS.get());
+            helper.assertTrue(Math.abs(speed(player) - wanted) < 1.0e-6, "the user's speed is " + speed(player) + ", not " + wanted);
+            helper.assertFalse(slowedByReset(player), "the user is slowed by their own Universe Reset");
+            helper.assertTrue(UniverseReset.isSlowed(near) && slowedByReset(near), "a player 0.9 blocks off isn't slowed");
+            double rate = ModCommonConfig.UNIVERSE_RESET_SLOW_RATE.get();
+            double nearBase = near.getAttributeBaseValue(Attributes.MOVEMENT_SPEED);
+            helper.assertTrue(Math.abs(speed(near) - nearBase * rate) < 1.0e-6, "the near player's speed is " + speed(near));
+            helper.assertTrue(slowedByReset(pig), "the pig isn't slowed");
+            helper.assertFalse(UniverseReset.isSlowed(far) || slowedByReset(far), "a player 1.8 blocks off is slowed");
+            StandAbilities.Result result = StandAbilities.use(near, AbilitySlot.ABILITY_2, AbilityInput.NONE);
+            helper.assertTrue(result == StandAbilities.Result.BLOCKED, "a slowed player's Time Skip gave " + result);
+        });
+        helper.runAfterDelay(15, () -> {
+            StandAbilities.Result result = StandAbilities.use(player, UniverseReset.SLOT, AbilityInput.NONE);
+            helper.assertTrue(result == StandAbilities.Result.STOPPED, "V again gave " + result);
+            helper.assertFalse(UniverseReset.isActive(player), "still on after V again");
+            long left = cooldownLeft(helper, player, UniverseReset.SLOT);
+            helper.assertTrue(left == ModCommonConfig.UNIVERSE_RESET_COOLDOWN.get(), "V's cooldown left is " + left);
+        });
+        helper.runAfterDelay(17, () -> {
+            helper.assertFalse(slowedByReset(near) || slowedByReset(pig) || UniverseReset.isSlowed(near),
+                    "still slowed after the reset");
+            double wanted = baseSpeed * (1 + ModCommonConfig.MADE_IN_HEAVEN_SPEED_BONUS.get());
+            helper.assertTrue(Math.abs(speed(player) - wanted) < 1.0e-6, "the user's speed is " + speed(player) + " after it");
+            StandManager.getStand(near).orElseThrow().abilities().forEach((slot, ability) -> {
+                long left = cooldownLeft(helper, near, slot);
+                int cooldown = ability.cooldownTicks().getAsInt();
+                helper.assertTrue(left > cooldown - 4 && left <= cooldown,
+                        "the near Stand user's " + slot + " has " + left + " ticks left, not its whole " + cooldown);
+            });
+            for (AbilitySlot slot : AbilitySlot.values()) {
+                helper.assertTrue(cooldownLeft(helper, far, slot) <= 0, "the far Stand user's " + slot + " is on cooldown");
+            }
+            // one tick in ten (rounding at the ends of the run)
+            helper.assertTrue(slowedTicks[0] >= 10 && Math.abs(thinkingTicks[0] - slowedTicks[0] / 10.0) <= 1.0,
+                    "the slowed pig thought on " + thinkingTicks[0] + " of " + slowedTicks[0] + " ticks");
+            removePlayer(helper, player);
+            removePlayer(helper, near);
+            removePlayer(helper, far);
+            helper.succeed();
+        });
+    }
+
+    /**
+     * What the user hits during it takes nothing: the damage (and a knife's bleed stack) waits, and lands at the reset
+     * in one hit, at most universeResetMaxDamage. Damage from anyone else goes through as usual.
+     */
+    @GameTest(template = "empty_3x3x3", batch = "universe_reset", timeoutTicks = 40)
+    public static void universeResetStoresHitsUntilTheReset(GameTestHelper helper) {
+        ServerPlayer player = standUser(helper, new Vec3(1.5, 1, 1.5), 0f, ModStands.MADE_IN_HEAVEN.get());
+        Villager target = helper.spawnWithNoFreeWill(EntityType.VILLAGER, new Vec3(1.5, 1, 2.3));
+        helper.runAfterDelay(2, () -> universeReset(helper, player, 200));
+        helper.runAfterDelay(4, () -> {
+            helper.assertTrue(target.hurt(target.damageSources().generic(), 1f), "damage from no one didn't land");
+            for (int i = 0; i < 3; i++) {
+                helper.assertFalse(target.hurt(player.damageSources().playerAttack(player), 4f), "the user's punch landed");
+            }
+            helper.assertFalse(target.hurt(player.damageSources().source(ModDamageTypes.MADE_IN_HEAVEN_KNIFE, player), 2f),
+                    "the user's knife landed");
+            helper.assertTrue(target.getHealth() == target.getMaxHealth() - 1f, "the villager's health is " + target.getHealth());
+            helper.assertTrue(UniverseReset.storedDamage(player, target) == 14f,
+                    "stored " + UniverseReset.storedDamage(player, target) + ", not 14");
+            helper.assertTrue(Bleeding.stacks(target) == 0, "the knife's bleed came before the reset");
+        });
+        helper.runAfterDelay(6, () -> {
+            float max = ModCommonConfig.UNIVERSE_RESET_MAX_DAMAGE.get().floatValue();
+            ModCommonConfig.UNIVERSE_RESET_MAX_DAMAGE.set(6.0); // under the 14 stored, put back in the same tick
+            StandAbilities.Result result = StandAbilities.use(player, UniverseReset.SLOT, AbilityInput.NONE);
+            ModCommonConfig.UNIVERSE_RESET_MAX_DAMAGE.set((double) max);
+            helper.assertTrue(result == StandAbilities.Result.STOPPED, "V again gave " + result);
+            float wanted = target.getMaxHealth() - 1f - 6f;
+            helper.assertTrue(Math.abs(target.getHealth() - wanted) < 1.0e-4,
+                    "the villager's health is " + target.getHealth() + " after the reset, not " + wanted);
+            helper.assertTrue(Bleeding.stacks(target) == 1, "the knife's bleed stack didn't come at the reset");
+            removePlayer(helper, player);
+            helper.succeed();
+        });
+    }
+
+    /** G (putting the Stand away) cancels it: no reset, so the stored hits never land; the cooldown runs from then. */
+    @GameTest(template = "empty_3x3x3", batch = "universe_reset", timeoutTicks = 40)
+    public static void gCancelsTheUniverseReset(GameTestHelper helper) {
+        ServerPlayer player = standUser(helper, new Vec3(1.5, 1, 1.5), 0f, ModStands.MADE_IN_HEAVEN.get());
+        Villager target = helper.spawnWithNoFreeWill(EntityType.VILLAGER, new Vec3(1.5, 1, 2.3));
+        helper.runAfterDelay(2, () -> universeReset(helper, player, 200));
+        helper.runAfterDelay(4, () -> {
+            helper.assertFalse(target.hurt(player.damageSources().playerAttack(player), 4f), "the user's punch landed");
+            helper.assertTrue(StandManager.toggleSummon(player), "G failed");
+            helper.assertFalse(UniverseReset.isActive(player), "still on after G");
+            long left = cooldownLeft(helper, player, UniverseReset.SLOT);
+            helper.assertTrue(left == ModCommonConfig.UNIVERSE_RESET_COOLDOWN.get(), "V's cooldown left is " + left);
+        });
+        helper.runAfterDelay(10, () -> {
+            helper.assertTrue(target.getHealth() == target.getMaxHealth(), "the stored punch landed after G: " + target.getHealth());
+            helper.assertFalse(slowedByReset(target), "the villager is still slowed after G");
+            removePlayer(helper, player);
+            helper.succeed();
+        });
+    }
+
+    /**
+     * Within the radius a projectile crawls (here an arrow that would fall to the floor in 10 ticks hardly moves); the
+     * user's own flies as usual.
+     */
+    @GameTest(template = "empty_3x3x3", batch = "universe_reset", timeoutTicks = 30)
+    public static void projectilesCrawlNearTheUniverseReset(GameTestHelper helper) {
+        ServerPlayer player = standUser(helper, new Vec3(1.5, 1, 1.5), 0f, ModStands.MADE_IN_HEAVEN.get());
+        Arrow[] arrows = new Arrow[2];
+        Vec3[] from = new Vec3[2];
+        helper.runAfterDelay(2, () -> {
+            universeReset(helper, player, 200);
+            for (int i = 0; i < 2; i++) {
+                Arrow arrow = new Arrow(EntityType.ARROW, helper.getLevel());
+                from[i] = helper.absoluteVec(new Vec3(i == 0 ? 0.9 : 2.1, 2.0, 1.5));
+                arrow.moveTo(from[i].x, from[i].y, from[i].z, 0f, 0f);
+                arrow.setDeltaMovement(0.05, 0, 0);
+                if (i == 1) {
+                    arrow.setOwner(player); // the user's own
+                }
+                helper.getLevel().addFreshEntity(arrow);
+                arrows[i] = arrow;
+            }
+        });
+        helper.runAfterDelay(12, () -> {
+            Vec3 moved = arrows[0].position().subtract(from[0]);
+            helper.assertTrue(!arrows[0].isRemoved() && moved.length() < 0.15, "the arrow near the user moved " + moved);
+            Vec3 own = arrows[1].position().subtract(from[1]);
+            helper.assertTrue(own.y < -1.0, "the user's own arrow only fell " + -own.y + " blocks in 10 ticks");
+            arrows[0].discard();
+            arrows[1].discard();
+            StandManager.toggleSummon(player);
+            removePlayer(helper, player);
+            helper.succeed();
+        });
+    }
+
+    /**
+     * The world's day races (NeoForge's day speed, rising through it), and when it runs out it is sunrise of a later
+     * day, the day speed back to what it was. Its own batch: the other tests' resets would move the day too.
+     */
+    @GameTest(template = "empty_3x3x3", batch = "universe_reset_day", timeoutTicks = 60)
+    public static void universeResetRacesTheDayToSunrise(GameTestHelper helper) {
+        raceToSunrise(helper, true);
+    }
+
+    /** The same with the daylight cycle off: the reset moves the stopped clock on itself (the game rule stays off). */
+    @GameTest(template = "empty_3x3x3", batch = "universe_reset_day_stopped", timeoutTicks = 60)
+    public static void universeResetRacesAStoppedDayToo(GameTestHelper helper) {
+        raceToSunrise(helper, false);
+    }
+
+    private static void raceToSunrise(GameTestHelper helper, boolean daylightCycle) {
+        ServerPlayer player = standUser(helper, new Vec3(1.5, 1, 1.5), 0f, ModStands.MADE_IN_HEAVEN.get());
+        net.minecraft.server.level.ServerLevel overworld = helper.getLevel().getServer().overworld();
+        net.minecraft.world.level.GameRules.BooleanValue rule =
+                overworld.getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_DAYLIGHT);
+        boolean ruleBefore = rule.get();
+        rule.set(daylightCycle, overworld.getServer()); // alone in its batch, so nothing else sees it; put back at the end
+        int length = 20;
+        long[] startDay = new long[1];
+        float[] before = new float[1];
+        helper.runAfterDelay(2, () -> {
+            before[0] = overworld.getDayTimePerTick();
+            startDay[0] = overworld.getDayTime();
+            universeReset(helper, player, length);
+        });
+        helper.runAfterDelay(2 + length / 2, () -> {
+            helper.assertTrue(overworld.getDayTimePerTick() > 100f, "the day speed is " + overworld.getDayTimePerTick());
+            helper.assertTrue(overworld.getDayTime() - startDay[0] > 2000,
+                    "only " + (overworld.getDayTime() - startDay[0]) + " day ticks went by in half of it");
+        });
+        helper.runAfterDelay(2 + length + 2, () -> {
+            helper.assertFalse(UniverseReset.isActive(player), "Universe Reset did not run out");
+            long day = overworld.getDayTime();
+            helper.assertTrue(Math.floorMod(day, 24000L) < 10 && day / 24000 > startDay[0] / 24000,
+                    "the day time is " + day + " after the reset (it was " + startDay[0] + ")");
+            helper.assertTrue(overworld.getDayTimePerTick() == before[0],
+                    "the day speed is " + overworld.getDayTimePerTick() + ", not " + before[0] + " again");
+            helper.assertTrue(rule.get() == daylightCycle, "the daylight cycle rule changed");
+            rule.set(ruleBefore, overworld.getServer());
+            removePlayer(helper, player);
             helper.succeed();
         });
     }

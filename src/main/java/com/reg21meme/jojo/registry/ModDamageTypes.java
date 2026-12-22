@@ -33,6 +33,11 @@ public final class ModDamageTypes {
     public static final ResourceKey<DamageType> MADE_IN_HEAVEN_STRIKE = key("made_in_heaven_strike");
     /** Rapid Strikes' fifth strike: a block breaker. */
     public static final ResourceKey<DamageType> MADE_IN_HEAVEN_FINISHER = key("made_in_heaven_finisher");
+    /**
+     * Made in Heaven's Universe Reset: every hit its user stored during it, landing at once at the reset. Armor counts;
+     * Block, Epitaph and a hurt cooldown do nothing against it.
+     */
+    public static final ResourceKey<DamageType> MADE_IN_HEAVEN_UNIVERSE_RESET = key("made_in_heaven_universe_reset");
 
     /** Attacks made by a Stand: Block stops them completely (from the front). */
     public static final TagKey<DamageType> STAND_ATTACK = tag("stand_attack");

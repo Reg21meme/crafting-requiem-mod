@@ -6,6 +6,7 @@ import com.reg21meme.jojo.entity.StandEntity;
 import com.reg21meme.jojo.registry.ModAttachments;
 import com.reg21meme.jojo.registry.ModDamageTypes;
 import com.reg21meme.jojo.registry.ModSounds;
+import com.reg21meme.jojo.stand.madeinheaven.UniverseReset;
 import javax.annotation.Nullable;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
@@ -202,7 +203,8 @@ public final class StandCombat {
             type.basicAttack().ifPresent(attack -> landHit(player, stand, state, attack));
         }
 
-        if (!ready || state.blocking || type.basicAttack().isEmpty() || Stun.isStunned(player)) {
+        if (!ready || state.blocking || type.basicAttack().isEmpty() || Stun.isStunned(player)
+                || UniverseReset.isSlowed(player)) { // stunned, or nearly frozen by someone's Universe Reset
             state.attackQueued = false;
             return;
         }

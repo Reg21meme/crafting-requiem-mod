@@ -15,6 +15,7 @@ import com.reg21meme.jojo.stand.kingcrimson.TimeSkip;
 import com.reg21meme.jojo.stand.madeinheaven.AcceleratedRush;
 import com.reg21meme.jojo.stand.madeinheaven.AcceleratedTime;
 import com.reg21meme.jojo.stand.madeinheaven.AcceleratedWorld;
+import com.reg21meme.jojo.stand.madeinheaven.UniverseReset;
 import com.reg21meme.jojo.stand.madeinheaven.KnifeThrow;
 import com.reg21meme.jojo.stand.madeinheaven.RapidStrikes;
 import java.util.List;
@@ -69,7 +70,9 @@ public final class ModStands {
                             AbilitySlot.ABILITY_2, new StandAbility("knife_throw", AbilityTier.B,
                                     ModCommonConfig.KNIFE_THROW_COOLDOWN::get, false, KnifeThrow::use, KnifeThrow.TOGGLE),
                             AbilitySlot.ABILITY_3, new StandAbility("accelerated_world", AbilityTier.A,
-                                    ModCommonConfig.ACCELERATED_WORLD_COOLDOWN::get, false, AcceleratedWorld::use, AcceleratedWorld.TOGGLE)),
+                                    ModCommonConfig.ACCELERATED_WORLD_COOLDOWN::get, false, AcceleratedWorld::use, AcceleratedWorld.TOGGLE),
+                            AbilitySlot.ULTIMATE, new StandAbility("universe_reset", AbilityTier.S,
+                                    ModCommonConfig.UNIVERSE_RESET_COOLDOWN::get, false, UniverseReset::use, UniverseReset.TOGGLE)),
                     List.of(AcceleratedTime.PASSIVE), MADE_IN_HEAVEN_GUARD));
 
     public static void register(IEventBus modEventBus) {

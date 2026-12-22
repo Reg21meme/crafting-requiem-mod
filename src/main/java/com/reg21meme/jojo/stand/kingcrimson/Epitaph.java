@@ -5,6 +5,7 @@ import com.reg21meme.jojo.ModColors;
 import com.reg21meme.jojo.config.ModCommonConfig;
 import com.reg21meme.jojo.entity.StandEntity;
 import com.reg21meme.jojo.network.EpitaphPayload;
+import com.reg21meme.jojo.registry.ModDamageTypes;
 import com.reg21meme.jojo.registry.ModSounds;
 import com.reg21meme.jojo.stand.AbilityInput;
 import com.reg21meme.jojo.stand.AbilitySlot;
@@ -170,7 +171,8 @@ public final class Epitaph {
     static void onIncomingDamage(LivingIncomingDamageEvent event) {
         DamageSource source = event.getSource();
         if (event.getEntity() instanceof ServerPlayer user && source.getEntity() != null && isDazed(source.getEntity(), user)
-                && !source.is(DamageTypeTags.IS_EXPLOSION) && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+                && !source.is(DamageTypeTags.IS_EXPLOSION) && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)
+                && !source.is(ModDamageTypes.MADE_IN_HEAVEN_UNIVERSE_RESET)) {
             event.setCanceled(true); // dazed after a dodge: its hits (and its Stand's, and its arrows) do nothing
             return;
         }
@@ -179,8 +181,10 @@ public final class Epitaph {
             return;
         }
         if (source.is(DamageTypeTags.IS_EXPLOSION) || source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)
-                || source.is(DamageTypes.THORNS)) {
-            return; // explosions can't be dodged; nor can /kill, the void, or the thorns of what the user hit
+                || source.is(DamageTypes.THORNS) || source.is(ModDamageTypes.MADE_IN_HEAVEN_UNIVERSE_RESET)) {
+            // explosions can't be dodged; nor can /kill, the void, the thorns of what the user hit, or the hits a
+            // Universe Reset stored (they already happened)
+            return;
         }
         if (source.getDirectEntity() instanceof Projectile projectile) {
             if (projectile.getOwner() != player) { // not their own arrow coming back down

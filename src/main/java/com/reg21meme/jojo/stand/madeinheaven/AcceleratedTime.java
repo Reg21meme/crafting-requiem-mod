@@ -9,7 +9,8 @@ import net.minecraft.server.level.ServerPlayer;
 
 /**
  * Made in Heaven's passive: while it is out, its user moves {@code madeInHeavenSpeedBonus} faster (1.5 = 2.5x the
- * speed; {@code acceleratedWorldSpeedBonus}, 7.5x, during {@link AcceleratedWorld}) and jumps {@code madeInHeavenJumpBonus}
+ * speed; {@code acceleratedWorldSpeedBonus}, 7.5x, during {@link AcceleratedWorld}, and
+ * {@code universeResetSpeedBonus}, 7.5x, during {@link UniverseReset}) and jumps {@code madeInHeavenJumpBonus}
  * blocks higher. Attribute modifiers, so there are no particles; the
  * field of view ignores the extra speed (client {@code StandSpeedFov}).
  */
@@ -29,8 +30,13 @@ public final class AcceleratedTime implements StandPassive {
     public void update(ServerPlayer player, boolean on) {
         double has = MovementBoosts.speedBonus(player, SPEED_ID);
         if (on) {
-            double wanted = AcceleratedWorld.isActive(player) // 7.5x during Accelerated World, else 2.5x
-                    ? ModCommonConfig.ACCELERATED_WORLD_SPEED_BONUS.get() : ModCommonConfig.MADE_IN_HEAVEN_SPEED_BONUS.get();
+            double wanted = ModCommonConfig.MADE_IN_HEAVEN_SPEED_BONUS.get(); // 2.5x
+            if (AcceleratedWorld.isActive(player)) { // 7.5x during Accelerated World
+                wanted = Math.max(wanted, ModCommonConfig.ACCELERATED_WORLD_SPEED_BONUS.get());
+            }
+            if (UniverseReset.isActive(player)) { // and during Universe Reset
+                wanted = Math.max(wanted, ModCommonConfig.UNIVERSE_RESET_SPEED_BONUS.get());
+            }
             if (has != wanted) { // just summoned, Accelerated World started or ended, or the speed setting changed
                 MovementBoosts.add(player, SPEED_ID, wanted, JUMP_ID, ModCommonConfig.MADE_IN_HEAVEN_JUMP_BONUS.get());
             }
