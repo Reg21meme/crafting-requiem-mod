@@ -5,6 +5,7 @@ import com.reg21meme.jojo.config.ModCommonConfig;
 import com.reg21meme.jojo.entity.StandEntity;
 import com.reg21meme.jojo.mixin.StemBlockAccessor;
 import com.reg21meme.jojo.network.AcceleratedSkyPayload;
+import com.reg21meme.jojo.network.RacingClockPayload;
 import com.reg21meme.jojo.stand.AbilityInput;
 import com.reg21meme.jojo.stand.AbilitySlot;
 import com.reg21meme.jojo.stand.StandAbilities;
@@ -28,6 +29,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.Registry;
 import net.minecraft.core.SectionPos;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -151,7 +153,9 @@ public final class AcceleratedWorld {
     public static boolean use(ServerPlayer player, StandEntity stand, AbilityInput input) {
         RacingWeather weather = RacingWeather.hasWeather(player.serverLevel())
                 ? RacingWeather.of(player.server.getWorldData().overworldData()) : null;
-        ACTIVE.put(player.getUUID(), new Session(player.level().getGameTime() + ModCommonConfig.ACCELERATED_WORLD_DURATION.get(), weather));
+        int duration = ModCommonConfig.ACCELERATED_WORLD_DURATION.get();
+        ACTIVE.put(player.getUUID(), new Session(player.level().getGameTime() + duration, weather));
+        send(player, RacingClockPayload.starting(duration)); // the racing clock on the user's screen
         return true;
     }
 
@@ -173,6 +177,7 @@ public final class AcceleratedWorld {
     /** Ends it for the user (its time ran out, C, G, death, ...) and starts the cooldown. */
     private static void end(ServerPlayer player) {
         if (ACTIVE.remove(player.getUUID()) != null) {
+            send(player, RacingClockPayload.OVER);
             StandAbilities.startCooldown(player, SLOT);
         }
     }
@@ -501,7 +506,7 @@ public final class AcceleratedWorld {
     }
 
     /** Over connections that have the channel (GameTest mock players don't). */
-    private static void send(ServerPlayer player, AcceleratedSkyPayload payload) {
+    private static void send(ServerPlayer player, CustomPacketPayload payload) {
         if (player.connection != null && player.connection.hasChannel(payload)) {
             PacketDistributor.sendToPlayer(player, payload);
         }

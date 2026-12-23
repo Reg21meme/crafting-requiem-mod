@@ -6,6 +6,7 @@ import com.reg21meme.jojo.config.ModCommonConfig;
 import com.reg21meme.jojo.effect.Bleeding;
 import com.reg21meme.jojo.entity.StandEntity;
 import com.reg21meme.jojo.entity.ThrownKnife;
+import com.reg21meme.jojo.network.RacingClockPayload;
 import com.reg21meme.jojo.network.UniverseResetCracksPayload;
 import com.reg21meme.jojo.network.UniverseResetFieldPayload;
 import com.reg21meme.jojo.network.UniverseResetFlashPayload;
@@ -206,6 +207,7 @@ public final class UniverseReset {
         ACTIVE.put(player.getUUID(), session);
         SERVER_FIELDS.put(session.userId, new Field(session.radius, session.rate));
         sendToAll(player.server, new UniverseResetFieldPayload(session.userId, (float) session.radius, (float) session.rate));
+        send(player, RacingClockPayload.starting(session.duration)); // the racing clock on the user's screen
         return true;
     }
 
@@ -321,6 +323,7 @@ public final class UniverseReset {
         SERVER_FIELDS.remove(session.userId);
         sendToAll(user.server, UniverseResetFieldPayload.over(session.userId));
         send(user, UniverseResetCracksPayload.CLEAR);
+        send(user, RacingClockPayload.OVER); // at a reset it shows the new day's 6:00 as it goes
         StandAbilities.startCooldown(user, SLOT);
     }
 

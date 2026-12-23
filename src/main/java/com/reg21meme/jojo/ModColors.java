@@ -82,6 +82,16 @@ public final class ModColors {
     public static final int SPEED_TRAIL_CORE = 0xFFD6F1FF;
     public static final int SPEED_TRAIL_GLOW = 0xFFB3E3FF;
     public static final int SPEED_TRAIL_HALO = 0xFF9CD9FF;
+    /** The racing clock (Accelerated World and Universe Reset, on the user's screen): the hour and minute hands, the red
+     * second hand and the gold cap over them (tools/racing_clock/make_racing_clock.py draws them the same). */
+    public static final int RACING_CLOCK_HAND = 0xFF1E1A22;
+    public static final int RACING_CLOCK_SECOND_HAND = 0xFFCE2834;
+    public static final int RACING_CLOCK_CAP = 0xFFECBA3A;
+    public static final int RACING_CLOCK_CAP_LIGHT = 0xFFFFE882;
+    /** The racing clock's ring of time left: light blue like the speed trail. */
+    public static final int RACING_CLOCK_RING_LEFT = 0xFF9CD9FF;
+    public static final int RACING_CLOCK_RING_EDGE = 0xFF4A8FC8;
+    public static final int RACING_CLOCK_RING_GONE = 0x66102838;
 
     private ModColors() {}
 }

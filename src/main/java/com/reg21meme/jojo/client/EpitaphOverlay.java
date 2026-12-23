@@ -5,8 +5,6 @@ import com.reg21meme.jojo.CraftingRequiem;
 import com.reg21meme.jojo.ModColors;
 import com.reg21meme.jojo.stand.kingcrimson.EpitaphGaze.Gaze;
 import com.reg21meme.jojo.stand.kingcrimson.EpitaphGaze.Look;
-import java.util.ArrayList;
-import java.util.List;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -49,8 +47,8 @@ final class EpitaphOverlay {
     /** Edge pulses per second. */
     private static final float PULSE_RATE = 1.1f;
 
-    /** The ring's pixels, from the face's centre: x, y, angle (0..1, clockwise from the top), edge (0/1). */
-    private static final float[][] RING = ringPixels();
+    /** The ring of pixels round the face: lit for the time left, from the top going clockwise. */
+    private static final PixelRing RING = new PixelRing(RING_INNER, RING_OUTER, RING_SEGMENTS, RING_GAP);
 
     private EpitaphOverlay() {}
 
@@ -86,7 +84,8 @@ final class EpitaphOverlay {
         if (shown > 0.001f) {
             int left = graphics.guiWidth() / 2 - FACE_TEXELS / 2;
             int top = TOP_GAP + RING_OUTER - FACE_TEXELS / 2;
-            drawRing(graphics, left + FACE_TEXELS / 2, top + FACE_TEXELS / 2, shown, EpitaphClient.timeLeft(partialTick));
+            RING.draw(graphics, left + FACE_TEXELS / 2, top + FACE_TEXELS / 2, shown, EpitaphClient.timeLeft(partialTick),
+                    ModColors.EPITAPH_RING_EDGE, ModColors.EPITAPH_RING_LEFT, ModColors.EPITAPH_RING_GONE);
             drawFace(graphics, left, top, shown, EpitaphClient.gaze(partialTick));
         }
 
@@ -152,43 +151,5 @@ final class EpitaphOverlay {
             case DOWN_LEFT -> new int[] {-2, 3};
         };
         return leftEye ? offset : new int[] {-offset[0], offset[1]};
-    }
-
-    /** The ring of pixels round the face: lit for the time left, from the top going clockwise. */
-    private static void drawRing(GuiGraphics graphics, int centreX, int centreY, float alpha, float left) {
-        for (float[] pixel : RING) {
-            int colour = pixel[2] < left
-                    ? (pixel[3] > 0 ? ModColors.EPITAPH_RING_EDGE : ModColors.EPITAPH_RING_LEFT)
-                    : ModColors.EPITAPH_RING_GONE;
-            int x = centreX + (int) pixel[0];
-            int y = centreY + (int) pixel[1];
-            graphics.fill(x, y, x + 1, y + 1,
-                    FastColor.ARGB32.color(Math.round(FastColor.ARGB32.alpha(colour) * alpha), colour));
-        }
-        graphics.flush();
-    }
-
-    /** The same pixels as the script's ring_pixels(). */
-    private static float[][] ringPixels() {
-        List<float[]> pixels = new ArrayList<>();
-        for (int y = -RING_OUTER; y < RING_OUTER; y++) {
-            for (int x = -RING_OUTER; x < RING_OUTER; x++) {
-                double px = x + 0.5;
-                double py = y + 0.5;
-                double r = Math.hypot(px, py);
-                if (r < RING_INNER || r >= RING_OUTER) {
-                    continue;
-                }
-                double angle = Math.atan2(px, -py) / (2 * Math.PI);
-                angle -= Math.floor(angle);
-                double intoSegment = angle * RING_SEGMENTS - Math.floor(angle * RING_SEGMENTS);
-                if (intoSegment * (2 * Math.PI * r / RING_SEGMENTS) < RING_GAP) {
-                    continue;
-                }
-                boolean edge = r < RING_INNER + 1 || r >= RING_OUTER - 1;
-                pixels.add(new float[] {x, y, (float) angle, edge ? 1f : 0f});
-            }
-        }
-        return pixels.toArray(new float[0][]);
     }
 }

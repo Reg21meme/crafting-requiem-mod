@@ -133,6 +133,36 @@ public final class AcceleratedSkyClient {
         return perTick > 1f && moving ? perTick : 0f;
     }
 
+    /**
+     * The time of day this client's sky shows (day ticks, smooth between ticks): the real time, carried on between ticks
+     * at its own speed, plus how far Accelerated World's sky is ahead of it. The racing clock's hands read it.
+     */
+    public static double clockTime(ClientLevel level, float partialTick) {
+        return level.getLevelData().getDayTime() + realSpeed(level) * partialTick + Mth.lerp(partialTick, offsetO, offset);
+    }
+
+    /** How many day ticks a tick the sky this client draws moves now (the racing clock's hands blur with it). */
+    public static double clockSpeed(ClientLevel level) {
+        return realSpeed(level) + (offset - offsetO);
+    }
+
+    /** Whether this client's sky is ahead of the real time: racing, or gliding back after Accelerated World. */
+    public static boolean skyAhead() {
+        return speed > 0 || offset != 0;
+    }
+
+    /**
+     * Day ticks a tick the real day moves on this client: its day speed (NeoForge's; below 0 it is vanilla's 1) while the
+     * daylight cycle runs or a Universe Reset races it, else 0.
+     */
+    private static double realSpeed(ClientLevel level) {
+        if (!level.getLevelData().getGameRules().getBoolean(GameRules.RULE_DAYLIGHT) && !UniverseReset.runsOnClient()) {
+            return 0;
+        }
+        float perTick = level.getDayTimePerTick();
+        return perTick < 0f ? 1 : perTick;
+    }
+
     /** How far the drawn sky is ahead of the real time right now (day ticks, between ticks too). */
     public static long offset() {
         if (offset == 0 && offsetO == 0) {
