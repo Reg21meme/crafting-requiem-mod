@@ -1,5 +1,6 @@
 package com.reg21meme.jojo.stand;
 
+import com.reg21meme.jojo.CraftingRequiem;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
@@ -60,6 +61,25 @@ public final class MovementBoosts {
         if (jump != null) {
             jump.removeModifier(jumpId);
         }
+    }
+
+    /**
+     * How many times faster this mod's speed boosts make the entity (Accelerated Time, Accelerated World, Universe
+     * Reset, Time Erase; not sprinting or a Speed potion): 1 with none. Sprinting's hunger is divided by it
+     * ({@code mixin/ServerPlayerMixin}).
+     */
+    public static double speedMultiplier(LivingEntity entity) {
+        AttributeInstance speed = entity.getAttribute(Attributes.MOVEMENT_SPEED);
+        double multiplier = 1;
+        if (speed != null) {
+            for (AttributeModifier modifier : speed.getModifiers()) {
+                if (modifier.operation() == AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL && modifier.amount() > 0
+                        && modifier.id().getNamespace().equals(CraftingRequiem.MODID)) {
+                    multiplier *= 1 + modifier.amount();
+                }
+            }
+        }
+        return multiplier;
     }
 
     /** The speed bonus the player has under {@code speedId}, or -1 for none. */

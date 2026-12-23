@@ -86,6 +86,42 @@ public class MadeInHeavenGameTest {
     }
 
     /**
+     * Sprinting with Made in Heaven out costs the hunger of ordinary running (the user's ask): 2.5x the distance for a
+     * normal sprint's exhaustion; a player with no boost pays vanilla's 0.1 a block.
+     */
+    @GameTest(template = "empty_3x3x3", timeoutTicks = 20)
+    public static void sprintingCostsNormalHunger(GameTestHelper helper) {
+        ServerPlayer player = standUser(helper, new Vec3(1.5, 1, 1.5), 0f, ModStands.MADE_IN_HEAVEN.get());
+        ServerPlayer plain = playerInTest(helper);
+        helper.runAfterDelay(2, () -> {
+            double boost = 1 + ModCommonConfig.MADE_IN_HEAVEN_SPEED_BONUS.get();
+            helper.assertTrue(Math.abs(MovementBoosts.speedMultiplier(player) - boost) < 1.0e-6,
+                    "the boost is " + MovementBoosts.speedMultiplier(player) + "x");
+            float normal = sprintExhaustion(plain, 1.0);
+            float boosted = sprintExhaustion(player, boost);
+            helper.assertTrue(Math.abs(normal - 0.1f) < 1.0e-4, "a normal sprint block cost " + normal);
+            helper.assertTrue(Math.abs(boosted - normal) < 1.0e-4,
+                    boost + " blocks at " + boost + "x cost " + boosted + ", a normal block " + normal);
+            removePlayer(helper, player);
+            removePlayer(helper, plain);
+            helper.succeed();
+        });
+    }
+
+    /** The hunger a sprint along the ground of this many blocks costs. */
+    private static float sprintExhaustion(ServerPlayer player, double blocks) {
+        boolean invulnerable = player.getAbilities().invulnerable;
+        player.getAbilities().invulnerable = false; // a creative player (mock players can be) gets no hunger at all
+        player.setOnGround(true);
+        player.setSprinting(true);
+        player.getFoodData().setExhaustion(0f);
+        player.checkMovementStatistics(blocks, 0, 0);
+        player.setSprinting(false);
+        player.getAbilities().invulnerable = invulnerable;
+        return player.getFoodData().getExhaustionLevel();
+    }
+
+    /**
      * While Made in Heaven is out its user is madeInHeavenSpeedBonus faster and jumps madeInHeavenJumpBonus higher;
      * it goes as soon as the Stand starts going back in, when it is cleared, and when it is swapped for another Stand.
      */
