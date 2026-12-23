@@ -105,7 +105,7 @@ Work happens one step at a time. The user says when to start each step; don't bu
 - Every number below is a COMMON config value (`ModCommonConfig`), so it can be tuned without rebuilding.
 
 ### Tiers
-- **Stand tiers:** F, E, D, C, B, A, S, ∞ (∞ = Requiem-level, e.g. GER, later). A Stand must be **A or higher** to have an S-tier ability. **Only S-tier Stands have passives** (the user's rule): an A-tier Stand's whole kit is its basic attack, Block and Z/X/C/V; a condition its moves check (like D4C's "Between") isn't a passive.
+- **Stand tiers:** F, E, D, C, B, A, S, ∞ (∞ = Requiem-level, e.g. GER, later). S-tier abilities (the user's rule): **none below A, at most one for an A-tier Stand, any number for S (and ∞)**. **Only S-tier (and ∞) Stands have passives** (the user's rule). (Not enforced in code yet.) An A-tier Stand's whole kit is its basic attack, Block and Z/X/C/V; a condition its moves check (like D4C's "Between") isn't a passive.
 - **Ability tiers:**
   - F: hurts you
   - D: a hindrance
