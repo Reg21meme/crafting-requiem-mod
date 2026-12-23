@@ -773,6 +773,14 @@ def leg_cubes(side):
     return parts if side > 0 else [mirror_x(c) for c in parts]
 
 
+# the fan of feathers: (layer, z of the base, angles from upright, lengths, how far out the bases sit)
+FEATHER_LAYERS = ((2.6, (8, 22, 36, 50, 64, 78), (12.0, 12.5, 12.0, 11.0, 10.0, 8.5), (1.6, 2.3, 3.0, 3.7, 4.4, 5.0)),
+                  (3.4, (15, 29, 43, 57, 71), (12.5, 12.5, 11.5, 10.5, 9.0), (1.9, 2.6, 3.3, 4.0, 4.7)))
+# every feather bone: (name, layer, index from the upright one out, how many in its layer)
+FEATHERS = [(f"feather_{side}{layer}{i}", layer, i, len(angles))
+            for layer, (_, angles, _, _) in enumerate(FEATHER_LAYERS) for side in ("r", "l") for i in range(len(angles))]
+
+
 def build_bones():
     # the root turns round the horse's hindquarters, under the rider's back: rearing lifts the front
     bones = [{"name": "root", "pivot": list(ROOT_PIVOT), "cubes": []}]
@@ -866,9 +874,7 @@ def build_bones():
 
     # ---- the feathers: a fan round the neck and shoulders, two layers
     feathers = []
-    for layer, (z_base, angles, lengths, bases) in enumerate((
-            (2.6, (8, 22, 36, 50, 64, 78), (12.0, 12.5, 12.0, 11.0, 10.0, 8.5), (1.6, 2.3, 3.0, 3.7, 4.4, 5.0)),
-            (3.4, (15, 29, 43, 57, 71), (12.5, 12.5, 11.5, 10.5, 9.0), (1.9, 2.6, 3.3, 4.0, 4.7)))):
+    for layer, (z_base, angles, lengths, bases) in enumerate(FEATHER_LAYERS):
         for side, sign in (("r", -1), ("l", 1)):
             for i, (angle, length, base) in enumerate(zip(angles, lengths, bases)):
                 a = math.radians(angle)
@@ -1005,6 +1011,8 @@ MOVING = {
     "body": ("rotation",),
     "right_arm": ("rotation",), "right_forearm": ("rotation",),
     "left_arm": ("rotation",), "left_forearm": ("rotation",),
+    "right_ear": ("rotation",), "left_ear": ("rotation",),
+    **{name: ("scale",) for name, _, _, _ in FEATHERS},   # the fan opens out on the summon and folds on the unsummon
 }
 # the reins run from these points (Bedrock px, before Z_SHIFT, in each bone's own unrotated frame): bit to fist
 REIN_BIT = {"right": (-2.05, 17.6, -18.25), "left": (2.05, 17.6, -18.25)}
@@ -1012,7 +1020,8 @@ REIN_HAND = {"right": (-6.0, 15.6, -1.9), "left": (6.0, 15.6, -1.9)}
 
 
 def rest_pose():
-    return {bone: {ch: [0.0, 0.0, 0.0] for ch in channels} for bone, channels in MOVING.items()}
+    return {bone: {ch: [1.0, 1.0, 1.0] if ch == "scale" else [0.0, 0.0, 0.0] for ch in channels}
+            for bone, channels in MOVING.items()}
 
 
 def posed(changes, base=None):
@@ -1032,7 +1041,9 @@ def mirrored(pose):
     out = {}
     for bone, channels in pose.items():
         other = bone.replace("right_", "@").replace("left_", "right_").replace("@", "left_")
-        out[other] = {ch: ([-x, y, z] if ch == "position" else [x, -y, -z]) for ch, (x, y, z) in channels.items()}
+        other = other.replace("feather_r", "@").replace("feather_l", "feather_r").replace("@", "feather_l")
+        out[other] = {ch: ([-x, y, z] if ch == "position" else [x, y, z] if ch == "scale" else [x, -y, -z])
+                      for ch, (x, y, z) in channels.items()}
     return out
 
 
@@ -1171,6 +1182,129 @@ SLAM_HOLD = posed({"root": {"rotation": [12, 0, 0], "position": [0, 1.2, -4.5]}}
 strike5_pose = timeline([(0.0, rest_pose()), (0.14, REAR), (0.2, REAR_PEAK), (FINISHER_HIT, SLAM),
                          (0.33, SLAM_HOLD), (FINISHER_LENGTH, rest_pose())])
 
+# ---- idle: it floats with a slow bob, rocking a little as it rises; the rider breathes (leaning back and lifting
+# the arms a touch), the horse nods, paws once with its lifted hoof, and flicks each ear in turn. It starts and ends
+# on the rest pose (every offset is 0 at t=0), which is where the strikes start and end.
+IDLE_LENGTH = 3.0
+IDLE_STEP = 0.025
+PAW = timeline([(0.0, rest_pose()), (1.5, rest_pose()),
+                (1.75, posed({"right_front_leg": {"rotation": [-18, 0, 0]}, "right_front_shin": {"rotation": [-38, 0, 0]},
+                              "horse_head": {"rotation": [-3, 0, 0]}})),
+                (1.95, posed({"right_front_leg": {"rotation": [14, 0, 0]}, "right_front_shin": {"rotation": [-12, 0, 0]},
+                              "horse_head": {"rotation": [6, 0, 0]}})),
+                (2.3, rest_pose()), (IDLE_LENGTH, rest_pose())])
+EAR_FLICK = posed({"right_ear": {"rotation": [-14, 28, 0]}})
+EARS = timeline([(0.0, rest_pose()), (0.6, rest_pose()), (0.7, EAR_FLICK), (0.95, rest_pose()),
+                 (2.4, rest_pose()), (2.5, mirrored(EAR_FLICK) | {"right_ear": rest_pose()["right_ear"]}),
+                 (2.75, rest_pose()), (IDLE_LENGTH, rest_pose())])
+
+
+def added(*poses):
+    """Rest plus every pose's change from rest."""
+    rest = rest_pose()
+    return {b: {c: [r + sum(p[b][c][i] - r for p in poses) for i, r in enumerate(v)] for c, v in ch.items()}
+            for b, ch in rest.items()}
+
+
+def idle_pose(t):
+    a = 2 * math.pi * t / IDLE_LENGTH
+    s1, c1, s2 = math.sin(a), (1 - math.cos(a)) / 2, math.sin(2 * a)
+    breathing = posed({
+        "root": {"rotation": [-1.5 * s1, 0, 0.8 * s2], "position": [0, 0.8 * s1, 0]},
+        "horse_head": {"rotation": [-3 * s1, 3 * s2, 0]},
+        "left_front_leg": {"rotation": [3 * s1, 0, 0]},
+        "left_front_shin": {"rotation": [4 * c1, 0, 0]},
+        "body": {"rotation": [-1.5 * s1, 1.5 * s2, 0]},
+        "right_arm": {"rotation": [-2 * s1, 0, 1.5 * c1]},
+        "left_arm": {"rotation": [-2 * s1, 0, -1.5 * c1]},
+        "right_forearm": {"rotation": [-3 * s1, 0, 0]},
+        "left_forearm": {"rotation": [-3 * s1, 0, 0]},
+    })
+    return added(breathing, PAW(t), EARS(t))
+
+
+def feathers_scaled(pose, scale_of):
+    """`pose` with each feather at scale_of(layer, index, count)."""
+    out = {b: {c: list(v) for c, v in ch.items()} for b, ch in pose.items()}
+    for name, layer, i, count in FEATHERS:
+        s = scale_of(layer, i, count)
+        out[name]["scale"] = [s, s, s]
+    return out
+
+
+def back_out(x):
+    """0 to 1, overshooting a little before it settles."""
+    x = max(0.0, min(1.0, x)) - 1
+    return 1 + x * x * (2.6 * x + 1.6)
+
+
+# ---- summon (0.4 s, StandEntity.EMERGE_TICKS): it bursts out rearing, low and back, both forelegs pawing high, head
+# thrown up, ears pinned, the rider's fists raised (the reins follow); it drops onto its front hooves, pitching forward
+# past the rest pose, and settles. The feathers fan out from nothing, the upright ones first, overshooting a little.
+SUMMON_LENGTH = 0.4
+SUMMON_START = posed({
+    "root": {"rotation": [-26, 0, 0], "position": [0, -2, 2]},
+    "horse_head": {"rotation": [-22, 0, 0]},
+    "right_front_leg": {"rotation": [-50, 0, 0]},
+    "right_front_shin": {"rotation": [-55, 0, 0]},
+    "left_front_leg": {"rotation": [-75, 0, 0]},
+    "left_front_shin": {"rotation": [85, 0, 0]},
+    "body": {"rotation": [16, 0, 0]},
+    "right_arm": {"rotation": [-55, 0, 30]},
+    "right_forearm": {"rotation": [-15, 0, 0]},
+    "right_ear": {"rotation": [-25, 0, 0]},
+})
+SUMMON_START = posed({b: mirrored(SUMMON_START)[b] for b in ("left_arm", "left_forearm", "left_ear")}, base=SUMMON_START)
+SUMMON_LAND = posed({
+    "root": {"rotation": [6, 0, 0], "position": [0, -0.6, -1]},
+    "horse_head": {"rotation": [10, 0, 0]},
+    "right_front_leg": {"rotation": [8, 0, 0]},
+    "right_front_shin": {"rotation": [-20, 0, 0]},
+    "left_front_leg": {"rotation": [4, 0, 0]},
+    "body": {"rotation": [6, 0, 0]},
+    "right_arm": {"rotation": [6, 0, 0]},
+    "left_arm": {"rotation": [6, 0, 0]},
+})
+summon_body = timeline([(0.0, SUMMON_START), (0.2, SUMMON_LAND), (SUMMON_LENGTH, rest_pose())])
+
+
+def summon_pose(t):
+    def fan(layer, i, count):
+        start = 0.04 + 0.025 * i + 0.015 * layer
+        return 0.05 + 0.95 * back_out((t - start) / (SUMMON_LENGTH - 0.18))
+    return feathers_scaled(summon_body(t), fan)
+
+
+# ---- unsummon (0.3 s, StandEntity.RETRACT_TICKS, held at the end): it tucks both forelegs up like a jumping horse
+# and dives forward and down into its user, the horse's head tucked, the rider crouched over the neck with the fists
+# drawn in; the feathers fold away, the outer ones first.
+UNSUMMON_LENGTH = 0.3
+UNSUMMON_END = posed({
+    "root": {"rotation": [16, 0, 0], "position": [0, -1.5, -3]},
+    "horse_head": {"rotation": [22, 0, 0]},
+    "right_front_leg": {"rotation": [-40, 0, 0]},
+    "right_front_shin": {"rotation": [30, 0, 0]},
+    "left_front_leg": {"rotation": [-65, 0, 0]},
+    "left_front_shin": {"rotation": [115, 0, 0]},
+    "body": {"rotation": [26, 0, 0]},
+    "right_arm": {"rotation": [-35, -15, -8]},
+    "right_forearm": {"rotation": [-40, 0, 0]},
+    "right_ear": {"rotation": [-25, 0, 0]},
+})
+UNSUMMON_END = posed({b: mirrored(UNSUMMON_END)[b] for b in ("left_arm", "left_forearm", "left_ear")}, base=UNSUMMON_END)
+
+
+def unsummon_pose(t):
+    x = min(1.0, t / UNSUMMON_LENGTH)
+    body = blend_pose(rest_pose(), UNSUMMON_END, x * x * (3 - 2 * x) if x < 0.5 else 1 - (1 - x) ** 3 * 4)
+
+    def fold(layer, i, count):
+        start = 0.02 * (count - 1 - i) + 0.01 * (1 - layer)
+        y = max(0.0, min(1.0, (t - start) / (UNSUMMON_LENGTH - 0.11)))
+        return 1 - 0.88 * y * y
+    return feathers_scaled(body, fold)
+
+
 STRIKES = (("strike1", strike1_pose, STRIKE_LENGTH), ("strike2", strike2_pose, STRIKE_LENGTH),
            ("strike3", strike3_pose, STRIKE_LENGTH), ("strike4", strike4_pose, STRIKE_LENGTH),
            ("strike5", strike5_pose, FINISHER_LENGTH))
@@ -1239,15 +1373,20 @@ def time_key(t):
     return text + "0" if text.endswith(".") else text
 
 
-def keyframes(pose_fn, length, reins):
+def keyframes(pose_fn, length, reins, step=ANIM_STEP):
     reins.start()
     bones = {}
-    steps = max(1, round(length / ANIM_STEP))
+    steps = max(1, round(length / step))
     for k in range(steps + 1):
         t = length * k / steps
         for bone, channels in reins.follow(pose_fn(t)).items():
             for channel, value in channels.items():
                 bones.setdefault(bone, {}).setdefault(channel, {})[time_key(t)] = [round(v, 3) for v in value]
+    for channels in bones.values():   # a channel that never moves is one keyframe
+        for channel, frames in channels.items():
+            values = list(frames.values())
+            if all(v == values[0] for v in values):
+                channels[channel] = {"0.0": values[0]}
     return bones
 
 
@@ -1261,18 +1400,30 @@ def still(length, loop, reins):
 
 
 def build_animation(geo_bones):
-    """The four the game needs (StandEntity), holding the model's pose, and the five strikes."""
+    """The four the game needs (StandEntity): summon, idle, unsummon and block (still), and the five strikes."""
     reins = Reins(geo_bones)
     rest = reins.follow(rest_pose())
     off = max(abs(v - (1.0 if ch == "scale" else 0.0)) for side in ("right", "left")
               for ch, vals in rest[f"{side}_rein"].items() for v in vals)
     assert off < 0.05, ("the reins don't rest where the model has them", rest["right_rein"], rest["left_rein"])
+
+    def at_rest(pose, what):
+        r = rest_pose()
+        worst = max(abs(a - b) for bone in r for ch in r[bone] for a, b in zip(pose[bone][ch], r[bone][ch]))
+        assert worst < 1e-6, (what, "is not the rest pose", worst)
+    at_rest(idle_pose(0.0), "the idle's first frame")
+    at_rest(idle_pose(IDLE_LENGTH), "the idle's last frame")
+    at_rest(summon_pose(SUMMON_LENGTH), "the summon's last frame")
+    at_rest(unsummon_pose(0.0), "the unsummon's first frame")
     return {
         "format_version": "1.8.0",
         "animations": {
-            "animation." + NAME + ".summon": still(0.4, False, reins),
-            "animation." + NAME + ".idle": still(1.0, True, reins),
-            "animation." + NAME + ".unsummon": still(0.3, "hold_on_last_frame", reins),
+            "animation." + NAME + ".summon": {"loop": False, "animation_length": SUMMON_LENGTH,
+                                             "bones": keyframes(summon_pose, SUMMON_LENGTH, reins, 0.025)},
+            "animation." + NAME + ".idle": {"loop": True, "animation_length": IDLE_LENGTH,
+                                           "bones": keyframes(idle_pose, IDLE_LENGTH, reins, IDLE_STEP)},
+            "animation." + NAME + ".unsummon": {"loop": "hold_on_last_frame", "animation_length": UNSUMMON_LENGTH,
+                                               "bones": keyframes(unsummon_pose, UNSUMMON_LENGTH, reins, 0.025)},
             "animation." + NAME + ".block": still(1.0, True, reins),
             **{"animation." + NAME + "." + name: {"loop": False, "animation_length": length,
                                                   "bones": keyframes(fn, length, reins)}
@@ -1350,6 +1501,23 @@ def main():
     for name, fn, length in STRIKES:
         times = (0.0, 0.04, 0.07, STRIKE_HIT, 0.14, STRIKE_LENGTH) if length == STRIKE_LENGTH \
             else (0.07, 0.14, 0.2, FINISHER_HIT, 0.33, FINISHER_LENGTH)
+        rows = []
+        for yaw, view in ((180, "behind"), (90, "side"), (25, "front")):
+            frames = []
+            for t in times:
+                reins.start()
+                frames.append(geo_preview.render(GEO_OUT, TEX_OUT, yaw, pose=reins.follow(fn(t)), px_per_block=110,
+                                                 size=(330, 330)))
+            rows.append(geo_preview.contact_sheet(frames, [f"{name} {view} t={t:.2f}s" for t in times]))
+        sheet = Image.new("RGB", (rows[0].width, rows[0].height * len(rows)))
+        for i, row in enumerate(rows):
+            sheet.paste(row, (0, row.height * i))
+        sheet.save(os.path.join(PREVIEW_DIR, f"{name}.png"))
+    # summon, unsummon and the idle, from behind, the side and the front
+    for name, fn, times in (
+            ("summon", summon_pose, (0.0, 0.08, 0.16, 0.2, 0.28, SUMMON_LENGTH)),
+            ("unsummon", unsummon_pose, (0.0, 0.06, 0.12, 0.18, 0.24, UNSUMMON_LENGTH)),
+            ("idle", idle_pose, (0.0, 0.75, 1.5, 1.75, 1.95, 2.55))):
         rows = []
         for yaw, view in ((180, "behind"), (90, "side"), (25, "front")):
             frames = []
