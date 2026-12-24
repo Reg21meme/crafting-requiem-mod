@@ -1183,24 +1183,27 @@ strike5_pose = timeline([(0.0, rest_pose()), (0.14, REAR), (0.2, REAR_PEAK), (FI
                          (0.33, SLAM_HOLD), (FINISHER_LENGTH, rest_pose())])
 
 # ---- idle: it floats with a slow bob, rocking a little as it rises; the rider breathes (leaning back and lifting
-# the arms a touch), the horse nods, paws with its lifted hoof every breath, and flicks each ear in turn, one ear a
-# loop (the user's ask: the ear flicks half as often as they were, once per ear every 3 s). It starts and ends on the
-# rest pose (every offset is 0 at t=0), which is where the strikes start and end.
-BREATH = 3.0       # one bob, breath and paw
-IDLE_LENGTH = 2 * BREATH
+# the arms a touch) and the horse nods. On top of that, one idle event every EVENT_EVERY seconds, each in its turn
+# (the user's ask: spaced out, one every 6 s): the right ear flicks, it paws with its lifted hoof, the left ear flicks.
+# It starts and ends on the rest pose (every offset is 0 at t=0), which is where the strikes start and end.
+BREATH = 3.0       # one bob and breath
+EVENT_EVERY = 6.0
+IDLE_LENGTH = 3 * EVENT_EVERY
 IDLE_STEP = 0.025
 PAW_UP = posed({"right_front_leg": {"rotation": [-18, 0, 0]}, "right_front_shin": {"rotation": [-38, 0, 0]},
                 "horse_head": {"rotation": [-3, 0, 0]}})
 PAW_DOWN = posed({"right_front_leg": {"rotation": [14, 0, 0]}, "right_front_shin": {"rotation": [-12, 0, 0]},
                   "horse_head": {"rotation": [6, 0, 0]}})
-PAW = timeline([(0.0, rest_pose())]
-               + [k for b in (0.0, BREATH) for k in ((b + 1.5, rest_pose()), (b + 1.75, PAW_UP), (b + 1.95, PAW_DOWN),
-                                                       (b + 2.3, rest_pose()))]
-               + [(IDLE_LENGTH, rest_pose())])
+PAW_AT = EVENT_EVERY + 1.5
+PAW = timeline([(0.0, rest_pose()), (PAW_AT, rest_pose()), (PAW_AT + 0.25, PAW_UP), (PAW_AT + 0.45, PAW_DOWN),
+                (PAW_AT + 0.8, rest_pose()), (IDLE_LENGTH, rest_pose())])
 EAR_FLICK = posed({"right_ear": {"rotation": [-14, 28, 0]}})
-EARS = timeline([(0.0, rest_pose()), (0.6, rest_pose()), (0.7, EAR_FLICK), (0.95, rest_pose()),
-                 (3.6, rest_pose()), (3.7, mirrored(EAR_FLICK) | {"right_ear": rest_pose()["right_ear"]}),
-                 (3.95, rest_pose()), (IDLE_LENGTH, rest_pose())])
+RIGHT_EAR_AT = 1.5
+LEFT_EAR_AT = 2 * EVENT_EVERY + 1.5
+EARS = timeline([(0.0, rest_pose()), (RIGHT_EAR_AT, rest_pose()), (RIGHT_EAR_AT + 0.1, EAR_FLICK),
+                 (RIGHT_EAR_AT + 0.35, rest_pose()), (LEFT_EAR_AT, rest_pose()),
+                 (LEFT_EAR_AT + 0.1, mirrored(EAR_FLICK) | {"right_ear": rest_pose()["right_ear"]}),
+                 (LEFT_EAR_AT + 0.35, rest_pose()), (IDLE_LENGTH, rest_pose())])
 
 
 def added(*poses):
@@ -1391,7 +1394,35 @@ def keyframes(pose_fn, length, reins, step=ANIM_STEP):
             values = list(frames.values())
             if all(v == values[0] for v in values):
                 channels[channel] = {"0.0": values[0]}
+            else:
+                channels[channel] = thinned(frames, THIN[channel])
     return bones
+
+
+# how far (degrees, pixels, scale) a keyframe may be off the straight line between its neighbours and still be dropped:
+# GeckoLib draws straight lines between keyframes, so the motion is the same, and the file is a lot smaller
+THIN = {"rotation": 0.05, "position": 0.01, "scale": 0.002}
+
+
+def thinned(frames, tolerance):
+    """The keyframes without the ones a straight line between the kept ones on either side gives back."""
+    times = list(frames)
+    ts = [float(t) for t in times]
+    vs = [frames[t] for t in times]
+
+    def on_line(a, m, b):
+        w = (ts[m] - ts[a]) / (ts[b] - ts[a])
+        return all(abs(vs[m][c] - (vs[a][c] + (vs[b][c] - vs[a][c]) * w)) <= tolerance for c in range(len(vs[m])))
+
+    keep = [0]
+    a = 0
+    while a < len(times) - 1:
+        b = a + 2
+        while b < len(times) and all(on_line(a, m, b) for m in range(a + 1, b)):
+            b += 1
+        a = b - 1
+        keep.append(a)
+    return {times[k]: vs[k] for k in keep}
 
 
 def still(length, loop, reins):
@@ -1521,7 +1552,7 @@ def main():
     for name, fn, times in (
             ("summon", summon_pose, (0.0, 0.08, 0.16, 0.2, 0.28, SUMMON_LENGTH)),
             ("unsummon", unsummon_pose, (0.0, 0.06, 0.12, 0.18, 0.24, UNSUMMON_LENGTH)),
-            ("idle", idle_pose, (0.0, 0.7, 1.75, 1.95, 3.7, 4.75))):
+            ("idle", idle_pose, (0.0, RIGHT_EAR_AT + 0.1, PAW_AT + 0.25, PAW_AT + 0.45, LEFT_EAR_AT + 0.1, 16.0))):
         rows = []
         for yaw, view in ((180, "behind"), (90, "side"), (25, "front")):
             frames = []
