@@ -136,7 +136,7 @@ final class TimeEraseWorldRenderer {
 
     @SubscribeEvent
     static void onNameTag(RenderNameTagEvent event) {
-        if (TimeEraseGhosts.isDrawing()) {
+        if (FlatGhosts.isDrawing()) { // Time Erase's ghosts, Made in Heaven's afterimages
             event.setCanRender(TriState.FALSE);
         }
     }

@@ -64,6 +64,13 @@ public final class ModColors {
     public static final int ACCELERATED_RUSH_SPARK = 0xFFC4EEE2;
     /** Sparks where Made in Heaven's Rapid Strikes land: the same light blue as the rush's. */
     public static final int RAPID_STRIKES_SPARK = 0xFFC4EEE2;
+    /**
+     * Afterimages: the see-through copy of the user where a dodged hit lands, in the feathers' light blue (alpha: how
+     * solid it is at the brightest of its flicker).
+     */
+    public static final int AFTERIMAGE = 0xB0C4EEE2;
+    /** The dust it breaks into: the same light blue, like the rush's. */
+    public static final int AFTERIMAGE_DUST = 0xFFC4EEE2;
     /** The knives' trails of light: white like the rush's beams. */
     public static final int KNIFE_TRAIL = 0xFFFFFFFF;
     /** The user's screen during it, all white like the beams (the user's ask): the speed lines from the edges, the edge

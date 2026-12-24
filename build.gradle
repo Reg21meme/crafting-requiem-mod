@@ -78,6 +78,11 @@ neoForge {
         gameTestServer {
             type = "gameTestServer"
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+            // -PtestDir=run-gametest runs the tests in a folder of their own, with a fresh config: they can run while
+            // the game is open (both watch run/config, and a client built from older code fights over the file)
+            if (providers.gradleProperty('testDir').isPresent()) {
+                gameDirectory = project.file(providers.gradleProperty('testDir').get())
+            }
         }
 
         // Dev only: plays Made in Heaven's moves in a copy of run/saves/New World, saves screenshots to

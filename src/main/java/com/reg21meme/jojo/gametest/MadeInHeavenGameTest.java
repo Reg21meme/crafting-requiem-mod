@@ -19,15 +19,18 @@ import com.reg21meme.jojo.stand.kingcrimson.Epitaph;
 import com.reg21meme.jojo.stand.madeinheaven.AcceleratedRush;
 import com.reg21meme.jojo.stand.madeinheaven.AcceleratedTime;
 import com.reg21meme.jojo.stand.madeinheaven.AcceleratedWorld;
+import com.reg21meme.jojo.stand.madeinheaven.Afterimages;
 import com.reg21meme.jojo.stand.madeinheaven.KnifeThrow;
 import com.reg21meme.jojo.stand.madeinheaven.RapidStrikes;
 import com.reg21meme.jojo.stand.madeinheaven.UniverseReset;
 import java.util.List;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
@@ -1309,6 +1312,178 @@ public class MadeInHeavenGameTest {
             helper.assertTrue(weatherRule.get() == daylightCycle, "the weather cycle rule changed");
             rule.set(ruleBefore, overworld.getServer());
             weatherRule.set(weatherRuleBefore, overworld.getServer());
+            removePlayer(helper, player);
+            helper.succeed();
+        });
+    }
+
+    // ------------------------------------------------------------------ Afterimages
+
+    /** Rolls of the dodge per chance checked: the count must be within 5 standard deviations of the chance's share. */
+    private static final int ROLLS = 400;
+
+    /** Runs the player back and forth along x, half a block each tick (10 blocks a second). */
+    private static void runBackAndForth(ServerPlayer player, Vec3 at, long tick) {
+        player.setPos(at.x + (tick % 2 == 0 ? 0.25 : -0.25), at.y, at.z);
+    }
+
+    /** Rolls Afterimages {@link #ROLLS} times on this hit and checks the share dodged is the chance's. */
+    private static void assertDodgesAShare(GameTestHelper helper, ServerPlayer player, DamageSource source, double chance,
+                                           String when) {
+        helper.assertTrue(Afterimages.chance(player) == chance,
+                "the dodge chance " + when + " is " + Afterimages.chance(player) + ", not " + chance);
+        int dodged = 0;
+        for (int i = 0; i < ROLLS; i++) {
+            if (Afterimages.dodges(player, source, 4f)) {
+                dodged++;
+            }
+        }
+        double mean = ROLLS * chance;
+        double spread = 5 * Math.sqrt(ROLLS * chance * (1 - chance));
+        helper.assertTrue(Math.abs(dodged - mean) <= spread,
+                when + ": dodged " + dodged + " of " + ROLLS + " hits, expected about " + mean);
+    }
+
+    /** Health lost to one hit with every hit Afterimages can dodge dodged (put back in the same tick). */
+    private static float damageIfEveryHitCanBeDodged(ServerPlayer player, DamageSource source, float amount) {
+        double chance = ModCommonConfig.AFTERIMAGES_CHANCE.get();
+        ModCommonConfig.AFTERIMAGES_CHANCE.set(1.0);
+        try {
+            player.invulnerableTime = 0;
+            player.setHealth(player.getMaxHealth());
+            player.hurt(source, amount);
+            return player.getMaxHealth() - player.getHealth();
+        } finally {
+            player.setHealth(player.getMaxHealth());
+            ModCommonConfig.AFTERIMAGES_CHANCE.set(chance);
+        }
+    }
+
+    /**
+     * Afterimages, Made in Heaven's second passive: running fast, its user dodges afterimagesChance of the hits that
+     * have an attacker (25%), and afterimagesWorldChance (50%) while Accelerated World is on.
+     */
+    @GameTest(template = "empty_3x3x3", timeoutTicks = 30)
+    public static void afterimagesDodgeAShareOfHitsWhileRunning(GameTestHelper helper) {
+        ServerPlayer player = standUser(helper, new Vec3(1.5, 1, 1.0), 0f, ModStands.MADE_IN_HEAVEN.get());
+        Zombie zombie = helper.spawnWithNoFreeWill(EntityType.ZOMBIE, new Vec3(1.5, 1, 2.3));
+        Vec3 at = helper.absoluteVec(new Vec3(1.5, 1, 1.0));
+        long start = helper.getLevel().getGameTime();
+        helper.onEachTick(() -> {
+            long tick = helper.getLevel().getGameTime() - start;
+            runBackAndForth(player, at, tick);
+            if (tick == Afterimages.WINDOW + 2) {
+                helper.assertTrue(Afterimages.speed(player) > 9.9, "running at " + Afterimages.speed(player) + " blocks a second");
+                assertDodgesAShare(helper, player, player.damageSources().mobAttack(zombie),
+                        ModCommonConfig.AFTERIMAGES_CHANCE.get(), "running");
+                helper.assertTrue(acceleratedWorld(player) == StandAbilities.Result.USED, "Accelerated World was not used");
+            } else if (tick == Afterimages.WINDOW + 4) {
+                assertDodgesAShare(helper, player, player.damageSources().mobAttack(zombie),
+                        ModCommonConfig.AFTERIMAGES_WORLD_CHANCE.get(), "during Accelerated World");
+                removePlayer(helper, player);
+                helper.succeed();
+            }
+        });
+    }
+
+    /** During Universe Reset its user, running, dodges afterimagesResetChance of the hits (75%). */
+    @GameTest(template = "empty_3x3x3", batch = "universe_reset", timeoutTicks = 30)
+    public static void afterimagesDodgeMostHitsDuringUniverseReset(GameTestHelper helper) {
+        ServerPlayer player = standUser(helper, new Vec3(1.5, 1, 1.0), 0f, ModStands.MADE_IN_HEAVEN.get());
+        Zombie zombie = helper.spawnWithNoFreeWill(EntityType.ZOMBIE, new Vec3(1.5, 1, 2.3));
+        Vec3 at = helper.absoluteVec(new Vec3(1.5, 1, 1.0));
+        long start = helper.getLevel().getGameTime();
+        helper.onEachTick(() -> {
+            long tick = helper.getLevel().getGameTime() - start;
+            runBackAndForth(player, at, tick);
+            if (tick == 2) {
+                universeReset(helper, player, 200);
+            } else if (tick == Afterimages.WINDOW + 2) {
+                assertDodgesAShare(helper, player, player.damageSources().mobAttack(zombie),
+                        ModCommonConfig.AFTERIMAGES_RESET_CHANCE.get(), "during Universe Reset");
+                removePlayer(helper, player);
+                helper.succeed();
+            }
+        });
+    }
+
+    /**
+     * Afterimages is off while its user stands still and while they block: then even with every hit it can dodge
+     * dodged, a zombie's hit lands; running, it doesn't.
+     */
+    @GameTest(template = "empty_3x3x3", timeoutTicks = SPAWN_INVULNERABLE_TICKS + 30)
+    public static void afterimagesAreOffStandingStillOrBlocking(GameTestHelper helper) {
+        ServerPlayer player = standUser(helper, new Vec3(1.5, 1, 1.0), 0f, ModStands.MADE_IN_HEAVEN.get()); // facing +z
+        Zombie zombie = helper.spawnWithNoFreeWill(EntityType.ZOMBIE, new Vec3(1.5, 1, 2.3)); // in front of them
+        Vec3 at = helper.absoluteVec(new Vec3(1.5, 1, 1.0));
+        long start = helper.getLevel().getGameTime();
+        long ready = SPAWN_INVULNERABLE_TICKS + 2; // the player ignores damage until then
+        helper.onEachTick(() -> {
+            long tick = helper.getLevel().getGameTime() - start;
+            if (tick < ready) {
+                return; // standing still
+            }
+            DamageSource bite = player.damageSources().mobAttack(zombie);
+            if (tick == ready) {
+                helper.assertTrue(Afterimages.speed(player) == 0 && Afterimages.chance(player) == 0,
+                        "standing still, the dodge chance is " + Afterimages.chance(player));
+                helper.assertTrue(damageIfEveryHitCanBeDodged(player, bite, 4f) > 0f, "standing still, a hit was dodged");
+                return;
+            }
+            runBackAndForth(player, at, tick);
+            if (tick == ready + Afterimages.WINDOW + 1) {
+                helper.assertTrue(Afterimages.chance(player) == ModCommonConfig.AFTERIMAGES_CHANCE.get(),
+                        "running, the dodge chance is " + Afterimages.chance(player));
+                helper.assertTrue(damageIfEveryHitCanBeDodged(player, bite, 4f) == 0f, "running, the hit wasn't dodged");
+                StandCombat.setInput(player, false, false, true);
+            } else if (tick == ready + Afterimages.WINDOW + 5) {
+                helper.assertTrue(StandCombat.isBlocking(player), "holding right click did not block");
+                helper.assertTrue(Afterimages.chance(player) == 0, "blocking, the dodge chance is " + Afterimages.chance(player));
+                helper.assertTrue(damageIfEveryHitCanBeDodged(player, bite, 4f) > 0f, "blocking, a hit was dodged");
+                StandCombat.setInput(player, false, false, false);
+                removePlayer(helper, player);
+                helper.succeed();
+            }
+        });
+    }
+
+    /**
+     * What Afterimages can't dodge, with every hit it can dodge dodged and its user running: an explosion (even one
+     * with an attacker), bleeding (Donut Punch's and the knives'), a fall, fire, the void and another Made in Heaven's
+     * Universe Reset hit all land; a zombie's hit and an arrow it shot don't.
+     */
+    @GameTest(template = "empty_3x3x3", timeoutTicks = SPAWN_INVULNERABLE_TICKS + 20)
+    public static void explosionsAndBleedingAlwaysLandThroughAfterimages(GameTestHelper helper) {
+        ServerPlayer player = standUser(helper, new Vec3(1.5, 1, 1.0), 0f, ModStands.MADE_IN_HEAVEN.get());
+        Zombie zombie = helper.spawnWithNoFreeWill(EntityType.ZOMBIE, new Vec3(1.5, 1, 2.3));
+        Vec3 at = helper.absoluteVec(new Vec3(1.5, 1, 1.0));
+        long start = helper.getLevel().getGameTime();
+        long ready = SPAWN_INVULNERABLE_TICKS + 2;
+        helper.onEachTick(() -> {
+            long tick = helper.getLevel().getGameTime() - start;
+            runBackAndForth(player, at, tick);
+            if (tick != ready) {
+                return;
+            }
+            helper.assertTrue(Afterimages.speed(player) >= ModCommonConfig.AFTERIMAGES_MIN_SPEED.get(), "not running");
+            var sources = player.damageSources();
+            Arrow arrow = new Arrow(EntityType.ARROW, helper.getLevel());
+            arrow.setOwner(zombie);
+            helper.assertTrue(damageIfEveryHitCanBeDodged(player, sources.mobAttack(zombie), 4f) == 0f, "a zombie's hit landed");
+            helper.assertTrue(damageIfEveryHitCanBeDodged(player, sources.arrow(arrow, zombie), 4f) == 0f, "an arrow landed");
+            var types = helper.getLevel().registryAccess().registryOrThrow(Registries.DAMAGE_TYPE);
+            List<DamageSource> landing = List.of(
+                    sources.explosion(zombie, zombie),
+                    new DamageSource(types.getHolderOrThrow(ModDamageTypes.BLEEDING)),
+                    new DamageSource(types.getHolderOrThrow(ModDamageTypes.KNIFE_BLEEDING)),
+                    sources.fall(),
+                    sources.onFire(),
+                    sources.fellOutOfWorld(),
+                    sources.source(ModDamageTypes.MADE_IN_HEAVEN_UNIVERSE_RESET, zombie));
+            for (DamageSource source : landing) {
+                helper.assertTrue(damageIfEveryHitCanBeDodged(player, source, 4f) > 0f,
+                        source.getMsgId() + " was dodged");
+            }
             removePlayer(helper, player);
             helper.succeed();
         });

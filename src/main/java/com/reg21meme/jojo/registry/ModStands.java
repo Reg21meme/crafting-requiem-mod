@@ -15,6 +15,7 @@ import com.reg21meme.jojo.stand.kingcrimson.TimeSkip;
 import com.reg21meme.jojo.stand.madeinheaven.AcceleratedRush;
 import com.reg21meme.jojo.stand.madeinheaven.AcceleratedTime;
 import com.reg21meme.jojo.stand.madeinheaven.AcceleratedWorld;
+import com.reg21meme.jojo.stand.madeinheaven.Afterimages;
 import com.reg21meme.jojo.stand.madeinheaven.UniverseReset;
 import com.reg21meme.jojo.stand.madeinheaven.KnifeThrow;
 import com.reg21meme.jojo.stand.madeinheaven.RapidStrikes;
@@ -60,8 +61,8 @@ public final class ModStands {
     public static final StandType.Guard MADE_IN_HEAVEN_GUARD = new StandType.Guard(0.05, 1.35, -60f, 0.35, true);
 
     /**
-     * Made in Heaven, an S-tier Stand: a centaur, with its passive (Accelerated Time), Rapid Strikes (left click),
-     * Accelerated Rush (Z) and Knife Throw (X); its other abilities are still to come.
+     * Made in Heaven, an S-tier Stand: a centaur, with its passives (Accelerated Time and Afterimages), Rapid Strikes
+     * (left click), Accelerated Rush (Z), Knife Throw (X), Accelerated World (C) and Universe Reset (V).
      */
     public static final DeferredHolder<StandType, StandType> MADE_IN_HEAVEN = STANDS.register("made_in_heaven",
             () -> new StandType(StandTier.S, ModEntities.MADE_IN_HEAVEN,
@@ -75,7 +76,7 @@ public final class ModStands {
                                     ModCommonConfig.ACCELERATED_WORLD_COOLDOWN::get, false, AcceleratedWorld::use, AcceleratedWorld.TOGGLE),
                             AbilitySlot.ULTIMATE, new StandAbility("universe_reset", AbilityTier.S,
                                     ModCommonConfig.UNIVERSE_RESET_COOLDOWN::get, false, UniverseReset::use, UniverseReset.TOGGLE)),
-                    List.of(AcceleratedTime.PASSIVE), MADE_IN_HEAVEN_GUARD));
+                    List.of(AcceleratedTime.PASSIVE, Afterimages.PASSIVE), MADE_IN_HEAVEN_GUARD));
 
     public static void register(IEventBus modEventBus) {
         STANDS.register(modEventBus);
