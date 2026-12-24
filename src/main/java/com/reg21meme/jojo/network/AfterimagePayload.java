@@ -7,11 +7,13 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 
 /**
- * Server to everyone who sees a Made in Heaven user (and the user): Afterimages dodged a hit, so a see-through copy of
- * the {@code user} (an entity id), frozen in their pose, flickers at ({@code x}, {@code y}, {@code z}), where the
- * server had them as the hit came, and breaks into dust.
+ * Server to everyone who sees a Made in Heaven user (and the user): a hit went through them, so a see-through copy of
+ * the {@code user} (an entity id), frozen in their pose, flickers {@code (offsetX, offsetZ)} from where they are
+ * ({@code x}, {@code y}, {@code z}: where the server had them as the hit came; the offset points toward where the hit
+ * came from) and breaks into dust.
  */
-public record AfterimagePayload(int user, double x, double y, double z) implements CustomPacketPayload {
+public record AfterimagePayload(int user, double x, double y, double z, float offsetX, float offsetZ)
+        implements CustomPacketPayload {
     public static final Type<AfterimagePayload> TYPE = new Type<>(CraftingRequiem.id("afterimage"));
 
     public static final StreamCodec<ByteBuf, AfterimagePayload> STREAM_CODEC = StreamCodec.composite(
@@ -19,6 +21,8 @@ public record AfterimagePayload(int user, double x, double y, double z) implemen
             ByteBufCodecs.DOUBLE, AfterimagePayload::x,
             ByteBufCodecs.DOUBLE, AfterimagePayload::y,
             ByteBufCodecs.DOUBLE, AfterimagePayload::z,
+            ByteBufCodecs.FLOAT, AfterimagePayload::offsetX,
+            ByteBufCodecs.FLOAT, AfterimagePayload::offsetZ,
             AfterimagePayload::new);
 
     @Override

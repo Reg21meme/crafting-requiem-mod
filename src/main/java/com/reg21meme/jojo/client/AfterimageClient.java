@@ -24,29 +24,30 @@ import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import org.joml.Vector3f;
 
 /**
- * Made in Heaven's afterimages (its Afterimages passive dodged a hit): a light blue see-through copy of the user,
- * frozen in the pose they had as the hit came, flickers where they stood for {@link #LIFE_TICKS}, shedding dust over
- * its last ticks, then breaks into light blue dust. Everyone near sees it, Stand user or not.
+ * Made in Heaven's mirage (its Afterimages passive let a hit through): a light blue see-through copy of the user,
+ * frozen in the pose they had as the hit came, flickers a block toward where the hit came from for
+ * {@link #LIFE_TICKS}, shedding dust over its last ticks, then breaks into light blue dust. Everyone near sees it,
+ * Stand user or not; the user sees their own in front of them when hit from the front.
  *
  * <p>Drawn like the see-through Stands ({@link StandGhostPass}): once the world is on screen, so walls hide it, in the
- * shape of the user's own model ({@link FlatGhosts}, shaded so the limbs read). The user's own is where the server had
- * them (just behind where they are now); anyone else's is where this client draws them as it arrives, so it never
- * shows up ahead of a runner. A copy right on the camera fades out ({@link #NEAR_HIDDEN}..{@link #NEAR_VISIBLE}), so
- * the user's own never fills their view.
+ * shape of the user's own model ({@link FlatGhosts}, shaded so the limbs read). The user's own is placed from where
+ * the server had them; anyone else's from where this client draws them as it arrives, so it never shows up ahead of a
+ * runner. Only a copy right on the camera fades out ({@link #NEAR_HIDDEN}..{@link #NEAR_VISIBLE}).
  */
 @EventBusSubscriber(modid = CraftingRequiem.MODID, value = Dist.CLIENT)
 public final class AfterimageClient {
-    /** Ticks an afterimage flickers before it breaks into dust (half a second). */
-    static final int LIFE_TICKS = 10;
-    /** How solid it is in each tick of its life: a flicker that dies down. */
-    private static final float[] FLICKER = {1.0f, 0.45f, 0.95f, 0.35f, 0.85f, 0.5f, 0.7f, 0.25f, 0.55f, 0.2f};
+    /** Ticks a mirage flickers before it breaks into dust (0.7 s). */
+    static final int LIFE_TICKS = 14;
+    /** How solid it is in each tick of its life: steady at first, then a flicker that dies down. */
+    private static final float[] FLICKER = {1.0f, 1.0f, 0.95f, 0.6f, 0.95f, 0.45f, 0.9f, 0.4f, 0.8f, 0.35f, 0.65f, 0.25f,
+            0.5f, 0.2f};
     /** Over its last ticks it sheds this much dust a tick; then the rest bursts out as it breaks. */
     private static final int SHED_TICKS = 4;
     private static final int SHED_DUST = 5;
     private static final int BURST_DUST = 45;
     /** Within this of the camera (blocks, from its hitbox) it isn't drawn; from {@link #NEAR_VISIBLE} it is whole. */
-    private static final double NEAR_HIDDEN = 0.3;
-    private static final double NEAR_VISIBLE = 1.2;
+    private static final double NEAR_HIDDEN = 0.1;
+    private static final double NEAR_VISIBLE = 0.45;
     private static final DustParticleOptions DUST = new DustParticleOptions(new Vector3f(
             (ModColors.AFTERIMAGE_DUST >> 16 & 0xFF) / 255f, (ModColors.AFTERIMAGE_DUST >> 8 & 0xFF) / 255f,
             (ModColors.AFTERIMAGE_DUST & 0xFF) / 255f), 1.0f);
@@ -99,7 +100,7 @@ public final class AfterimageClient {
             return; // not loaded here
         }
         Vec3 at = user == mc.player ? new Vec3(payload.x(), payload.y(), payload.z()) : user.position();
-        IMAGES.add(new Afterimage(user, at));
+        IMAGES.add(new Afterimage(user, at.add(payload.offsetX(), 0, payload.offsetZ())));
     }
 
     @SubscribeEvent
