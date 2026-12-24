@@ -27,6 +27,7 @@ public class CraftingRequiemClient {
         modEventBus.addListener(AcceleratedRushOverlay::register); // above Epitaph's
         modEventBus.addListener(RacingClock::register); // above Epitaph's too, so under the rush's (registered after it)
         modEventBus.addListener(UniverseResetClient::register); // above everything
+        modEventBus.addListener(RacingClock::registerShards); // the racing clock's shatter, over the reset's flash
         modEventBus.addListener(UniverseResetCracks::addLayers);
         modEventBus.addListener(CraftingRequiemClient::registerParticles);
         modEventBus.addListener(KnifeThrowClient::addLayers); // the knives in a throwing player's hand

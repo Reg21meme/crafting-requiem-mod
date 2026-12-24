@@ -25,8 +25,12 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
  * clouds are drawn from; the real time (and the server's) never changes. The clouds are this client's own anyway (each
  * draws them from its own tick count), so they never go back: they slow down with the sky and stay where they got to.
  *
- * <p>When it stops, the sky doesn't jump back: it keeps going, slowing down, on to the next whole day past where it was,
- * so it lands on the real time of day; then the offset is dropped (the moon's phase is back to the real one).
+ * <p>It never jumps back, and it doesn't race on past the end either (the user's ask: the end "needs to slow down, not
+ * go forward"): the server says when Accelerated World runs out, and the sky plans its race so that it slows down over
+ * the last {@link #BRAKE_TICKS} and lands on the real time of day (a whole number of days on) as it does, going a little
+ * faster or slower than the set speed meanwhile to get there. Ended early (C again, G, ...) or left behind, it starts
+ * slowing down at once, on to the next whole day ({@link #brakeEarly}). Then the offset is dropped (the moon's phase is
+ * back to the real one).
  *
  * <p>Its sky has a weather of its own (the user's ask: during Accelerated World the weather comes and goes): the server
  * races a copy of the real weather at the sky's speed and says when it rains and thunders; {@code ClientLevelMixin}
@@ -41,10 +45,14 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 @EventBusSubscriber(modid = CraftingRequiem.MODID, value = Dist.CLIENT)
 public final class AcceleratedSkyClient {
     private static final double DAY = 24000;
-    /** Once stopped, the sky slows down toward the real time: it covers this share of what is left each tick... */
-    private static final double SETTLE = 0.12;
-    /** ...plus this much, so it gets there. Day ticks per tick. */
-    private static final double SETTLE_MIN = 4;
+    /** The racing sky slows down over Accelerated World's last this many ticks, landing on the real time as it ends. */
+    private static final int BRAKE_TICKS = 30;
+    /** Ended early, the sky slows down over about this many ticks (more or fewer, to land on a whole day)... */
+    private static final double EARLY_BRAKE_TICKS = 30;
+    /** ...never fewer than this (else it goes on a day more)... */
+    private static final int EARLY_BRAKE_MIN = 8;
+    /** ...nor more than this (only with a very slow sky speed set). */
+    private static final int EARLY_BRAKE_MAX = 100;
     /** How far the clouds drift for each tick of time (blocks: {@code LevelRenderer.renderClouds}). */
     private static final double CLOUD_DRIFT = 0.03;
     /** The clouds' pattern repeats every 2048 cells of 12 blocks, so their offset is kept under that. */
@@ -54,10 +62,20 @@ public final class AcceleratedSkyClient {
     /** In its storm, one tick in this many a distant lightning flash and thunder (about every 1.5 s). */
     private static final int THUNDER_EVERY = 30;
 
-    /** Day ticks per tick while it races; 0 when it doesn't (it may still be settling). */
+    /** Day ticks per tick while it races, as the server says; 0 when it doesn't (it may still be slowing down). */
     private static double speed;
-    /** The fastest the sky went this time, so it doesn't speed up as it settles. */
-    private static double lastSpeed;
+    /** When the Accelerated World it races for runs out (game time), as the server said. */
+    private static long endsAt;
+    /**
+     * The race's plan, while it has one: the sky moves on to {@link #target} (an offset of whole days: the real time of
+     * day) in {@link #planLeft} ticks, at an even pace, then slowing down over the last {@link #brakeTicks} of them;
+     * {@link #brakeShape} 0 eases in and out, above 0 the speed falls like (ticks left)^shape (fastest at first).
+     */
+    private static boolean planned;
+    private static double target;
+    private static int planLeft;
+    private static int brakeTicks;
+    private static double brakeShape;
     /** How far the drawn sky is ahead of the real time, in day ticks, this tick and the last. */
     private static double offset;
     private static double offsetO;
@@ -79,9 +97,8 @@ public final class AcceleratedSkyClient {
 
     public static void onPayload(AcceleratedSkyPayload payload) {
         speed = Math.max(0, payload.dayTicksPerTick());
+        ClientLevel level = Minecraft.getInstance().level;
         if (speed > 0) {
-            lastSpeed = speed;
-            ClientLevel level = Minecraft.getInstance().level;
             if (!ownWeather && level != null) { // from the real weather as it is, so nothing jumps
                 rain = rainO = level.rainLevel;
                 thunder = thunderO = level.thunderLevel;
@@ -89,7 +106,72 @@ public final class AcceleratedSkyClient {
             }
             wantRain = payload.raining();
             wantThunder = payload.thundering();
+            if (!planned || payload.endsAt() != endsAt) { // a new one: plan it (not again for a weather change)
+                endsAt = payload.endsAt();
+                planRace(level == null ? 0 : (int) Mth.clamp(endsAt - level.getGameTime(), 0, Integer.MAX_VALUE));
+            }
+        } else if (planned && planLeft == 0) {
+            planned = false; // it had landed already
+        } else if (!planned || planLeft > brakeTicks) {
+            brakeEarly(); // over while it still raced: slow down now
+        } // else it is slowing down already, and lands as planned
+    }
+
+    /** Plans the race to land on the real time of day in {@code ticks}, at about the set speed until it slows down. */
+    private static void planRace(int ticks) {
+        planned = true;
+        planLeft = ticks;
+        brakeTicks = BRAKE_TICKS;
+        brakeShape = 0;
+        double wouldGet = offset + speed * weightLeft(); // where the set speed would get it
+        target = Math.max(Math.ceil(offset / DAY), Math.round(wouldGet / DAY)) * DAY; // the nearest whole day on
+    }
+
+    /**
+     * Ended early (or left behind): the sky slows down at once, on to the next whole day. Its speed falls like
+     * (ticks left)^shape from how fast it goes now, which covers that speed x ticks / (shape + 1): about
+     * {@link #EARLY_BRAKE_TICKS}, the shape fitted to the distance (dropping faster for a shorter one).
+     */
+    private static void brakeEarly() {
+        double distance = Math.ceil(offset / DAY) * DAY - offset;
+        if (distance < 1e-6) {
+            planned = false;
+            offset = offsetO = 0; // on the real time already (whole days on)
+            return;
         }
+        double pace = Math.max(1, offset - offsetO);
+        double shape = 1;
+        int ticks = 1;
+        for (int more = 0; more < 2; more++, distance += DAY) {
+            shape = Mth.clamp(EARLY_BRAKE_TICKS * pace / distance - 1, 1, 6);
+            ticks = (int) Math.ceil((shape + 1) * distance / pace);
+            if (ticks >= EARLY_BRAKE_MIN) {
+                break;
+            }
+        }
+        planned = true;
+        target = offset + distance;
+        planLeft = brakeTicks = Mth.clamp(ticks, 1, EARLY_BRAKE_MAX);
+        brakeShape = shape;
+    }
+
+    /** How much of the rest of the plan's way it covers {@code ticksLeft} ticks before the end (1 at an even pace). */
+    private static double weight(int ticksLeft) {
+        if (ticksLeft > brakeTicks) {
+            return 1;
+        }
+        return brakeShape == 0
+                ? (1 - Math.cos(Math.PI * ticksLeft / (brakeTicks + 1))) / 2
+                : Math.pow((double) ticksLeft / brakeTicks, brakeShape);
+    }
+
+    /** The weights of every tick the plan has left. */
+    private static double weightLeft() {
+        double sum = Math.max(0, planLeft - brakeTicks);
+        for (int m = Math.min(planLeft, brakeTicks); m >= 1; m--) {
+            sum += weight(m);
+        }
+        return sum;
     }
 
     /** The rain level this client draws ({@code real}: the level's own); the sky's own while it has one. */
@@ -180,18 +262,17 @@ public final class AcceleratedSkyClient {
         }
         offsetO = offset;
         cloudOffsetO = cloudOffset;
+        if (!planned && speed == 0 && offset != 0) {
+            brakeEarly();
+        }
         double step = 0; // how many day ticks the drawn sky runs ahead this tick
         boolean landed = false;
-        if (speed > 0) {
+        if (planned && planLeft > 0) {
+            step = (target - offset) * weight(planLeft) / weightLeft(); // what is left, shared out as planned
+            landed = --planLeft == 0;
+        } else if (!planned) {
             step = speed;
-        } else if (offset != 0) {
-            double left = Math.ceil(offset / DAY) * DAY - offset;
-            step = Math.min(lastSpeed, left * SETTLE + SETTLE_MIN);
-            if (step >= left) {
-                step = left;
-                landed = true;
-            }
-        }
+        } // else it has landed, and waits for the server to say it is over
         offset += step;
         cloudOffset += step * CLOUD_DRIFT; // the clouds drift with the drawn time, as they do with the real
         float racing = racingDayTimePerTick(mc.level); // the real day racing (a Universe Reset): them too
@@ -201,9 +282,11 @@ public final class AcceleratedSkyClient {
         if (landed) {
             offset = 0; // back on the real time: whole days on, so drop them
             offsetO = 0;
+            planned = speed > 0; // the server may say it is over a tick later: till then it stays here
         } else if (offset >= DAY * 64) { // keep it small (the same sky, a few moon phases on)
             offset -= DAY * 64;
             offsetO -= DAY * 64;
+            target -= DAY * 64;
         }
         if (cloudOffset >= CLOUD_WRAP) { // the same clouds, a whole pattern on
             cloudOffset -= CLOUD_WRAP;
@@ -250,6 +333,7 @@ public final class AcceleratedSkyClient {
     @SubscribeEvent
     static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
         speed = 0;
+        planned = false;
         offset = 0;
         offsetO = 0;
         ownWeather = false;

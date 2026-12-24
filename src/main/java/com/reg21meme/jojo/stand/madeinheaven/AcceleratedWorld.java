@@ -155,7 +155,7 @@ public final class AcceleratedWorld {
                 ? RacingWeather.of(player.server.getWorldData().overworldData()) : null;
         int duration = ModCommonConfig.ACCELERATED_WORLD_DURATION.get();
         ACTIVE.put(player.getUUID(), new Session(player.level().getGameTime() + duration, weather));
-        send(player, RacingClockPayload.starting(duration)); // the racing clock on the user's screen
+        send(player, RacingClockPayload.starting(duration, false)); // the racing clock on the user's screen
         return true;
     }
 
@@ -480,7 +480,7 @@ public final class AcceleratedWorld {
                 if (user != null) {
                     RacingWeather weather = session.weather;
                     AcceleratedSkyPayload racing = new AcceleratedSkyPayload(speed,
-                            weather != null && weather.raining(), weather != null && weather.thundering());
+                            weather != null && weather.raining(), weather != null && weather.thundering(), session.endsAt);
                     for (ServerPlayer viewer : skyViewers(user, radius)) {
                         wanted.put(viewer.getUUID(), viewer);
                         skies.put(viewer.getUUID(), racing);

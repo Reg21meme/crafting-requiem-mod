@@ -207,7 +207,7 @@ public final class UniverseReset {
         ACTIVE.put(player.getUUID(), session);
         SERVER_FIELDS.put(session.userId, new Field(session.radius, session.rate));
         sendToAll(player.server, new UniverseResetFieldPayload(session.userId, (float) session.radius, (float) session.rate));
-        send(player, RacingClockPayload.starting(session.duration)); // the racing clock on the user's screen
+        send(player, RacingClockPayload.starting(session.duration, true)); // the racing clock, its glass cracking
         return true;
     }
 
@@ -288,7 +288,7 @@ public final class UniverseReset {
 
     /** The reset (its time ran out, or V again): the stored hits land, a new day dawns, everyone sees the flash. */
     private static void reset(ServerPlayer user, Session session) {
-        end(user);
+        end(user, RacingClockPayload.SHATTER); // the racing clock shatters
         MinecraftServer server = user.server;
         session.stored.forEach((id, stored) -> {
             if (find(server, id) instanceof LivingEntity target && target.isAlive()) {
@@ -312,10 +312,10 @@ public final class UniverseReset {
 
     /** Cancelled (G, death, a dimension change, a respawn): no reset, the stored hits are lost. */
     private static void cancel(ServerPlayer user) {
-        end(user);
+        end(user, RacingClockPayload.OVER); // the cracked clock just fades
     }
 
-    private static void end(ServerPlayer user) {
+    private static void end(ServerPlayer user, RacingClockPayload clock) {
         Session session = ACTIVE.remove(user.getUUID());
         if (session == null) {
             return;
@@ -323,7 +323,7 @@ public final class UniverseReset {
         SERVER_FIELDS.remove(session.userId);
         sendToAll(user.server, UniverseResetFieldPayload.over(session.userId));
         send(user, UniverseResetCracksPayload.CLEAR);
-        send(user, RacingClockPayload.OVER); // at a reset it shows the new day's 6:00 as it goes
+        send(user, clock);
         StandAbilities.startCooldown(user, SLOT);
     }
 

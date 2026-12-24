@@ -18,6 +18,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.stream.Collectors;
+import com.reg21meme.jojo.client.AcceleratedSkyClient;
 import com.reg21meme.jojo.client.ModKeyMappings;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.KeyMapping;
@@ -214,9 +215,10 @@ final class ScreenshotTour {
             case 345 -> shot(mc, "49_knives_stand_back");
             case 351 -> shot(mc, "50_knives_left_striking_again");
             case 353 -> holdAttack(false);
-            // Accelerated World (C): the sky races (noon, a day every 2 s), then C again and it glides on to noon
+            // Accelerated World (C): the sky races (noon, a day every 2 s), then runs out (cut to 3 s for the tour): it
+            // slows down over its last 1.5 s and lands on the real time (noon) as it ends
             case 356 -> skyAgain(mc);
-            case 358 -> world(mc);
+            case 358 -> worldFor(mc, 60);
             case 360 -> shot(mc, "51_world_noon");
             case 367 -> shot(mc, "52_world_sunset");
             case 374 -> shot(mc, "53_world_night");
@@ -226,9 +228,11 @@ final class ScreenshotTour {
                 shot(mc, "54a_world_own_rain");
                 logWeather(mc, "C's sky");
             }
-            case 394 -> world(mc);
-            case 400 -> {
-                shot(mc, "55_world_settling");
+            case 400 -> skyShot(mc, "55_world_slowing");
+            case 408 -> skyShot(mc, "55a_world_slowing_more");
+            case 414 -> skyShot(mc, "55b_world_nearly_there");
+            case 421 -> {
+                skyShot(mc, "55c_world_landed");
                 logWeather(mc, "after C");
             }
             case 445 -> shot(mc, "56_world_settled");
@@ -268,7 +272,9 @@ final class ScreenshotTour {
             // a storm right before the reset (forced, to show it clearing; the race's own rain is random)
             case 674 -> onServer(mc, player -> player.serverLevel().setWeatherParameters(0, 999999, true, true));
             case 686 -> weatherShot(mc, "60_reset_storm_before_it");
-            case 692 -> shot(mc, "61_reset_flash");
+            case 692 -> shot(mc, "61_reset_flash"); // the racing clock shatters over it
+            case 695 -> shot(mc, "61a_reset_clock_shattering");
+            case 699 -> shot(mc, "61b_reset_clock_falling");
             case 704 -> shot(mc, "62_reset_flash_fading");
             case 740 -> weatherShot(mc, "63_reset_sunrise");
             case 742 -> {
@@ -422,8 +428,21 @@ final class ScreenshotTour {
         onServer(mc, player -> log("Z", StandAbilities.use(player, AbilitySlot.ABILITY_1, AbilityInput.NONE)));
     }
 
-    private static void world(Minecraft mc) {
-        onServer(mc, player -> log("C", StandAbilities.use(player, AbilitySlot.ABILITY_3, AbilityInput.NONE)));
+    /** C, lasting {@code ticks} (the setting changed for the press only, in memory, so it runs out within the stage). */
+    private static void worldFor(Minecraft mc, int ticks) {
+        onServer(mc, player -> {
+            int was = ModCommonConfig.ACCELERATED_WORLD_DURATION.get();
+            ModCommonConfig.ACCELERATED_WORLD_DURATION.set(ticks);
+            log("C", StandAbilities.use(player, AbilitySlot.ABILITY_3, AbilityInput.NONE));
+            ModCommonConfig.ACCELERATED_WORLD_DURATION.set(was);
+        });
+    }
+
+    /** A shot, with the time of day the sky shows and how fast it moves (day ticks a tick). */
+    private static void skyShot(Minecraft mc, String name) {
+        shot(mc, name);
+        LOGGER.info("Screenshot tour: {}: sky at {} day ticks, moving {} a tick", name,
+                Math.round(AcceleratedSkyClient.clockTime(mc.level, 0f) % 24000), Math.round(AcceleratedSkyClient.clockSpeed(mc.level)));
     }
 
     /** Running away from the mobs: sideways (to the left, so the trail goes across the view) or sprinting forward. */
