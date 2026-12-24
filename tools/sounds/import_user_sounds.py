@@ -267,13 +267,22 @@ IMPORTS = [
         ("king_crimson/king_crimson_donut_affect2.mp3", "donut_punch_effect2"),
         ("king_crimson/king_crimson_donut_affect3.mp3", "donut_punch_effect3"),
     ], window=0.7),
+    # The user calling Made in Heaven out. Everyone nearby hears it (StandSounds.playVoice).
+    Import("made_in_heaven.summon_voice", "made_in_heaven", VOICE_LUFS, [
+        ("made_in_heaven/mih_summon_voice1.mp3", "summon_voice1"),
+    ]),
+    # Made in Heaven coming out, at the same moment as the voice. Only Stand users hear it.
+    Import("made_in_heaven.summon_effect", "made_in_heaven", EFFECT_LUFS, [
+        ("made_in_heaven/mih_summon_affect1.mp3", "summon_effect1"),
+    ], window=OVERLAP, max_seconds=EFFECT_MAX),
 ]
 
 # (voice group, effect group) pairs that start at the same moment: checked at the end
 MIX_CHECKS = [("king_crimson.summon_voice", "king_crimson.summon_effect"),
               ("king_crimson.summon_voice", "king_crimson.time_erase_user_effect"),
               ("king_crimson.epitaph_voice", "king_crimson.epitaph_effect"),
-              ("king_crimson.donut_punch_voice", "king_crimson.donut_punch_effect")]
+              ("king_crimson.donut_punch_voice", "king_crimson.donut_punch_effect"),
+              ("made_in_heaven.summon_voice", "made_in_heaven.summon_effect")]
 
 
 # ---------------------------------------------------------------- loudness (ITU-R BS.1770)

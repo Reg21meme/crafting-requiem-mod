@@ -13,9 +13,9 @@ Each Stand has its own folder here, named after the Stand: `audio/king_crimson/`
 
 ## Made in Heaven (`audio/made_in_heaven/`)
 
-- **Done:** Knife Throw: the throw (2 takes) and the hit (3). Both were made by `tools/sounds/make_knife_sounds.py`, not recorded.
-- **Wanted:** everything else, all silent now. Name the files like King Crimson's, e.g. `made_in_heaven_summon_voice1.mp3` or `made_in_heaven_summon_affect1.mp3`:
-  - **Summon (G):** voice, summon effect, unsummon effect.
+- **Done:** summon voice (1 take) and summon effect (1). Knife Throw: the throw (2 takes) and the hit (3). Both Knife Throw sounds were made by `tools/sounds/make_knife_sounds.py`, not recorded.
+- **Wanted:** everything else, all silent now. Name the files like the summon's, e.g. `mih_summon_voice2.mp3` or `mih_unsummon_affect1.mp3`:
+  - **Summon (G):** the unsummon effect, and more takes of the voice and effect if you want them to vary.
   - **Rapid Strikes (left click):** the strike (swing and hit) and the fifth hit's slam.
   - **Accelerated Rush (Z):** the dashes (a voice too, if you want one).
   - **Accelerated World (C):** voice and effect as it starts, plus maybe a fast ticking clock while it lasts.

@@ -232,5 +232,17 @@
     "sounds": [
       "craftingrequiem:made_in_heaven/knife_hit3"
     ]
+  },
+  "made_in_heaven.summon_voice1": {
+    "subtitle": "subtitles.craftingrequiem.made_in_heaven.summon_voice",
+    "sounds": [
+      "craftingrequiem:made_in_heaven/summon_voice1"
+    ]
+  },
+  "made_in_heaven.summon_effect1": {
+    "subtitle": "subtitles.craftingrequiem.made_in_heaven.summon_effect",
+    "sounds": [
+      "craftingrequiem:made_in_heaven/summon_effect1"
+    ]
   }
 }

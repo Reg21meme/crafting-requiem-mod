@@ -70,6 +70,10 @@ public final class ModSounds {
      * Everyone nearby hears it. (Sticking in a block makes the block's own hit sound.)
      */
     public static final SoundTakes MADE_IN_HEAVEN_KNIFE_HIT = takes("made_in_heaven.knife_hit", 3);
+    /** Made in Heaven's user calling it out. Everyone nearby hears it. */
+    public static final SoundTakes MADE_IN_HEAVEN_SUMMON_VOICE = takes("made_in_heaven.summon_voice", 1);
+    /** Made in Heaven coming out, at the same moment as the voice. Only Stand users hear it. */
+    public static final SoundTakes MADE_IN_HEAVEN_SUMMON_EFFECT = takes("made_in_heaven.summon_effect", 1);
 
     private static SoundTakes takes(String name, int count) {
         List<DeferredHolder<SoundEvent, SoundEvent>> takes = new ArrayList<>();

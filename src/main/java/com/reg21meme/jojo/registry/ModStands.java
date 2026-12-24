@@ -64,7 +64,9 @@ public final class ModStands {
      * Accelerated Rush (Z) and Knife Throw (X); its other abilities are still to come.
      */
     public static final DeferredHolder<StandType, StandType> MADE_IN_HEAVEN = STANDS.register("made_in_heaven",
-            () -> new StandType(StandTier.S, ModEntities.MADE_IN_HEAVEN, StandType.Sounds.NONE, RapidStrikes.basicAttack(),
+            () -> new StandType(StandTier.S, ModEntities.MADE_IN_HEAVEN,
+                    new StandType.Sounds(ModSounds.MADE_IN_HEAVEN_SUMMON_VOICE, ModSounds.MADE_IN_HEAVEN_SUMMON_EFFECT, null),
+                    RapidStrikes.basicAttack(),
                     Map.of(AbilitySlot.ABILITY_1, new StandAbility("accelerated_rush", AbilityTier.A,
                                     ModCommonConfig.ACCELERATED_RUSH_COOLDOWN::get, false, AcceleratedRush::use, AcceleratedRush.TOGGLE),
                             AbilitySlot.ABILITY_2, new StandAbility("knife_throw", AbilityTier.B,
