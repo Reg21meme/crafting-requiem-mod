@@ -20,6 +20,7 @@ there is one.
 import argparse
 import html
 import json
+import os
 import sys
 import webbrowser
 from pathlib import Path
@@ -123,6 +124,24 @@ SLOTS = [
 SHORT = {"unsummon": "unsummon", "strike": "strike", "finisher": "slam", "rush": "rush", "mirage": "mirage",
          "world_start": "C start", "world_loop": "during C", "world_end": "C end", "reset_start": "V start",
          "reset_loop": "during V", "reset": "the reset", "crack": "crack", "shatter": "shatter"}
+
+
+# What the user has chosen (in the game now): shown at the top, played from the game's own files, with the clips
+# they came from. (title, what, clip numbers, sound files under assets/craftingrequiem/sounds/)
+CHOSEN = [
+    ("Summon effect, take 2", "Made in Heaven coming out; it alternates with your first recording.", [23],
+     ["made_in_heaven/summon_effect2"]),
+    ("Unsummon (G again)", "Made in Heaven going back in. Stand users hear it; the two alternate.", [37, 45],
+     ["made_in_heaven/unsummon_effect1", "made_in_heaven/unsummon_effect2"]),
+    ("The clock shatters (the reset)", "The racing clock breaking at Universe Reset's reset. Its user hears it.", [44],
+     ["made_in_heaven/clock_shatter1"]),
+]
+DECIDED = {"unsummon", "shatter"}  # slots that have their sound: no candidates any more
+# Slots whose candidates are made, not cut, by another script: they show those instead of clips, and the clips
+# they're made from aren't anyone's candidates.
+MADE = {"rush", "crack"}
+RUSH_SOURCES = {"a": [29], "b": [54, 55, 56]}  # make_rush_sounds.VERSIONS' clips
+GAME_SOUNDS = ROOT / "src" / "main" / "resources" / "assets" / "craftingrequiem" / "sounds"
 
 
 # ---------------------------------------------------------------- cutting
@@ -265,10 +284,16 @@ def slot_scores(sims, owner, lengths):
     return z
 
 
-def assign(scores):
-    """slot index -> clip indices, best first; every clip in at most MAX_SLOTS_PER_CLIP slots."""
+def assign(scores, taken=()):
+    """slot index -> clip indices, best first; every clip in at most MAX_SLOTS_PER_CLIP slots. Decided and made slots
+    get none, and the clips in `taken` (indices: chosen, or made into something) go in no slot."""
     picked = {i: [] for i in range(len(SLOTS))}
     uses = np.zeros(scores.shape[0], dtype=int)
+    for c in taken:
+        uses[c] = MAX_SLOTS_PER_CLIP
+    for i, slot in enumerate(SLOTS):
+        if slot[0] in DECIDED | MADE:
+            picked[i] = [None] * MAX_CANDIDATES  # full: nothing more goes in
     order = sorted(((scores[c, s], s, c) for c in range(scores.shape[0]) for s in range(len(SLOTS))), reverse=True)
     for need_good in (True, False):
         for score, s, c in order:
@@ -281,7 +306,7 @@ def assign(scores):
             picked[s].append(c)
             uses[c] += 1
     for s in picked:
-        picked[s].sort(key=lambda c: -scores[c, s])
+        picked[s] = sorted((c for c in picked[s] if c is not None), key=lambda c: -scores[c, s])
     return picked
 
 
@@ -322,46 +347,117 @@ def stamp(seconds):
     return f"{int(seconds // 60)}:{seconds % 60:05.2f}"
 
 
-def card(clip, slot_key, wave):
+def tile(cid, label, src, length, wave, slot_key, extra="", pick=True, wide=False):
+    """A playable card; with `pick`, a Pick button that picks `cid` for `slot_key`."""
+    button = '<button class="pick" title="use this here">Pick</button>' if pick else ""
+    return (f'<div class="clip{" wide" if wide else ""}" data-id="{html.escape(cid)}" data-slot="{slot_key}">'
+            f'<button class="play" data-src="{html.escape(src)}">'
+            f'<span class="num">{html.escape(label)}</span><span class="len">{length:.2f}s</span>{wave}'
+            f'<span class="progress"></span></button>{extra.replace("{{PICK}}", button)}</div>')
+
+
+def card(clip, slot_key, wave, pick=True):
+    """A clip from the file."""
     hears = ", ".join(SHORT[k] for k in clip["top"])
     if clip["twins"]:
         hears += " · sounds like " + ", ".join(f"#{n}" for n in clip["twins"])
-    return (f'<div class="clip" data-n="{clip["n"]}" data-slot="{slot_key}">'
-            f'<button class="play" data-src="candidates/clips/{clip["n"]:02d}.ogg">'
-            f'<span class="num">#{clip["n"]}</span><span class="len">{clip["length"]:.2f}s</span>{wave}'
-            f'<span class="progress"></span></button>'
-            f'<div class="under"><span class="at" title="where it is in your file">at {stamp(clip["start"])}</span>'
-            f'<button class="pick" title="use this clip here">Pick</button></div>'
-            f'<div class="hears" title="what the listening model thinks it suits most">{html.escape(hears)}</div></div>')
+    extra = (f'<div class="under"><span class="at" title="where it is in your file">at {stamp(clip["start"])}</span>'
+             '{{PICK}}</div>'
+             f'<div class="hears" title="what the listening model thinks it suits most">{html.escape(hears)}</div>')
+    return tile(f'#{clip["n"]}', f'#{clip["n"]}', f'candidates/clips/{clip["n"]:02d}.ogg', clip["length"], wave,
+                slot_key, extra, pick).replace('class="clip', f'data-n="{clip["n"]}" class="clip', 1)
+
+
+def sound_tile(path, label, slot_key, cid=None, note="", wide=False):
+    """A sound file (made, or the game's own); with `cid`, it can be picked as that."""
+    x, rate = sf.read(path)
+    src = Path(os.path.relpath(path, PAGE.parent)).as_posix()
+    extra = f'<div class="under"><span class="at">{html.escape(note)}</span>{{{{PICK}}}}</div>'
+    return tile(cid or label, label, src, len(x) / rate, waveform_svg(x), slot_key, extra, cid is not None, wide)
+
+
+def slot_block(key, title, what, who, fits, inner, none=True):
+    button = f'<button class="none" data-slot="{key}">Nothing fits</button>' if none else ""
+    return f"""
+    <section class="slot" data-slot="{key}">
+      <header><div><h3>{html.escape(title)}</h3><p>{what}</p></div>
+        <div class="meta"><span class="who">{html.escape(who)}</span>{fits}{button}</div></header>
+      {inner}
+    </section>"""
+
+
+def chosen_block(clips, waves):
+    rows = []
+    for title, what, numbers, files in CHOSEN:
+        game = "".join(sound_tile(GAME_SOUNDS / f"{f}.ogg", f"in game: {f.split('/')[-1]}", "") for f in files)
+        source = "".join(card(clips[n - 1], "", waves[n - 1], pick=False) for n in numbers)
+        rows.append(f"""
+    <section class="slot chosen"><header><div><h3>{html.escape(title)}</h3><p>{html.escape(what)}</p></div>
+      <div class="meta"><span class="who">in the game now</span></div></header>
+      <div class="clips">{game}{source}</div></section>""")
+    return "<h2>Chosen</h2><p class=\"note\">Your picks, in the game now: the game's own files, then the clips they came from.</p>" + "".join(rows)
+
+
+def rush_block(clips, waves):
+    from make_rush_sounds import OUT as MADE_DIR, VERSIONS
+    inner = []
+    for key, (title, spans) in VERSIONS.items():
+        whole = sound_tile(MADE_DIR / f"rush_{key}.ogg", f"Version {key.upper()}: the whole rush", "rush",
+                           f"version {key.upper()}", "all 9 dashes, as in the game", wide=True)
+        swishes = "".join(sound_tile(MADE_DIR / f"rush_{key}{i}.ogg", f"swish {i}", "rush", note=f"dashes {i}, {i + 3}, {i + 6}")
+                          for i in range(1, len(spans) + 1))
+        sources = "".join(card(clips[n - 1], "", waves[n - 1], pick=False) for n in RUSH_SOURCES[key])
+        inner.append(f'<h4>Version {key.upper()}: {html.escape(title)}</h4><div class="clips">{whole}{swishes}{sources}</div>')
+    return slot_block("rush", "Accelerated Rush (Z)",
+                      "9 dashes of white light, one every 0.1 s. Each version plays its three swishes one per dash, "
+                      "in turn (1, 2, 3, 1, 2, 3, 1, 2, 3). <b>Pick the version you want.</b>",
+                      "Everyone near", "", "".join(inner))
+
+
+def crack_block():
+    from make_crack_sounds import OUT as MADE_DIR, OPTIONS_INFO
+    tiles = "".join(sound_tile(MADE_DIR / f"crack_{key}.ogg", f"{key.upper()}: {name}", "crack", f"crack {key.upper()}", what)
+                    for key, name, what in OPTIONS_INFO)
+    return slot_block("crack", "The clock's glass cracks (during V)",
+                      "6 times as the race speeds up, the racing clock's glass cracks a bit more. Made from #44 (the "
+                      "shatter you picked), so they sound like it. Pick one, or several to alternate (or one for the "
+                      "early stages and a bigger one for the late ones).",
+                      "The user", "", f'<div class="clips">{tiles}</div>')
 
 
 def build_page(clips, picked, waves, source_name):
-    blocks = []
+    blocks = [chosen_block(clips, waves), "<h2>Still to pick</h2>"]
     for s, (key, title, what, who, (low, high), _) in enumerate(SLOTS):
+        if key in DECIDED:
+            continue
+        if key == "rush":
+            blocks.append(rush_block(clips, waves))
+            continue
+        if key == "crack":
+            blocks.append(crack_block())
+            continue
         cards = "".join(card(clips[c], key, waves[c]) for c in picked[s])
-        blocks.append(f"""
-    <section class="slot" data-slot="{key}">
-      <header><div><h3>{html.escape(title)}</h3><p>{html.escape(what)}</p></div>
-        <div class="meta"><span class="who">{html.escape(who)}</span><span class="fits">{low:g}-{high:g}s suits it</span>
-        <button class="none" data-slot="{key}">Nothing fits</button></div></header>
-      <div class="clips">{cards}</div>
-    </section>""")
-    used = {c for cs in picked.values() for c in cs}
-    left = [c for c in range(len(clips)) if c not in used]
-    options = "".join(f'<option value="{key}">{html.escape(title)}</option>' for key, title, *_ in SLOTS)
+        blocks.append(slot_block(key, title, html.escape(what), who, f'<span class="fits">{low:g}-{high:g}s suits it</span>',
+                                 f'<div class="clips">{cards}</div>'))
+    shown = {c for cs in picked.values() for c in cs}
+    shown |= {n - 1 for _, _, numbers, _ in CHOSEN for n in numbers}
+    shown |= {n - 1 for numbers in RUSH_SOURCES.values() for n in numbers}
+    left = [c for c in range(len(clips)) if c not in shown]
+    options = "".join(f'<option value="{key}">{html.escape(title)}</option>' for key, title, *_ in SLOTS
+                      if key not in DECIDED | MADE)
     left_cards = "".join(
         card(clips[c], "", waves[c]).replace(
-            '<button class="pick" title="use this clip here">Pick</button>',
+            '<button class="pick" title="use this here">Pick</button>',
             f'<select class="use"><option value="">Use for...</option>{options}</select>')
         for c in left)
     every = "".join(f'<a href="#" class="jump" data-n="{c["n"]}">#{c["n"]}</a>' for c in clips)
     body = "".join(blocks) + f"""
     <h2>Leftovers</h2>
-    <p class="note">Clips the listening model didn't put in any slot. Use the menu under one to put it in a slot.</p>
+    <p class="note">Clips not in any slot. Use the menu under one to put it in a slot.</p>
     <section class="slot leftovers"><div class="clips">{left_cards or '<p class="note">None: every clip is in a slot above.</p>'}</div></section>
     <p class="note">All {len(clips)} clips, in the order they come in your file: {every}</p>"""
     lead = (f"{len(clips)} clips cut from <b>{html.escape(source_name)}</b>, each played at the game's effect "
-            f"loudness so they compare fairly. Every clip is on this page: in a slot below or in Leftovers.")
+            f"loudness so they compare fairly. Every clip is on this page: chosen, in a slot, or in Leftovers.")
     PAGE.write_text(TEMPLATE.replace("{{LEAD}}", lead).replace("{{BODY}}", body), encoding="utf-8")
 
 
@@ -391,6 +487,9 @@ TEMPLATE = """<!DOCTYPE html>
   button, select { font: inherit; color: inherit; cursor: pointer; }
   .none { background: var(--panel-hi); border: 1px solid var(--line); border-radius: 8px; padding: 5px 10px; font-size: 13px; }
   .none.on { background: #4a2a3a; border-color: var(--pink); }
+  .chosen { border-color: #3d6b5f; }
+  h4 { margin: 16px 0 0; font-size: 15px; color: var(--mint); }
+  .clip.wide { grid-column: span 2; }
   .clips { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; margin-top: 14px; }
   .clip { background: var(--panel-hi); border: 1px solid var(--line); border-radius: 9px; overflow: hidden; }
   .clip.picked { border-color: var(--mint); box-shadow: 0 0 0 1px var(--mint) inset; }
@@ -430,7 +529,11 @@ TEMPLATE = """<!DOCTYPE html>
   <button class="act quiet" id="clear">Clear</button></div></div>
 <script>
   const slots = [...document.querySelectorAll(".slot[data-slot]")].map(s => [s.dataset.slot, s.querySelector("h3").textContent]);
-  const state = JSON.parse(localStorage.getItem("mih-picks") || "{}");  // slot -> {picks: [n...], none: bool}
+  const state = JSON.parse(localStorage.getItem("mih-picks") || "{}");  // slot -> {picks: ["#12", "version A"...], none}
+  for (const key in state) {  // drop slots that are decided or gone; picks saved as bare clip numbers become "#n"
+    if (!slots.some(([k]) => k === key)) { delete state[key]; continue; }
+    state[key].picks = state[key].picks.map(n => typeof n === "number" ? "#" + n : n);
+  }
   let audio = null, playingCard = null;
 
   function stop() {
@@ -452,7 +555,7 @@ TEMPLATE = """<!DOCTYPE html>
   function render() {
     for (const clip of document.querySelectorAll(".clip")) {
       const key = clip.dataset.slot;
-      clip.classList.toggle("picked", !!key && slotState(key).picks.includes(+clip.dataset.n));
+      clip.classList.toggle("picked", !!key && slotState(key).picks.includes(clip.dataset.id));
     }
     for (const [key] of slots) {
       const s = slotState(key), section = document.querySelector(`.slot[data-slot="${key}"]`);
@@ -462,7 +565,7 @@ TEMPLATE = """<!DOCTYPE html>
     }
     const lines = slots.map(([key, title]) => {
       const s = slotState(key);
-      return `${title}: ` + (s.none ? "nothing fits" : s.picks.length ? s.picks.map(n => "#" + n).join(", ") : "-");
+      return `${title}: ` + (s.none ? "nothing fits" : s.picks.length ? s.picks.join(", ") : "-");
     });
     document.getElementById("summary").textContent = "My picks:\\n" + lines.join("\\n");
     localStorage.setItem("mih-picks", JSON.stringify(state));
@@ -476,7 +579,7 @@ TEMPLATE = """<!DOCTYPE html>
     const playButton = e.target.closest(".play");
     if (playButton) { const clip = playButton.closest(".clip"); playingCard === clip ? stop() : play(clip); return; }
     const pick = e.target.closest(".pick");
-    if (pick) { const clip = pick.closest(".clip"); togglePick(clip.dataset.slot, +clip.dataset.n); return; }
+    if (pick) { const clip = pick.closest(".clip"); togglePick(clip.dataset.slot, clip.dataset.id); return; }
     const none = e.target.closest(".none");
     if (none) { const s = slotState(none.dataset.slot); s.none = !s.none; if (s.none) s.picks = []; render(); return; }
     const jump = e.target.closest(".jump");
@@ -489,7 +592,7 @@ TEMPLATE = """<!DOCTYPE html>
   });
   document.addEventListener("change", e => {
     if (!e.target.classList.contains("use")) return;
-    const key = e.target.value, n = +e.target.closest(".clip").dataset.n;
+    const key = e.target.value, n = e.target.closest(".clip").dataset.id;
     if (key && !slotState(key).picks.includes(n)) togglePick(key, n);
     e.target.value = "";
   });
@@ -539,11 +642,17 @@ def main():
         segs.append(seg)
         clips48.append(resample_poly(seg, 160, 147).astype(np.float32))  # 44.1 -> 48 kHz for CLAP
 
+    import make_crack_sounds
+    import make_rush_sounds
+    make_rush_sounds.main()
+    make_crack_sounds.main()
+
     sims, owner, audio = clap_scores(clips48)
     alike = audio @ audio.T
     lengths = np.array([b - a for a, b in spans])
     scores = slot_scores(sims, owner, lengths)
-    picked = assign(scores)
+    taken = {n - 1 for _, _, numbers, _ in CHOSEN for n in numbers} | {n - 1 for ns in RUSH_SOURCES.values() for n in ns}
+    picked = assign(scores, taken)
 
     names = [slot[0] for slot in SLOTS]
     clips = []
@@ -562,7 +671,7 @@ def main():
 
     for s, cs in picked.items():
         print(f"{names[s]:>12}: " + ", ".join(f"#{c + 1} ({scores[c, s]:.2f})" for c in cs))
-    used = {c for cs in picked.values() for c in cs}
+    used = {c for cs in picked.values() for c in cs} | taken
     print(f"leftovers: {', '.join(f'#{c + 1}' for c in range(len(clips)) if c not in used) or 'none'}")
     print(f"wrote {PAGE}")
     if args.open:
