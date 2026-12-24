@@ -21,6 +21,7 @@ Run from the repo root:  python tools/sounds/import_user_sounds.py
 """
 import json
 from dataclasses import dataclass
+from functools import lru_cache
 from fractions import Fraction
 from pathlib import Path
 
@@ -109,6 +110,18 @@ def without_end(fraction):
     """
     def cut(x):
         return x[:int(len(x) * (1 - fraction))]
+    return cut
+
+
+def section(start, end, fade_in=0.01, fade_out=0.06):
+    """Just `start`..`end` seconds of a long recording (such as the user's file of sound effects, SFX), with short
+    fades so a cut inside a sound doesn't click. It runs before the silence trim, which then trims its quiet ends."""
+    def cut(x):
+        y = x[int(start * SR):int(end * SR)].copy()
+        n_in, n_out = int(fade_in * SR), int(fade_out * SR)
+        y[:n_in] *= np.linspace(0, 1, n_in)
+        y[-n_out:] *= 0.5 + 0.5 * np.cos(np.linspace(0, np.pi, n_out))
+        return y
     return cut
 
 
@@ -246,6 +259,8 @@ def toned_like(reference, most_db=5.0, low=120.0, high=14000.0):
     return run
 
 
+SFX = "made_in_heaven/Made In Heaven Moments SFX Only.mp3"  # the user's file of Made in Heaven's sound effects
+
 IMPORTS = [
     # The user calling King Crimson out. Everyone nearby hears it (StandSounds.playVoice).
     Import("king_crimson.summon_voice", "king_crimson", VOICE_LUFS, [
@@ -330,10 +345,23 @@ IMPORTS = [
         ("made_in_heaven/mih_summon_voice2.mp3", "summon_voice2",
          then(de_essed(), toned_like("made_in_heaven/mih_summon_voice1.mp3"))),
     ]),
-    # Made in Heaven coming out, at the same moment as the voice. Only Stand users hear it.
+    # Made in Heaven coming out, at the same moment as the voice. Only Stand users hear it. Take 2 is clip #23 of
+    # the user's sound effects file (SFX; make_candidates.py numbers the clips), the user's pick.
     Import("made_in_heaven.summon_effect", "made_in_heaven", EFFECT_LUFS, [
         ("made_in_heaven/mih_summon_affect1.mp3", "summon_effect1"),
+        (SFX, "summon_effect2", section(80.44, 81.41)),
     ], window=OVERLAP, max_seconds=EFFECT_MAX),
+    # Made in Heaven going back in (G again). Only Stand users hear it. Clips #37 and #45 of SFX, the user's picks.
+    Import("made_in_heaven.unsummon_effect", "made_in_heaven", EFFECT_LUFS, [
+        (SFX, "unsummon_effect1", section(113.41, 114.20)),
+        (SFX, "unsummon_effect2", section(131.36, 131.81)),
+    ], window=OVERLAP, max_seconds=EFFECT_MAX),
+    # The racing clock shattering at Universe Reset's reset (V). Only its user hears it, like the clock on their
+    # screen. Clip #44 of SFX, the user's pick (ending as #45, the second unsummon take, starts). Nothing plays over
+    # it, so it's measured whole.
+    Import("made_in_heaven.clock_shatter", "made_in_heaven", EFFECT_LUFS, [
+        (SFX, "clock_shatter1", section(129.46, 131.38)),
+    ], max_seconds=EFFECT_MAX),
 ]
 
 # (voice group, effect group) pairs that start at the same moment: checked at the end
@@ -382,7 +410,9 @@ def loudness(x, rate=SR):
 
 # ---------------------------------------------------------------- processing
 
+@lru_cache(maxsize=4)
 def load_mono(path):
+    """The recording, mono at SR (cached: several takes come out of one long file; nothing changes it in place)."""
     x, rate = sf.read(path, always_2d=True)
     x = x.mean(axis=1)
     if rate != SR:
@@ -487,6 +517,13 @@ def write_preview(imp, results):
 def mix_check(written):
     """For takes that start together: how far the voice is above the effect while both play."""
     for voice_group, effect_group in MIX_CHECKS:
+        if voice_group not in written and effect_group not in written:
+            continue
+        for group in (voice_group, effect_group):
+            if group not in written:  # not imported this time: its files as they are
+                imp = next(i for i in IMPORTS if i.group == group)
+                written[group] = [(name, sf.read(ASSETS / "sounds" / imp.folder / f"{name}.ogg")[0])
+                                  for _, name, *_ in imp.takes]
         print(f"mix check: {voice_group} over {effect_group} while both play (want about +{VOICE_HEADROOM:g} dB)")
         for voice_name, voice in written[voice_group]:
             gaps = []
@@ -499,8 +536,15 @@ def mix_check(written):
 
 
 def main():
+    import argparse
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--only", help="comma-separated groups to import (default: all); the others' files are left "
+                                       "alone (a rerun re-encodes a file with new bytes even when it sounds the same)")
+    args = parser.parse_args()
+    imports = IMPORTS if not args.only else [imp for imp in IMPORTS if imp.group in args.only.split(",")]
+    assert imports, f"no group named {args.only}"
     written = {}
-    for imp in IMPORTS:
+    for imp in imports:
         out_dir = ASSETS / "sounds" / imp.folder
         out_dir.mkdir(parents=True, exist_ok=True)
         results = []
@@ -516,7 +560,7 @@ def main():
             results.append((name, raw, check))
         write_preview(imp, results)
         written[imp.group] = [(name, check) for name, _, check in results]
-    merge_sounds_json(IMPORTS)
+    merge_sounds_json(imports)
     mix_check(written)
     print(f"wrote {SOUNDS_JSON.relative_to(ROOT)} and previews in {PREVIEW_DIR.relative_to(ROOT)}")
 

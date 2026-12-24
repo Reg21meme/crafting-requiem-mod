@@ -11,11 +11,13 @@ import com.reg21meme.jojo.network.UniverseResetCracksPayload;
 import com.reg21meme.jojo.network.UniverseResetFieldPayload;
 import com.reg21meme.jojo.network.UniverseResetFlashPayload;
 import com.reg21meme.jojo.registry.ModDamageTypes;
+import com.reg21meme.jojo.registry.ModSounds;
 import com.reg21meme.jojo.stand.AbilityInput;
 import com.reg21meme.jojo.stand.AbilitySlot;
 import com.reg21meme.jojo.stand.StandAbilities;
 import com.reg21meme.jojo.stand.StandAbility;
 import com.reg21meme.jojo.stand.StandManager;
+import com.reg21meme.jojo.stand.StandSounds;
 import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.Iterator;
@@ -289,6 +291,7 @@ public final class UniverseReset {
     /** The reset (its time ran out, or V again): the stored hits land, a new day dawns, everyone sees the flash. */
     private static void reset(ServerPlayer user, Session session) {
         end(user, RacingClockPayload.SHATTER); // the racing clock shatters
+        StandSounds.playTo(user, ModSounds.MADE_IN_HEAVEN_CLOCK_SHATTER.next(user.getRandom())); // its user only
         MinecraftServer server = user.server;
         session.stored.forEach((id, stored) -> {
             if (find(server, id) instanceof LivingEntity target && target.isAlive()) {

@@ -250,5 +250,29 @@
     "sounds": [
       "craftingrequiem:made_in_heaven/summon_voice2"
     ]
+  },
+  "made_in_heaven.summon_effect2": {
+    "subtitle": "subtitles.craftingrequiem.made_in_heaven.summon_effect",
+    "sounds": [
+      "craftingrequiem:made_in_heaven/summon_effect2"
+    ]
+  },
+  "made_in_heaven.unsummon_effect1": {
+    "subtitle": "subtitles.craftingrequiem.made_in_heaven.unsummon_effect",
+    "sounds": [
+      "craftingrequiem:made_in_heaven/unsummon_effect1"
+    ]
+  },
+  "made_in_heaven.unsummon_effect2": {
+    "subtitle": "subtitles.craftingrequiem.made_in_heaven.unsummon_effect",
+    "sounds": [
+      "craftingrequiem:made_in_heaven/unsummon_effect2"
+    ]
+  },
+  "made_in_heaven.clock_shatter1": {
+    "subtitle": "subtitles.craftingrequiem.made_in_heaven.clock_shatter",
+    "sounds": [
+      "craftingrequiem:made_in_heaven/clock_shatter1"
+    ]
   }
 }

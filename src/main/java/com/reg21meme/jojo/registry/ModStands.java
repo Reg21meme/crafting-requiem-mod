@@ -66,7 +66,8 @@ public final class ModStands {
      */
     public static final DeferredHolder<StandType, StandType> MADE_IN_HEAVEN = STANDS.register("made_in_heaven",
             () -> new StandType(StandTier.S, ModEntities.MADE_IN_HEAVEN,
-                    new StandType.Sounds(ModSounds.MADE_IN_HEAVEN_SUMMON_VOICE, ModSounds.MADE_IN_HEAVEN_SUMMON_EFFECT, null),
+                    new StandType.Sounds(ModSounds.MADE_IN_HEAVEN_SUMMON_VOICE, ModSounds.MADE_IN_HEAVEN_SUMMON_EFFECT,
+                            ModSounds.MADE_IN_HEAVEN_UNSUMMON_EFFECT),
                     RapidStrikes.basicAttack(),
                     Map.of(AbilitySlot.ABILITY_1, new StandAbility("accelerated_rush", AbilityTier.A,
                                     ModCommonConfig.ACCELERATED_RUSH_COOLDOWN::get, false, AcceleratedRush::use, AcceleratedRush.TOGGLE),
