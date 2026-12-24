@@ -83,8 +83,8 @@ final class FlatGhosts {
         try {
             for (Function<ResourceLocation, RenderType> pass : List.of(DEPTH, COLOUR)) {
                 for (Ghost ghost : ghosts) {
-                    MultiBufferSource ghostBuffers = type -> new Flat(buffers.getBuffer(pass.apply(textureOf(type))),
-                            ghost.colour(), ghost.shaded());
+                    MultiBufferSource ghostBuffers = type -> isGlint(type) ? Discard.INSTANCE
+                            : new Flat(buffers.getBuffer(pass.apply(textureOf(type))), ghost.colour(), ghost.shaded());
                     drawAt(dispatcher, ghost, camera, poseStack, ghostBuffers, partialTick);
                 }
                 buffers.endBatch(); // all of this pass before the next
@@ -94,6 +94,17 @@ final class FlatGhosts {
             dispatcher.setRenderShadow(true);
             dispatcher.setRenderHitBoxes(hitboxes);
         }
+    }
+
+    /**
+     * The enchantment shine. A copy draws none: an enchanted item is drawn into its shine's buffer and its own at once
+     * (VertexMultiConsumer), and both would be this pass's one shared buffer, the second taken ending the first
+     * (a crash: "Not building!", an afterimage of a player holding an enchanted sword).
+     */
+    private static boolean isGlint(RenderType type) {
+        return type == RenderType.glint() || type == RenderType.glintTranslucent()
+                || type == RenderType.entityGlint() || type == RenderType.entityGlintDirect()
+                || type == RenderType.armorEntityGlint();
     }
 
     /** The texture a render type draws with (for its see-through parts), or plain white. */
@@ -166,6 +177,41 @@ final class FlatGhosts {
                 living.attackAnim = attack;
                 living.oAttackAnim = attackO;
             }
+        }
+    }
+
+    /** Takes vertices and draws nothing. */
+    private enum Discard implements VertexConsumer {
+        INSTANCE;
+
+        @Override
+        public VertexConsumer addVertex(float x, float y, float z) {
+            return this;
+        }
+
+        @Override
+        public VertexConsumer setColor(int red, int green, int blue, int alpha) {
+            return this;
+        }
+
+        @Override
+        public VertexConsumer setUv(float u, float v) {
+            return this;
+        }
+
+        @Override
+        public VertexConsumer setUv1(int u, int v) {
+            return this;
+        }
+
+        @Override
+        public VertexConsumer setUv2(int u, int v) {
+            return this;
+        }
+
+        @Override
+        public VertexConsumer setNormal(float x, float y, float z) {
+            return this;
         }
     }
 
