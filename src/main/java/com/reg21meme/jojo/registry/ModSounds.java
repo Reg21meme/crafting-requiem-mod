@@ -73,11 +73,20 @@ public final class ModSounds {
     /** Made in Heaven's user calling it out. Everyone nearby hears it. */
     public static final SoundTakes MADE_IN_HEAVEN_SUMMON_VOICE = takes("made_in_heaven.summon_voice", 2);
     /** Made in Heaven coming out, at the same moment as the voice. Only Stand users hear it. */
-    public static final SoundTakes MADE_IN_HEAVEN_SUMMON_EFFECT = takes("made_in_heaven.summon_effect", 2);
+    public static final SoundTakes MADE_IN_HEAVEN_SUMMON_EFFECT = takes("made_in_heaven.summon_effect", 3);
     /** Made in Heaven going back in (G again). Only Stand users hear it. */
     public static final SoundTakes MADE_IN_HEAVEN_UNSUMMON_EFFECT = takes("made_in_heaven.unsummon_effect", 2);
     /** The racing clock on the Universe Reset user's screen shattering at the reset. Only they hear it. */
     public static final SoundTakes MADE_IN_HEAVEN_CLOCK_SHATTER = takes("made_in_heaven.clock_shatter", 1);
+    /** The racing clock's glass cracking, at each stage of cracks during Universe Reset. Only its user hears it. */
+    public static final SoundTakes MADE_IN_HEAVEN_CLOCK_CRACK = takes("made_in_heaven.clock_crack", 2);
+    /**
+     * Rapid Strikes' hits: take N for strike N (RapidStrikes.hitSound), not picked at random. Everyone nearby hears
+     * them.
+     */
+    public static final SoundTakes MADE_IN_HEAVEN_STRIKE_HIT = takes("made_in_heaven.strike_hit", 3);
+    /** Rapid Strikes' fifth, the slam, as it lands. Everyone nearby hears it. */
+    public static final SoundTakes MADE_IN_HEAVEN_STRIKE_FINISHER = takes("made_in_heaven.strike_finisher", 1);
 
     private static SoundTakes takes(String name, int count) {
         List<DeferredHolder<SoundEvent, SoundEvent>> takes = new ArrayList<>();

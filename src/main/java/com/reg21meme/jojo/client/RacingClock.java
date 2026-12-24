@@ -75,7 +75,7 @@ public final class RacingClock {
     private static final int FADE_OUT_TICKS = 24;
 
     /** How far through Universe Reset each stage of cracks shows (the script's CRACK_AT; a frame each in cracks.png). */
-    private static final float[] CRACK_AT = {0.30f, 0.45f, 0.58f, 0.70f, 0.81f, 0.91f};
+    private static final float[] CRACK_AT = RacingClockPayload.CRACK_AT;
     /** How the clock jolts as more cracks show (GUI units), by the jolt's ticks left - 1. */
     private static final int[][] SHAKE = {{0, -1}, {-1, 1}, {1, 0}};
     private static final int[] STILL = {0, 0};
@@ -183,11 +183,7 @@ public final class RacingClock {
     }
 
     private static int crackStage(float run) {
-        int stage = 0;
-        while (stage < CRACK_AT.length && run >= CRACK_AT[stage]) {
-            stage++;
-        }
-        return stage;
+        return RacingClockPayload.crackStage(run);
     }
 
     @SubscribeEvent

@@ -350,6 +350,7 @@ IMPORTS = [
     Import("made_in_heaven.summon_effect", "made_in_heaven", EFFECT_LUFS, [
         ("made_in_heaven/mih_summon_affect1.mp3", "summon_effect1"),
         (SFX, "summon_effect2", section(80.44, 81.41)),
+        (SFX, "summon_effect3", section(58.66, 59.05)),  # #15 without its quiet low lead-in (the user's ask)
     ], window=OVERLAP, max_seconds=EFFECT_MAX),
     # Made in Heaven going back in (G again). Only Stand users hear it. Clips #37 and #45 of SFX, the user's picks.
     Import("made_in_heaven.unsummon_effect", "made_in_heaven", EFFECT_LUFS, [
@@ -361,6 +362,19 @@ IMPORTS = [
     # it, so it's measured whole.
     Import("made_in_heaven.clock_shatter", "made_in_heaven", EFFECT_LUFS, [
         (SFX, "clock_shatter1", section(129.46, 131.38)),
+    ], max_seconds=EFFECT_MAX),
+    # Rapid Strikes (left click): each of the first four strikes has its own hit (RapidStrikes plays take N for
+    # strike N; the user picked three so far: strike 4 plays take 1 until there's a fourth). Everyone nearby hears
+    # them. One lands every 0.2 s, so they're measured over their first 0.4 s (the shortest block BS.1770 measures).
+    # Take 1 is the start of #40 (its hit, not the swoop after it, the user's ask), then #13 and #14.
+    Import("made_in_heaven.strike_hit", "made_in_heaven", EFFECT_LUFS, [
+        (SFX, "strike_hit1", section(119.40, 119.74)),
+        (SFX, "strike_hit2", section(56.82, 57.60)),
+        (SFX, "strike_hit3", section(57.54, 58.51)),
+    ], window=0.4, max_seconds=EFFECT_MAX),
+    # Rapid Strikes' fifth, the slam: #31. Everyone nearby hears it.
+    Import("made_in_heaven.strike_finisher", "made_in_heaven", EFFECT_LUFS, [
+        (SFX, "strike_finisher1", section(98.37, 99.02)),
     ], max_seconds=EFFECT_MAX),
 ]
 

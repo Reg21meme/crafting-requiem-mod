@@ -3,13 +3,16 @@ package com.reg21meme.jojo.stand.madeinheaven;
 import com.reg21meme.jojo.ModColors;
 import com.reg21meme.jojo.config.ModCommonConfig;
 import com.reg21meme.jojo.registry.ModDamageTypes;
+import com.reg21meme.jojo.registry.ModSounds;
 import com.reg21meme.jojo.stand.StandCombat;
+import com.reg21meme.jojo.stand.StandSounds;
 import com.reg21meme.jojo.stand.StandType;
 import java.util.List;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
@@ -56,6 +59,18 @@ public final class RapidStrikes {
                 .withOnHit(RapidStrikes::onHit);
     }
 
+    /**
+     * The sound of strike {@code comboStep}'s hit (the user picked one for each strike, not takes to alternate): strike
+     * N plays take N of {@link ModSounds#MADE_IN_HEAVEN_STRIKE_HIT} (round again when there are fewer takes than
+     * strikes: strike 4 has none of its own yet), the fifth the slam.
+     */
+    public static SoundEvent hitSound(int comboStep) {
+        if (comboStep == ANIMATIONS.size() - 1) {
+            return ModSounds.MADE_IN_HEAVEN_STRIKE_FINISHER.take(0);
+        }
+        return ModSounds.MADE_IN_HEAVEN_STRIKE_HIT.take(comboStep % ModSounds.MADE_IN_HEAVEN_STRIKE_HIT.size());
+    }
+
     /** As far as the user's own melee attacks (3 blocks in survival), plus {@code madeInHeavenStrikeExtraReach} (0). */
     public static double reach(net.minecraft.world.entity.player.Player user) {
         return user.entityInteractionRange() + ModCommonConfig.MADE_IN_HEAVEN_STRIKE_EXTRA_REACH.get();
@@ -65,6 +80,7 @@ public final class RapidStrikes {
     static void onHit(ServerPlayer user, Entity target, int comboStep) {
         ServerLevel level = user.serverLevel();
         Vec3 at = target.getBoundingBox().getCenter();
+        StandSounds.playForEveryone(target, hitSound(comboStep));
         if (comboStep < ANIMATIONS.size() - 1) {
             level.sendParticles(SPARK, at.x, at.y, at.z, 4, 0.2, 0.2, 0.2, 0.0);
             level.sendParticles(ParticleTypes.CRIT, at.x, at.y, at.z, 4, 0.1, 0.1, 0.1, 0.4);

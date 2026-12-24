@@ -65,8 +65,8 @@ SLOTS = [
      "Stand users", (0.3, 2.5),
      ["a magical whoosh fading away", "a sound vanishing quickly", "a soft rushing wind fading out",
       "a short reversed whoosh"]),
-    ("strike", "Rapid Strikes, hits 1-4 (left click)",
-     "A light hit every 0.2 s, so short and snappy. Several picks become takes the game alternates.",
+    ("strike", "Rapid Strikes, the 4th hit (left click)",
+     "The 4th strike's own hit (strikes 1-3 are picked: see Chosen). A hit every 0.2 s, so short and snappy.",
      "Everyone near", (0.05, 0.6),
      ["a fast punch hitting a body", "a quick hard impact", "a sharp hit sound effect", "a fast slap"]),
     ("finisher", "Rapid Strikes, the 5th: the slam",
@@ -135,11 +135,18 @@ CHOSEN = [
      ["made_in_heaven/unsummon_effect1", "made_in_heaven/unsummon_effect2"]),
     ("The clock shatters (the reset)", "The racing clock breaking at Universe Reset's reset. Its user hears it.", [44],
      ["made_in_heaven/clock_shatter1"]),
+    ("Summon effect, take 3", "#15 without its quiet low start.", [15], ["made_in_heaven/summon_effect3"]),
+    ("Rapid Strikes, hits 1-3", "Strike 1: the start of #40 (its hit, not the swoop after it); strike 2: #13; "
+     "strike 3: #14. Strike 4 plays #40's again until you pick its own, below.", [40, 13, 14],
+     ["made_in_heaven/strike_hit1", "made_in_heaven/strike_hit2", "made_in_heaven/strike_hit3"]),
+    ("Rapid Strikes, the slam (the 5th)", "#31.", [31], ["made_in_heaven/strike_finisher1"]),
+    ("The clock's glass cracks (during V)", "Your picks C and D, made from #44's hit, alternating at the 6 stages.", [],
+     ["made_in_heaven/clock_crack1", "made_in_heaven/clock_crack2"]),
 ]
-DECIDED = {"unsummon", "shatter"}  # slots that have their sound: no candidates any more
+DECIDED = {"unsummon", "shatter", "finisher", "crack"}  # slots that have their sound: no candidates any more
 # Slots whose candidates are made, not cut, by another script: they show those instead of clips, and the clips
 # they're made from aren't anyone's candidates.
-MADE = {"rush", "crack"}
+MADE = {"rush"}
 RUSH_SOURCES = {"a": [29], "b": [54, 55, 56]}  # make_rush_sounds.VERSIONS' clips
 GAME_SOUNDS = ROOT / "src" / "main" / "resources" / "assets" / "craftingrequiem" / "sounds"
 
@@ -404,25 +411,15 @@ def rush_block(clips, waves):
     for key, (title, spans) in VERSIONS.items():
         whole = sound_tile(MADE_DIR / f"rush_{key}.ogg", f"Version {key.upper()}: the whole rush", "rush",
                            f"version {key.upper()}", "all 9 dashes, as in the game", wide=True)
-        swishes = "".join(sound_tile(MADE_DIR / f"rush_{key}{i}.ogg", f"swish {i}", "rush", note=f"dashes {i}, {i + 3}, {i + 6}")
+        swishes = "".join(sound_tile(MADE_DIR / f"rush_{key}{i}.ogg", f"swish {i}", "rush", note=f"dashes {3 * i - 2}-{3 * i}")
                           for i in range(1, len(spans) + 1))
         sources = "".join(card(clips[n - 1], "", waves[n - 1], pick=False) for n in RUSH_SOURCES[key])
         inner.append(f'<h4>Version {key.upper()}: {html.escape(title)}</h4><div class="clips">{whole}{swishes}{sources}</div>')
     return slot_block("rush", "Accelerated Rush (Z)",
-                      "9 dashes of white light, one every 0.1 s. Each version plays its three swishes one per dash, "
-                      "in turn (1, 2, 3, 1, 2, 3, 1, 2, 3). <b>Pick the version you want.</b>",
+                      "9 dashes of white light, one every 0.1 s. Each version plays its three swishes back to back, "
+                      "their ends cut off, each over three dashes (1-3, 4-6, 7-9), and would go round again in a "
+                      "longer rush. <b>Pick the version you want.</b>",
                       "Everyone near", "", "".join(inner))
-
-
-def crack_block():
-    from make_crack_sounds import OUT as MADE_DIR, OPTIONS_INFO
-    tiles = "".join(sound_tile(MADE_DIR / f"crack_{key}.ogg", f"{key.upper()}: {name}", "crack", f"crack {key.upper()}", what)
-                    for key, name, what in OPTIONS_INFO)
-    return slot_block("crack", "The clock's glass cracks (during V)",
-                      "6 times as the race speeds up, the racing clock's glass cracks a bit more. Made from #44 (the "
-                      "shatter you picked), so they sound like it. Pick one, or several to alternate (or one for the "
-                      "early stages and a bigger one for the late ones).",
-                      "The user", "", f'<div class="clips">{tiles}</div>')
 
 
 def build_page(clips, picked, waves, source_name):
@@ -432,9 +429,6 @@ def build_page(clips, picked, waves, source_name):
             continue
         if key == "rush":
             blocks.append(rush_block(clips, waves))
-            continue
-        if key == "crack":
-            blocks.append(crack_block())
             continue
         cards = "".join(card(clips[c], key, waves[c]) for c in picked[s])
         blocks.append(slot_block(key, title, html.escape(what), who, f'<span class="fits">{low:g}-{high:g}s suits it</span>',

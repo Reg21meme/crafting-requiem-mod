@@ -398,6 +398,11 @@ public final class UniverseReset {
                 reset(user, session);
                 continue;
             }
+            // the racing clock on the user's screen cracks a stage further (RacingClock): the glass cracking, them only
+            if (RacingClockPayload.crackStage((float) ran / session.duration)
+                    > RacingClockPayload.crackStage((float) (ran - 1) / session.duration)) {
+                StandSounds.playTo(user, ModSounds.MADE_IN_HEAVEN_CLOCK_CRACK.next(user.getRandom()));
+            }
             if (ran % CRACK_REFRESH_TICKS == 0) {
                 session.stored.forEach((targetId, stored) -> showCracks(user, server, targetId, stored));
             }

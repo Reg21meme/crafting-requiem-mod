@@ -36,8 +36,15 @@ public final class StandSounds {
      * sounds such as a chop landing or a hit on a guard. Does nothing for null.
      */
     public static void playForEveryone(Entity source, @Nullable SoundTakes sound) {
-        if (sound != null && !source.level().isClientSide) {
-            source.level().playSound(null, source, sound.next(source.getRandom()), SoundSource.PLAYERS, 1f, 1f);
+        if (sound != null) {
+            playForEveryone(source, sound.next(source.getRandom()));
+        }
+    }
+
+    /** One particular sound (a take chosen by the caller), following {@code source}: everyone nearby hears it. */
+    public static void playForEveryone(Entity source, SoundEvent sound) {
+        if (!source.level().isClientSide) {
+            source.level().playSound(null, source, sound, SoundSource.PLAYERS, 1f, 1f);
         }
     }
 

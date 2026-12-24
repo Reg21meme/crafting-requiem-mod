@@ -5,11 +5,14 @@ import com.reg21meme.jojo.config.ModCommonConfig;
 import com.reg21meme.jojo.effect.Bleeding;
 import com.reg21meme.jojo.entity.StandEntity;
 import com.reg21meme.jojo.entity.ThrownKnife;
+import com.reg21meme.jojo.network.RacingClockPayload;
 import com.reg21meme.jojo.registry.ModDamageTypes;
+import com.reg21meme.jojo.registry.ModSounds;
 import com.reg21meme.jojo.registry.ModStands;
 import com.reg21meme.jojo.stand.AbilityInput;
 import com.reg21meme.jojo.stand.AbilitySlot;
 import com.reg21meme.jojo.stand.MovementBoosts;
+import com.reg21meme.jojo.stand.SoundTakes;
 import com.reg21meme.jojo.stand.StandAbilities;
 import com.reg21meme.jojo.stand.StandCombat;
 import com.reg21meme.jojo.stand.StandManager;
@@ -210,6 +213,30 @@ public class MadeInHeavenGameTest {
     }
 
     // ------------------------------------------------------------------ Rapid Strikes
+
+    /**
+     * Each of the first four strikes has its own hit sound (take N for strike N; strike 4 round to take 1 while there
+     * are three), the fifth the slam; and Universe Reset's racing clock cracks (with its sound) exactly once per stage.
+     */
+    @GameTest(template = "empty_3x3x3")
+    public static void rapidStrikesSoundsAndClockCracks(GameTestHelper helper) {
+        SoundTakes hits = ModSounds.MADE_IN_HEAVEN_STRIKE_HIT;
+        for (int step = 0; step < 4; step++) {
+            helper.assertTrue(RapidStrikes.hitSound(step) == hits.take(step % hits.size()),
+                    "strike " + (step + 1) + " plays the wrong hit");
+        }
+        helper.assertTrue(RapidStrikes.hitSound(4) == ModSounds.MADE_IN_HEAVEN_STRIKE_FINISHER.take(0),
+                "the fifth strike doesn't slam");
+        int duration = 240;
+        int cracks = 0;
+        for (int ran = 1; ran < duration; ran++) {
+            if (RacingClockPayload.crackStage((float) ran / duration) > RacingClockPayload.crackStage((float) (ran - 1) / duration)) {
+                cracks++;
+            }
+        }
+        helper.assertTrue(cracks == RacingClockPayload.CRACK_AT.length, "the clock cracked " + cracks + " times");
+        helper.succeed();
+    }
 
     /**
      * Rapid Strikes reaches as far as its user's own melee attacks (no block further, unlike other Stands), and its

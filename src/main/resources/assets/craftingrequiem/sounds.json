@@ -274,5 +274,47 @@
     "sounds": [
       "craftingrequiem:made_in_heaven/clock_shatter1"
     ]
+  },
+  "made_in_heaven.clock_crack1": {
+    "subtitle": "subtitles.craftingrequiem.made_in_heaven.clock_crack",
+    "sounds": [
+      "craftingrequiem:made_in_heaven/clock_crack1"
+    ]
+  },
+  "made_in_heaven.clock_crack2": {
+    "subtitle": "subtitles.craftingrequiem.made_in_heaven.clock_crack",
+    "sounds": [
+      "craftingrequiem:made_in_heaven/clock_crack2"
+    ]
+  },
+  "made_in_heaven.summon_effect3": {
+    "subtitle": "subtitles.craftingrequiem.made_in_heaven.summon_effect",
+    "sounds": [
+      "craftingrequiem:made_in_heaven/summon_effect3"
+    ]
+  },
+  "made_in_heaven.strike_hit1": {
+    "subtitle": "subtitles.craftingrequiem.made_in_heaven.strike_hit",
+    "sounds": [
+      "craftingrequiem:made_in_heaven/strike_hit1"
+    ]
+  },
+  "made_in_heaven.strike_hit2": {
+    "subtitle": "subtitles.craftingrequiem.made_in_heaven.strike_hit",
+    "sounds": [
+      "craftingrequiem:made_in_heaven/strike_hit2"
+    ]
+  },
+  "made_in_heaven.strike_hit3": {
+    "subtitle": "subtitles.craftingrequiem.made_in_heaven.strike_hit",
+    "sounds": [
+      "craftingrequiem:made_in_heaven/strike_hit3"
+    ]
+  },
+  "made_in_heaven.strike_finisher1": {
+    "subtitle": "subtitles.craftingrequiem.made_in_heaven.strike_finisher",
+    "sounds": [
+      "craftingrequiem:made_in_heaven/strike_finisher1"
+    ]
   }
 }

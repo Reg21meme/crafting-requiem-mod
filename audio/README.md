@@ -13,11 +13,10 @@ Each Stand has its own folder here, named after the Stand: `audio/king_crimson/`
 
 ## Made in Heaven (`audio/made_in_heaven/`)
 
-- **Done:** summon voice (2 takes) and summon effect (2: your recording and clip #23 of the SFX file), the unsummon effect (2: clips #37 and #45) and the racing clock shattering at V's reset (clip #44). Knife Throw: the throw (2 takes) and the hit (3), made by `tools/sounds/make_knife_sounds.py`, not recorded.
+- **Done:** summon voice (2 takes) and summon effect (3: your recording and clips #23 and #15 of the SFX file), the unsummon effect (2: clips #37 and #45), Rapid Strikes' hits (the start of #40, #13 and #14, one per strike) and its slam (#31), and the racing clock cracking (C and D, made from #44 by `tools/sounds/make_crack_sounds.py`) and shattering at V's reset (#44). Knife Throw: the throw (2 takes) and the hit (3), made by `tools/sounds/make_knife_sounds.py`, not recorded.
 - **`Made In Heaven Moments SFX Only.mp3`** (the SFX file, no voices) is cut into numbered clips by `tools/sounds/make_candidates.py`, which builds the picking page `previews/sounds/candidates.html`; the import script takes a picked clip by its times (`section`).
-- **Being picked:** Accelerated Rush (Z), two versions (`tools/sounds/make_rush_sounds.py`: #29's three swishes, or the end of #54, #55 and #56, one swish per dash), and the glass cracking (made from #44 by `tools/sounds/make_crack_sounds.py`).
+- **Being picked:** Accelerated Rush (Z), two versions (`tools/sounds/make_rush_sounds.py`: #29's three swishes, or the end of #54, #55 and #56, back to back over the rush), and the 4th strike's hit.
 - **Wanted:** everything else, all silent now:
-  - **Rapid Strikes (left click):** the strike (swing and hit) and the fifth hit's slam.
   - **Afterimages:** the mirage.
   - **Accelerated World (C):** voice and effect as it starts, plus maybe a fast ticking clock while it lasts.
   - **Universe Reset (V):** voice and effect as it starts, and the reset itself (the white flash).

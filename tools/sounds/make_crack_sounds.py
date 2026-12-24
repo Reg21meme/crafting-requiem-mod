@@ -11,9 +11,13 @@ re-shaped into cracks.
   e  deep       the hit lower and longer: a bigger crack, for the last stages
   f  double     two cracks in quick succession, the second a little higher
 
+The user picked C and D: they go into the game as made_in_heaven.clock_crack1 and 2 (PICKED), alternating stage by
+stage (UniverseReset plays one to the user as each stage of cracks shows).
+
 Run from the repo root:  python tools/sounds/make_crack_sounds.py
-Writes previews/sounds/candidates/made/crack_<option>.ogg (at the effects' loudness, like the game's) and
-previews/sounds/crack_sounds.png (each one's waveform and spectrogram, with #44's hit for comparison).
+Writes previews/sounds/candidates/made/crack_<option>.ogg (at the effects' loudness, like the game's),
+previews/sounds/crack_sounds.png (each one's waveform and spectrogram, with #44's hit for comparison) and the picked
+ones into assets/craftingrequiem/sounds/made_in_heaven/ (merging their sounds.json entries, keeping every other).
 """
 from fractions import Fraction
 
@@ -26,6 +30,8 @@ import import_user_sounds as imp
 SR = imp.SR
 SFX = imp.INBOX / "made_in_heaven" / "Made In Heaven Moments SFX Only.mp3"
 OUT = imp.PREVIEW_DIR / "candidates" / "made"
+GROUP = "made_in_heaven.clock_crack"
+PICKED = [("c", "clock_crack1"), ("d", "clock_crack2")]  # the user's picks: (option, take's name in the game)
 HIT = 129.640      # seconds in the SFX file: just before #44's hit
 TAIL = (129.72, 130.60)  # the bright noise it trails off into
 CRACK_LUFS = imp.EFFECT_LUFS
@@ -153,6 +159,13 @@ def main():
         print(f"{title:14} {len(x) / SR:.2f}s  {imp.loudness(x):6.1f} LUFS  peak {20 * np.log10(peak(x)):5.1f} dBFS")
     write_preview(made)
     print("wrote", OUT.relative_to(imp.ROOT))
+    by_key = {stem.removeprefix("crack_"): x for stem, _, _, x in made}
+    game = imp.ASSETS / "sounds" / "made_in_heaven"
+    for key, name in PICKED:
+        sf.write(game / f"{name}.ogg", by_key[key].astype(np.float32), SR, format="OGG", subtype="VORBIS",
+                 compression_level=imp.VORBIS_COMPRESSION)
+    imp.merge_sounds_json([imp.Import(GROUP, "made_in_heaven", CRACK_LUFS, [(None, name) for _, name in PICKED])])
+    print("wrote", ", ".join(name for _, name in PICKED), "into the game")
 
 
 if __name__ == "__main__":

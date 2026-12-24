@@ -15,6 +15,21 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 public record RacingClockPayload(int duration, int ticksLeft, boolean breaks) implements CustomPacketPayload {
     public static final RacingClockPayload OVER = new RacingClockPayload(0, 0, false);
     public static final RacingClockPayload SHATTER = new RacingClockPayload(0, 0, true);
+    /**
+     * How far through a clock that {@code breaks} each stage of cracks comes (the racing clock's script's CRACK_AT; a
+     * frame each in its cracks.png): the client shows them ({@code RacingClock}), the server plays the crack sound at
+     * each (UniverseReset).
+     */
+    public static final float[] CRACK_AT = {0.30f, 0.45f, 0.58f, 0.70f, 0.81f, 0.91f};
+
+    /** How many stages of cracks show {@code run} (0..1) of the way through. */
+    public static int crackStage(float run) {
+        int stage = 0;
+        while (stage < CRACK_AT.length && run >= CRACK_AT[stage]) {
+            stage++;
+        }
+        return stage;
+    }
 
     public static final Type<RacingClockPayload> TYPE = new Type<>(CraftingRequiem.id("racing_clock"));
 
