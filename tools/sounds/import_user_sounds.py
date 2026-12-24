@@ -26,8 +26,8 @@ from pathlib import Path
 
 import numpy as np
 import soundfile as sf
-from scipy.ndimage import minimum_filter1d
-from scipy.signal import butter, fftconvolve, lfilter, resample_poly, sosfilt
+from scipy.ndimage import maximum_filter1d, minimum_filter1d
+from scipy.signal import butter, fftconvolve, istft, lfilter, resample_poly, sosfilt, stft, welch
 
 ROOT = Path(__file__).resolve().parents[2]
 NAMESPACE = "craftingrequiem"
@@ -191,6 +191,61 @@ def room_tail(x, seconds=0.7, wet=0.35):
 cleaned = then(soften_grit, soft_edges)  # add room_tail for a sound that should ring out
 
 
+# Polish for a take that sounds worse than its group's best one (muddier, harsher): combine with then().
+
+def _stft(x, size):
+    return stft(x, SR, window="hann", nperseg=size, noverlap=size * 3 // 4)
+
+
+def _istft(z, size, length):
+    return istft(z, SR, window="hann", nperseg=size, noverlap=size * 3 // 4)[1][:length]
+
+
+def de_essed(above=4500.0, threshold_db=8.0, most_db=12.0):
+    """Turns down the band above `above` Hz in the moments it is more than `threshold_db` over its usual level (a
+    harsh "s" or a hiss spike), by at most `most_db`; the rest of the sound is untouched."""
+    def run(x):
+        size = 1024
+        f, _, z = _stft(x, size)
+        band = np.clip((f - (above - 1000)) / 1000, 0, 1)  # eases in over 1 kHz below `above`
+        high = np.sqrt(np.mean(np.abs(z[f >= above]) ** 2, axis=0)) + 1e-12
+        whole = np.sqrt(np.mean(np.abs(z) ** 2, axis=0)) + 1e-12
+        sounding = 20 * np.log10(whole) > 20 * np.log10(whole.max()) - 40
+        usual = np.median(high[sounding])
+        over = np.clip(20 * np.log10(high / usual) - threshold_db, 0, most_db)
+        over = np.convolve(maximum_filter1d(over, 3), np.ones(3) / 3, mode="same")  # no gain jumps between frames
+        gain = 10 ** (-np.outer(band, over) / 20)
+        return _istft(z * gain, size, len(x))
+    return run
+
+
+def toned_like(reference, most_db=5.0, low=120.0, high=14000.0):
+    """A fixed EQ moving the take's tonal balance toward another recording's (audio/`reference`): their long-term
+    spectra, each smoothed over a third of an octave, compared between `low` and `high` Hz, at most `most_db` either
+    way. Loudness is set afterwards, so only the balance between bands changes."""
+    def run(x):
+        f, mine = welch(x, SR, nperseg=4096)
+        _, theirs = welch(load_mono(INBOX / reference), SR, nperseg=4096)
+
+        def third_octaves(p):
+            out = np.empty_like(p)
+            for i, fc in enumerate(f):
+                near = (f >= fc / 2 ** (1 / 6)) & (f <= fc * 2 ** (1 / 6))
+                out[i] = p[near].mean() if near.any() else p[i]
+            return out
+
+        diff = 10 * np.log10((third_octaves(theirs) + 1e-20) / (third_octaves(mine) + 1e-20))
+        inside = (f >= low) & (f <= high)
+        diff = np.clip(diff - np.median(diff[inside]), -most_db, most_db)
+        diff[~inside] = 0
+        diff = np.convolve(diff, np.ones(9) / 9, mode="same")  # no sharp steps at the band edges
+        size = 4096
+        fz, _, z = _stft(x, size)
+        gain = 10 ** (np.interp(fz, f, diff) / 20)
+        return _istft(z * gain[:, None], size, len(x))
+    return run
+
+
 IMPORTS = [
     # The user calling King Crimson out. Everyone nearby hears it (StandSounds.playVoice).
     Import("king_crimson.summon_voice", "king_crimson", VOICE_LUFS, [
@@ -267,9 +322,13 @@ IMPORTS = [
         ("king_crimson/king_crimson_donut_affect2.mp3", "donut_punch_effect2"),
         ("king_crimson/king_crimson_donut_affect3.mp3", "donut_punch_effect3"),
     ], window=0.7),
-    # The user calling Made in Heaven out. Everyone nearby hears it (StandSounds.playVoice).
+    # The user calling Made in Heaven out. Everyone nearby hears it (StandSounds.playVoice). Take 2 came out boxier
+    # (its 315-630 Hz heavy), duller in the middle, with more sizzle on top and one hiss spike 25 dB over its usual
+    # highs: it is de-essed and its tone moved toward take 1's (the user asked for both takes to sound alike).
     Import("made_in_heaven.summon_voice", "made_in_heaven", VOICE_LUFS, [
         ("made_in_heaven/mih_summon_voice1.mp3", "summon_voice1"),
+        ("made_in_heaven/mih_summon_voice2.mp3", "summon_voice2",
+         then(de_essed(), toned_like("made_in_heaven/mih_summon_voice1.mp3"))),
     ]),
     # Made in Heaven coming out, at the same moment as the voice. Only Stand users hear it.
     Import("made_in_heaven.summon_effect", "made_in_heaven", EFFECT_LUFS, [
