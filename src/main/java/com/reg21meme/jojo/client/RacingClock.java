@@ -9,6 +9,7 @@ import com.reg21meme.jojo.network.RacingClockPayload;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.client.DeltaTracker;
@@ -41,8 +42,9 @@ import org.slf4j.Logger;
  *
  * <p>Universe Reset's clock breaks (the user's ask: it goes so fast the clock cracks): its glass cracks as the day
  * races faster, a stage at a time ({@link #CRACK_AT}), the clock jolting at each; at the reset it shatters along its
- * cracks, the pieces flung away from where it first cracked and falling, drawn over the reset's white flash
- * ({@link #renderShards}). Cancelled (G, ...), the cracked clock just fades.
+ * cracks, and its gold bezel breaks into arcs where they reach it (the user's ask), the pieces flung away from where it
+ * first cracked and falling, drawn over the reset's white flash ({@link #renderShards}). Cancelled (G, ...), the
+ * cracked clock just fades.
  *
  * <p>The pictures are {@code tools/racing_clock/make_racing_clock.py}'s: the dial, a crack frame per stage, and the
  * piece each face texel belongs to; the script draws the hands and moves the pieces the same way for its previews, so
@@ -55,7 +57,7 @@ public final class RacingClock {
     private static final ResourceLocation CRACKS = CraftingRequiem.id("textures/gui/racing_clock/cracks.png");
     private static final ResourceLocation SHARDS = CraftingRequiem.id("textures/gui/racing_clock/shards.png");
     private static final int DIAL_TEXELS = 40;
-    /** The face inside the bezel (texels from the centre): the hands and their blur stay in it, and it is what shatters. */
+    /** The face inside the bezel (texels from the centre): the hands, their blur and the cracks stay in it. */
     private static final float FACE_R = 16.0f;
 
     // On the screen, in GUI units: Epitaph's numbers (the script's RING_*).
@@ -101,6 +103,8 @@ public final class RacingClock {
 
     /** The face's texels: column, row, x and y of its centre from the dial's centre, radius, angle (turns, clockwise from 12). */
     private static final float[][] FACE = facePixels();
+    /** For each of the dial's texels (row by row), where it is in {@link #FACE}; -1 for the bezel and outside. */
+    private static final int[] FACE_INDEX = faceIndex();
 
     /**
      * What the shatter is drawn from, read from the pictures once: the dial's colours and the last crack frame's (ARGB,
@@ -239,8 +243,8 @@ public final class RacingClock {
     }
 
     /**
-     * The shattered clock, over the reset's white flash: the bezel fading with the clock, and each face texel (dial,
-     * hands and cracks, as they were) moved with its piece, the pieces fading as they fall.
+     * The shattered clock, over the reset's white flash: each texel moved with its piece, the face's with the hands and
+     * cracks on them, the bezel's arcs gold, the pieces fading as they fall.
      */
     private static void renderShards(GuiGraphics graphics, DeltaTracker delta) {
         ClientLevel level = Minecraft.getInstance().level;
@@ -256,8 +260,10 @@ public final class RacingClock {
         }
         float partialTick = delta.getGameTimeDeltaPartialTick(false);
         double t = shatterTicks + partialTick;
-        float bezelAlpha = alpha(partialTick);
         float pieceAlpha = (float) Mth.clamp(1.0 - (t - SHATTER_FADE_FROM) / (SHATTER_TICKS - SHATTER_FADE_FROM), 0.0, 1.0);
+        if (pieceAlpha <= 0.001f) {
+            return;
+        }
         graphics.flush();
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
@@ -265,39 +271,27 @@ public final class RacingClock {
 
         int left = graphics.guiWidth() / 2 - DIAL_TEXELS / 2;
         int top = TOP_GAP + RING_OUTER - DIAL_TEXELS / 2;
-        for (int row = 0; row < DIAL_TEXELS; row++) { // the bezel stays where it was
-            for (int column = 0; column < DIAL_TEXELS; column++) {
-                int argb = shards.dial[row * DIAL_TEXELS + column];
-                float r = (float) Math.hypot(column + 0.5 - DIAL_TEXELS / 2.0, row + 0.5 - DIAL_TEXELS / 2.0);
-                if (r > FACE_R && FastColor.ARGB32.alpha(argb) > 0 && bezelAlpha > 0.001f) {
-                    graphics.fill(left + column, top + row, left + column + 1, top + row + 1,
-                            FastColor.ARGB32.color(Math.round(FastColor.ARGB32.alpha(argb) * bezelAlpha), argb));
-                }
+        float[][] hands = handColours(AcceleratedSkyClient.clockTime(level, partialTick), AcceleratedSkyClient.clockSpeed(level));
+        for (int index = 0; index < shards.piece.length; index++) { // row by row, the face's pieces and the bezel's arcs
+            int piece = shards.piece[index];
+            if (piece <= 0) {
+                continue;
             }
-        }
-        if (pieceAlpha > 0.001f) {
-            float[][] hands = handColours(AcceleratedSkyClient.clockTime(level, partialTick), AcceleratedSkyClient.clockSpeed(level));
-            for (int f = 0; f < FACE.length; f++) {
-                int column = (int) FACE[f][0];
-                int row = (int) FACE[f][1];
-                int index = row * DIAL_TEXELS + column;
-                int piece = shards.piece[index];
-                if (piece <= 0) {
-                    continue;
-                }
-                int dial = shards.dial[index];
-                float[] colour = {FastColor.ARGB32.red(dial), FastColor.ARGB32.green(dial), FastColor.ARGB32.blue(dial),
-                        FastColor.ARGB32.alpha(dial) / 255f};
+            int dial = shards.dial[index];
+            float[] colour = {FastColor.ARGB32.red(dial), FastColor.ARGB32.green(dial), FastColor.ARGB32.blue(dial),
+                    FastColor.ARGB32.alpha(dial) / 255f};
+            int f = FACE_INDEX[index];
+            if (f >= 0) { // the face: its hands and cracks go with it
                 over(colour, hands[f][0], hands[f][1], hands[f][2], hands[f][3]);
                 int crack = shards.cracks[index];
                 over(colour, FastColor.ARGB32.red(crack), FastColor.ARGB32.green(crack), FastColor.ARGB32.blue(crack),
                         FastColor.ARGB32.alpha(crack) / 255.0);
-                int[] offset = shardOffset(piece, shards.centre[piece], t);
-                int px = left + column + offset[0];
-                int py = top + row + offset[1];
-                graphics.fill(px, py, px + 1, py + 1, FastColor.ARGB32.color(Math.round(colour[3] * pieceAlpha * 255),
-                        Math.round(colour[0]), Math.round(colour[1]), Math.round(colour[2])));
             }
+            int[] offset = shardOffset(piece, shards.centre[piece], t);
+            int px = left + index % DIAL_TEXELS + offset[0];
+            int py = top + index / DIAL_TEXELS + offset[1];
+            graphics.fill(px, py, px + 1, py + 1, FastColor.ARGB32.color(Math.round(colour[3] * pieceAlpha * 255),
+                    Math.round(colour[0]), Math.round(colour[1]), Math.round(colour[2])));
         }
         graphics.flush();
         RenderSystem.enableDepthTest();
@@ -492,5 +486,14 @@ public final class RacingClock {
             }
         }
         return texels.toArray(new float[0][]);
+    }
+
+    private static int[] faceIndex() {
+        int[] index = new int[DIAL_TEXELS * DIAL_TEXELS];
+        Arrays.fill(index, -1);
+        for (int f = 0; f < FACE.length; f++) {
+            index[(int) FACE[f][1] * DIAL_TEXELS + (int) FACE[f][0]] = f;
+        }
+        return index;
     }
 }

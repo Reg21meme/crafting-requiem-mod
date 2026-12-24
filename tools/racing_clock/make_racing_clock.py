@@ -198,6 +198,7 @@ GROW = 9.0              # how far (texels) a crack runs on each stage
 WEB = ((5.5, 3), (10.0, 5), (14.0, 6))  # web strands: how far from the impact, from which stage
 WEB_CHANCE = 0.75
 MIN_SHARD = 10          # smaller pieces are joined to a neighbour
+MIN_ARC = 0.06          # the bezel's arcs are at least this much of a turn
 CRACK = (40, 34, 44)
 CRACK_ALPHA = 0.85
 GLINT = (255, 255, 255)
@@ -291,7 +292,13 @@ def crack_texels():
     for dx, dy in ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1)):  # the crushed spot it starts from
         put((impact[0] + dx, impact[1] + dy), 1)
     face = {(i, j) for i, j, _, _ in face_texels()}
-    return {t: s for t, s in stages.items() if t in face}, impact
+    # where each crack reaches the rim (turns, clockwise from 12): the bezel breaks there at the shatter
+    rim = []
+    for _, points in radials:
+        x, y = next(p for p in points if math.hypot(*p) > FACE_R)
+        rim.append((math.atan2(x, -y) / (2 * math.pi)) % 1.0)
+    rim.sort()
+    return {t: s for t, s in stages.items() if t in face}, impact, rim
 
 
 def crack_frames(stages, impact):
@@ -359,6 +366,25 @@ def shard_map(stages):
             piece[t] = into
     numbers = {p: n + 1 for n, p in enumerate(sorted(set(piece.values())))}
     return {t: numbers[p] for t, p in piece.items()}
+
+
+def bezel_pieces(face_img, rim, first):
+    """{(column, row): piece} for the gold bezel round the face, broken into arcs where the cracks reach the rim (the
+    user's ask: the gold breaks apart with the face), cuts closer than MIN_ARC merged; numbered from `first`."""
+    cuts = []
+    for a in rim:
+        if not cuts or a - cuts[-1] >= MIN_ARC:
+            cuts.append(a)
+    if len(cuts) > 1 and cuts[0] + 1.0 - cuts[-1] < MIN_ARC:
+        cuts.pop()
+    out = {}
+    for j in range(SIZE):
+        for i in range(SIZE):
+            x, y = i + 0.5 - CENTRE, j + 0.5 - CENTRE
+            if face_img.getpixel((i, j))[3] and math.hypot(x, y) > FACE_R:
+                a = (math.atan2(x, -y) / (2 * math.pi)) % 1.0
+                out[(i, j)] = first + sum(1 for c in cuts if c <= a) % len(cuts)
+    return out
 
 
 def shard_centres(pieces):
@@ -440,21 +466,21 @@ def face_colours(face, cracked, time, speed):
     return out
 
 
-def shatter_screen(face, cracked, pieces, centres, time, t, bezel_alpha, background):
-    """The clock `t` ticks after it shattered: the bezel (fading with the clock) and the face's pieces flying apart, on
-    `background` (the white flash it shatters over), 80x110 GUI units, the clock's centre at (40, 26)."""
+def shatter_screen(face, cracked, pieces, centres, time, t, background):
+    """The clock `t` ticks after it shattered, its pieces flying apart (the face's with the hands and cracks on them,
+    and the bezel's arcs), on `background` (the white flash it shatters over), 80x110 GUI units, the clock's centre at
+    (40, 26)."""
     img = Image.new("RGBA", (80, 110), background)
     cx, cy = 40, 26
-    for j in range(SIZE):
-        for i in range(SIZE):
-            d = face.getpixel((i, j))
-            if d[3] and math.hypot(i + 0.5 - CENTRE, j + 0.5 - CENTRE) > FACE_R:
-                put_over(img, cx - SIZE // 2 + i, cy - SIZE // 2 + j, d[:3], d[3] / 255 * bezel_alpha)
     colours = face_colours(face, cracked, time, 1.0)
     alpha = shard_alpha(t)
-    for (i, j), p in sorted(pieces.items(), key=lambda kv: kv[1]):
+    for (i, j), p in sorted(pieces.items(), key=lambda kv: (kv[0][1], kv[0][0])):  # row by row, like RacingClock
         ox, oy = shard_offset(p, centres[p], t)
-        r, g, b, a = colours[(i, j)]
+        if (i, j) in colours:
+            r, g, b, a = colours[(i, j)]
+        else:  # the bezel
+            r, g, b, a8 = face.getpixel((i, j))
+            a = a8 / 255
         put_over(img, cx - SIZE // 2 + i + ox, cy - SIZE // 2 + j + oy, (r, g, b), a * alpha)
     return img
 
@@ -479,7 +505,7 @@ def main():
     assert (is_mark == is_mark[:, ::-1]).all() and (is_mark == is_mark[::-1, :]).all(), "the hour marks aren't symmetric"
 
     # the glass: a frame per stage, and the pieces it shatters into
-    stages, impact = crack_texels()
+    stages, impact, rim = crack_texels()
     frames = crack_frames(stages, impact)
     strip = Image.new("RGBA", (SIZE * CRACK_STAGES, SIZE), (0, 0, 0, 0))
     for k, frame in enumerate(frames):
@@ -487,6 +513,14 @@ def main():
     strip.save(os.path.join(OUT, "cracks.png"))
     print("wrote", os.path.relpath(os.path.join(OUT, "cracks.png"), ROOT))
     pieces = shard_map(stages)
+    face_count = max(pieces.values())
+    assert len(pieces) == len(face_texels()), "a face texel is in no piece"
+    sizes = [list(pieces.values()).count(p) for p in range(1, face_count + 1)]
+    assert min(sizes) >= MIN_SHARD, sizes
+    bezel = bezel_pieces(face, rim, face_count + 1)
+    pieces.update(bezel)
+    arcs = [list(bezel.values()).count(p) for p in sorted(set(bezel.values()))]
+    assert max(pieces.values()) < 256
     shards = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
     for (i, j), p in pieces.items():
         shards.putpixel((i, j), (p, 0, 0, 255))
@@ -494,10 +528,8 @@ def main():
     print("wrote", os.path.relpath(os.path.join(OUT, "shards.png"), ROOT))
     counts = [sum(1 for s in stages.values() if s <= k) for k in range(1, CRACK_STAGES + 1)]
     assert all(a < b for a, b in zip(counts, counts[1:])), f"a stage adds no cracks: {counts}"
-    assert len(pieces) == len(face_texels()), "a face texel is in no piece"
-    sizes = [list(pieces.values()).count(p) for p in sorted(set(pieces.values()))]
-    assert min(sizes) >= MIN_SHARD and len(sizes) < 256, sizes
-    print(f"cracks per stage {counts}; {len(sizes)} pieces of {min(sizes)}..{max(sizes)} texels")
+    print(f"cracks per stage {counts}; the face in {face_count} pieces of {min(sizes)}..{max(sizes)} texels, "
+          f"the bezel in {len(arcs)} arcs of {min(arcs)}..{max(arcs)}")
     centres = shard_centres(pieces)
 
     cases = [
@@ -525,8 +557,7 @@ def main():
     for t in (0, 2, 4, 7, 10, 14, 19, 26):
         flash = 1.0 if t <= 6 else max(0.0, 1 - (t - 6) / 34) ** 2
         background = mix((58, 92, 70), (255, 255, 255), flash) + (255,)
-        x = max(0.0, 1 - t / 24)  # the clock's own fade (FADE_OUT_TICKS), smoothstepped like RacingClock's
-        img = shatter_screen(face, frames[-1], pieces, centres, 24000 + t, t, x * x * (3 - 2 * x), background)
+        img = shatter_screen(face, frames[-1], pieces, centres, 24000 + t, t, background)
         tile = Image.new("RGBA", (80 * 4, 110 * 4 + 22), (30, 29, 38, 255))
         tile.alpha_composite(img.resize((80 * 4, 110 * 4), Image.NEAREST), (0, 22))
         ImageDraw.Draw(tile).text((6, 5), f"shatter t={t}", fill=(255, 255, 255, 255))
