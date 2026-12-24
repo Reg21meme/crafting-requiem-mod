@@ -124,14 +124,18 @@ def _bone_matrices(bones, pose):
 
 # ---------------------------------------------------------------- render
 def render(geo_path, tex_path, view_yaw=0.0, pose=None, px_per_block=128, size=(360, 420),
-           background=(46, 44, 56), focus_y=None):
+           background=(46, 44, 56), focus_y=None, glow_path=None, light=1.0):
     """Orthographic render. view_yaw 0 = looking at the model's front (degrees, orbiting).
 
     focus_y: model height (blocks) to put at the image centre; default stands the feet near the bottom.
     Lighting copies Minecraft's two fixed entity lights (0.4 ambient + 2 x 0.6 diffuse).
+    light: how much of that the world's light lets through (1 = daylight, ~0.1 = darkness). glow_path: a glow map
+    (same layout as the texture, its alpha how much each texel glows), drawn over it full-bright like the game's
+    emissive layer (still with the directional shading, which the emissive shader keeps).
     """
     bones, tw, th = load_geo(geo_path)
     tex = np.asarray(Image.open(tex_path).convert("RGBA"), dtype=np.float32)
+    glow = None if glow_path is None else np.asarray(Image.open(glow_path).convert("RGBA"), dtype=np.float32)
     mats = _bone_matrices(bones, pose or {})
     # entity yaw 0 faces +Z: GeckoLib applies Y rotation of (180 - 0)
     entity = _ry(math.radians(180.0))
@@ -168,12 +172,13 @@ def render(geo_path, tex_path, view_yaw=0.0, pose=None, px_per_block=128, size=(
                 depth = p[:, 2]
                 uv = np.array(uvs, float)
                 for tri in ((0, 1, 2), (0, 2, 3)):
-                    _raster(color, zbuf, tex, sx[list(tri)], sy[list(tri)], depth[list(tri)], uv[list(tri)], shade)
+                    _raster(color, zbuf, tex, sx[list(tri)], sy[list(tri)], depth[list(tri)], uv[list(tri)], shade,
+                            glow, light)
     img = Image.fromarray(np.clip(color, 0, 255).astype(np.uint8), "RGB")
     return img
 
 
-def _raster(color, zbuf, tex, xs, ys, zs, uv, shade):
+def _raster(color, zbuf, tex, xs, ys, zs, uv, shade, glow=None, light=1.0):
     H, W = zbuf.shape
     minx, maxx = int(max(0, math.floor(xs.min()))), int(min(W - 1, math.ceil(xs.max())))
     miny, maxy = int(max(0, math.floor(ys.min()))), int(min(H - 1, math.ceil(ys.max())))
@@ -202,7 +207,12 @@ def _raster(color, zbuf, tex, xs, ys, zs, uv, shade):
     region = zbuf[miny:maxy + 1, minx:maxx + 1]
     ok = inside & (texel[..., 3] >= 128) & (z > region)
     region[ok] = z[ok]
-    color[miny:maxy + 1, minx:maxx + 1][ok] = texel[..., :3][ok] * shade
+    out = texel[..., :3] * shade * light
+    if glow is not None:
+        g = glow[vi, ui]
+        a = g[..., 3:4] / 255.0
+        out = out * (1 - a) + g[..., :3] * shade * a
+    color[miny:maxy + 1, minx:maxx + 1][ok] = out[ok]
 
 
 def contact_sheet(images, labels, scale=1, background=(30, 29, 38)):

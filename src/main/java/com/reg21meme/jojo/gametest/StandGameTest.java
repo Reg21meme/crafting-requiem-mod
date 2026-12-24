@@ -80,6 +80,23 @@ public class StandGameTest {
         helper.succeed();
     }
 
+    /** S-tier (and ∞) Stands glow (StandGlowLayer), so each needs a glow map beside its texture; others don't. */
+    @GameTest(template = "empty_3x3x3")
+    public static void everyGlowingStandHasAGlowMap(GameTestHelper helper) {
+        for (StandType type : ModStands.REGISTRY) {
+            String name = BuiltInRegistries.ENTITY_TYPE.getKey(type.entityType()).getPath();
+            String file = "/assets/" + CraftingRequiem.MODID + "/textures/entity/" + name + "_glowmask.png";
+            try (InputStream in = CraftingRequiem.class.getResourceAsStream(file)) {
+                helper.assertTrue((in != null) == type.tier().glows(), type.tier().glows()
+                        ? name + " is " + type.tier() + "-tier, so it glows, but has no " + file
+                        : name + " is " + type.tier() + "-tier and doesn't glow, but has " + file);
+            } catch (IOException e) {
+                helper.fail("could not read " + file + ": " + e);
+            }
+        }
+        helper.succeed();
+    }
+
     @GameTest(template = "empty_3x3x3", timeoutTicks = 100)
     public static void giveSummonAndPutAwayKingCrimson(GameTestHelper helper) {
         ServerPlayer player = playerInTest(helper);

@@ -10,4 +10,12 @@ public enum StandTier {
     public boolean canHaveSTierAbilities() {
         return this.compareTo(A) >= 0;
     }
+
+    /**
+     * S-tier (and ∞) Stands glow: their glow map ({@code textures/entity/<name>_glowmask.png}) is drawn over them
+     * full-bright (the client's {@code StandGlowLayer}).
+     */
+    public boolean glows() {
+        return this.compareTo(S) >= 0;
+    }
 }

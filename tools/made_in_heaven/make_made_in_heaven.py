@@ -43,6 +43,7 @@ NAME = "made_in_heaven"
 ASSETS = os.path.join(ROOT, "src", "main", "resources", "assets", "craftingrequiem")
 GEO_OUT = os.path.join(ASSETS, "geo", "entity", NAME + ".geo.json")
 TEX_OUT = os.path.join(ASSETS, "textures", "entity", NAME + ".png")
+GLOW_OUT = os.path.join(ASSETS, "textures", "entity", NAME + "_glowmask.png")  # StandGlowLayer: S-tier Stands glow
 ANIM_OUT = os.path.join(ASSETS, "animations", "entity", NAME + ".animation.json")
 PREVIEW_DIR = os.path.join(ROOT, "previews", NAME)
 DENSITY = 2        # texels per model pixel
@@ -109,6 +110,37 @@ def mix(a, b, t):
 def smooth(t):
     t = max(0.0, min(1.0, t))
     return t * t * (3 - 2 * t)
+
+
+# ------------------------------------------------------------------ the glow map
+# An S-tier Stand glows (StandGlowLayer draws the glow map over it full-bright): every clock dial, the red eyes, the
+# feathers' pink-magenta tips and the gold tube glow fully (the user's picks); the blue-white skin glows faintly.
+SKIN_GLOW = 0.3
+
+
+class Lit(tuple):
+    """A texel colour that glows this much (0..1) in the glow map."""
+
+    def __new__(cls, colour, glow):
+        texel = super().__new__(cls, colour)
+        texel.glow = glow
+        return texel
+
+
+def lit(colour, glow=1.0):
+    return None if colour is None else Lit(colour, glow)
+
+
+def skin_like(colour):
+    """The blue-white skin and its shading (blue the strongest, not too dark): glows faintly."""
+    r, g, b = colour[:3]
+    return b >= 200 and r >= 130 and b >= g >= r - 10
+
+
+def glow_of(colour):
+    if isinstance(colour, Lit):
+        return colour.glow
+    return SKIN_GLOW if skin_like(colour) else 0.0
 
 
 # ------------------------------------------------------------------ geometry helpers
@@ -245,6 +277,11 @@ def k(name, face, x, y, z):
 
 
 def dial_colour(u, v, r_out, style, key):
+    """A clock dial (glowing, see Lit), as _dial_colour paints it."""
+    return lit(_dial_colour(u, v, r_out, style, key))
+
+
+def _dial_colour(u, v, r_out, style, key):
     """A clock dial centred at (0, 0) of radius r_out, at face-local (u, v) px (v up). None outside it.
     style: "gear" (a gold cog round a pale face), "ring" (a gold rim and a blue ring), "small" (a tiny dial)."""
     r = math.hypot(u, v)
@@ -427,8 +464,8 @@ def paint_head(face, x, y, z, c):
     # red eyes on the sides of the skull, in front of the gold blinkers
     if sides and -16.65 < z < -15.8 and 19.55 < y < 20.75:
         if 20.0 < y < 20.45 and z < -16.0:
-            return EYE_RED_LIGHT
-        return EYE_RED if y > 19.8 else EYE_RED_DARK
+            return lit(EYE_RED_LIGHT)
+        return lit(EYE_RED if y > 19.8 else EYE_RED_DARK)
     # the bridle: noseband round the face, crownpiece behind the ears, cheek straps between them (red, dark edges)
     noseband = face not in ("front", "back") and -18.05 < z < -17.45 and z > -19.0
     crown = face != "bottom" and -13.35 < z < -12.75 and (face == "top" or y > 19.0)
@@ -691,6 +728,16 @@ def paint_ear_disc(face, x, y, z, c):
 
 # ------------------------------------------------------------------ painters: feathers, tube, reins
 def paint_feather(face, x, y, z, c):
+    """A feather (_paint_feather). It glows faintly like the skin, rising to full glow over its pink-magenta tip."""
+    colour = _paint_feather(face, x, y, z, c)
+    if colour is None:
+        return None
+    seg = c["segment"]
+    t = (z - seg["start_z"]) / seg["length"]
+    return lit(colour, SKIN_GLOW + (1.0 - SKIN_GLOW) * smooth((t - 0.5) / 0.3))
+
+
+def _paint_feather(face, x, y, z, c):
     """One feather: mint at the base, white, then pink to a magenta tip; a shaft down the middle, barbs, a
     rounded tip and ragged edges (see-through). Local +Z runs base to tip, X across, Y through it."""
     seg = c["segment"]
@@ -723,7 +770,11 @@ def paint_feather(face, x, y, z, c):
 
 
 def paint_tube(face, x, y, z, c):
-    """The gold tube: ribbed along its length."""
+    """The gold tube: ribbed along its length; it glows (the user's ask)."""
+    return lit(_paint_tube(face, x, y, z, c))
+
+
+def _paint_tube(face, x, y, z, c):
     seg = c["segment"]
     along = z - seg["start_z"]
     key = k("tube", face, x, y, z)
@@ -742,7 +793,11 @@ def paint_rein(face, x, y, z, c):
 
 
 def paint_fitting(face, x, y, z, c):
-    """A round gold fitting where the tube meets the body."""
+    """A round gold fitting where the tube meets the body; it glows with the tube."""
+    return lit(_paint_fitting(face, x, y, z, c))
+
+
+def _paint_fitting(face, x, y, z, c):
     x0, x1, y0, y1, z0, z1 = box(c)
     sizes = sorted(((x1 - x0), (y1 - y0), (z1 - z0)))
     thin = min(range(3), key=lambda i: (x1 - x0, y1 - y0, z1 - z0)[i])
@@ -934,7 +989,8 @@ def build_texture_and_uvs(bones):
                 regions.append((c, face, rows))
     regions.sort(key=lambda r: -len(r[2]))  # shelf-pack, tallest first
     img = Image.new("RGBA", (TEX_W, TEX_H), (0, 0, 0, 0))
-    pixels = img.load()
+    glow = Image.new("RGBA", (TEX_W, TEX_H), (0, 0, 0, 0))
+    pixels, glow_pixels = img.load(), glow.load()
     x = y = shelf = 0
     for c, face, rows in regions:
         th, tw = len(rows), len(rows[0])
@@ -945,11 +1001,14 @@ def build_texture_and_uvs(bones):
             for col, colour in enumerate(row):
                 if colour is not None:
                     pixels[x + col, y + r] = tuple(colour) + (255,)
+                    strength = glow_of(colour)
+                    if strength > 0:
+                        glow_pixels[x + col, y + r] = tuple(colour) + (round(255 * strength),)
         c["uv"][FACE_JSON[face]] = {"uv": [x, y], "uv_size": [tw, th]}
         x += tw
         shelf = max(shelf, th)
     print(f"texture: {len(regions)} faces, {y + shelf} of {TEX_H} rows used")
-    return img
+    return img, glow
 
 
 def build_geo(bones):
@@ -1508,7 +1567,7 @@ def write_json(path, data):
 def main():
     bones = build_bones()
     check(bones)
-    tex = build_texture_and_uvs(bones)
+    tex, glow = build_texture_and_uvs(bones)
     geo = build_geo(bones)
     write_json(GEO_OUT, geo)
     animation, reins = build_animation(geo["minecraft:geometry"][0]["bones"])
@@ -1516,6 +1575,8 @@ def main():
     os.makedirs(os.path.dirname(TEX_OUT), exist_ok=True)
     tex.save(TEX_OUT)
     print("wrote", os.path.relpath(TEX_OUT, ROOT))
+    glow.save(GLOW_OUT)
+    print("wrote", os.path.relpath(GLOW_OUT, ROOT))
 
     os.makedirs(PREVIEW_DIR, exist_ok=True)
     views = [(0, "front"), (35, "3/4"), (90, "side (its left)"), (-90, "side (its right)"), (160, "back 3/4"),
@@ -1529,6 +1590,17 @@ def main():
     horse = [geo_preview.render(GEO_OUT, TEX_OUT, yaw, px_per_block=420, size=(420, 420), focus_y=1.15)
              for yaw in (0, 40, 90)]
     geo_preview.contact_sheet(horse, ["horse head front", "3/4", "side"]).save(os.path.join(PREVIEW_DIR, "horse_head.png"))
+    # the glow: in daylight, then in the dark (light 0: Minecraft's darkest, with the glow map drawn full-bright)
+    glow_views = [(0, "front"), (35, "3/4"), (160, "back 3/4")]
+    day = [geo_preview.render(GEO_OUT, TEX_OUT, yaw, px_per_block=120, size=(380, 340)) for yaw, _ in glow_views]
+    night = [geo_preview.render(GEO_OUT, TEX_OUT, yaw, px_per_block=120, size=(380, 340), glow_path=GLOW_OUT,
+                                light=0.1, background=(8, 8, 14)) for yaw, _ in glow_views]
+    rows = [geo_preview.contact_sheet(day, [f"day {label}" for _, label in glow_views]),
+            geo_preview.contact_sheet(night, [f"dark {label}" for _, label in glow_views])]
+    sheet = Image.new("RGB", (rows[0].width, rows[0].height * 2))
+    for i, row in enumerate(rows):
+        sheet.paste(row, (0, row.height * i))
+    sheet.save(os.path.join(PREVIEW_DIR, "glow.png"))
     big = tex.resize((TEX_W * 2, TEX_H * 2), Image.NEAREST)
     big.save(os.path.join(PREVIEW_DIR, "texture.png"))
 

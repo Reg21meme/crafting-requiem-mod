@@ -39,6 +39,7 @@ import software.bernie.geckolib.util.Color;
  *       ({@link StandRenderTypes}, {@link StandGhostLayer}), after the rest of the world
  *       ({@link StandGhostPass}), so it never hides what is behind it.</li>
  *   <li>Its head turns toward where the owner looks ({@link StandModel}).</li>
+ *   <li>An S-tier Stand's glowing parts shine in the dark ({@link StandGlowLayer}).</li>
  * </ul>
  */
 public class StandRenderer extends GeoEntityRenderer<StandEntity> {
@@ -68,6 +69,7 @@ public class StandRenderer extends GeoEntityRenderer<StandEntity> {
         withScale(scale);
         this.shadowRadius = 0f;
         addRenderLayer(new StandGhostLayer(this));
+        addRenderLayer(new StandGlowLayer(this));
     }
 
     @Override
