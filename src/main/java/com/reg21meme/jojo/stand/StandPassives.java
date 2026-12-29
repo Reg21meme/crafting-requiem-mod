@@ -1,7 +1,6 @@
 package com.reg21meme.jojo.stand;
 
 import com.reg21meme.jojo.CraftingRequiem;
-import com.reg21meme.jojo.entity.StandEntity;
 import com.reg21meme.jojo.registry.ModStands;
 import java.util.List;
 import net.minecraft.server.level.ServerPlayer;
@@ -10,9 +9,9 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 /**
- * Turns Stand passives on while their Stand is out and off otherwise. Checked every tick for every player, so a
- * passive also goes away however the Stand does: put away (as soon as it starts going back in), cleared, swapped for
- * another Stand, its user dying or changing dimension.
+ * Turns Stand passives on while their user has the Stand, out or put away (the user's ask), and is alive, and off
+ * otherwise. Checked every tick for every player, so a passive also goes away when the Stand is cleared or swapped
+ * for another, and while its user is dead or a spectator.
  */
 @EventBusSubscriber(modid = CraftingRequiem.MODID)
 public final class StandPassives {
@@ -21,10 +20,9 @@ public final class StandPassives {
 
     private StandPassives() {}
 
-    /** Whether the player's Stand is out now: summoned, not going back in, and they're alive. */
-    public static boolean isOut(ServerPlayer player) {
-        StandEntity stand = StandManager.getSummoned(player);
-        return stand != null && !stand.isRetracting() && player.isAlive();
+    /** Whether the player's passives can be on now: they're alive and not a spectator. */
+    public static boolean canHavePassives(ServerPlayer player) {
+        return player.isAlive() && !player.isSpectator();
     }
 
     /** From the server tick, not each player's own: GameTest mock players don't run their own tick. */
@@ -38,9 +36,9 @@ public final class StandPassives {
         }
         for (ServerPlayer player : event.getServer().getPlayerList().getPlayers()) {
             StandType type = StandManager.getStand(player).orElse(null);
-            boolean out = type != null && isOut(player);
+            boolean has = type != null && canHavePassives(player);
             for (StandPassive passive : all) {
-                passive.update(player, out && type.passives().contains(passive));
+                passive.update(player, has && type.passives().contains(passive));
             }
         }
     }

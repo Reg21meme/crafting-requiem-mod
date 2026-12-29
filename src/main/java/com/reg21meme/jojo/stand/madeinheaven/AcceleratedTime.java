@@ -10,7 +10,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 
 /**
- * Made in Heaven's passive: while it is out, its user moves {@code madeInHeavenSpeedBonus} faster (1.5 = 2.5x the
+ * Made in Heaven's passive: while they have it (out or put away), its user moves {@code madeInHeavenSpeedBonus} faster (1.5 = 2.5x the
  * speed; {@code acceleratedWorldSpeedBonus}, 7.5x, during {@link AcceleratedWorld}, and
  * {@code universeResetSpeedBonus}, 7.5x, during {@link UniverseReset}) and jumps {@code madeInHeavenJumpBonus}
  * blocks higher. While C or V is on, its Stand also has its user leave a light blue trail ({@link StandEntity#setSpeedTrail}).

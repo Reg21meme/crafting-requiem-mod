@@ -1,11 +1,11 @@
 package com.reg21meme.jojo.stand.madeinheaven;
 
 import com.reg21meme.jojo.CraftingRequiem;
+import com.reg21meme.jojo.config.ModCommonConfig;
 import com.reg21meme.jojo.network.AfterimagePayload;
 import com.reg21meme.jojo.registry.ModDamageTypes;
 import com.reg21meme.jojo.registry.ModSounds;
 import com.reg21meme.jojo.stand.StandPassive;
-import com.reg21meme.jojo.stand.StandPassives;
 import com.reg21meme.jojo.stand.StandSounds;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -34,10 +34,13 @@ import net.neoforged.neoforge.network.PacketDistributor;
 /**
  * Made in Heaven's second passive: it moves so fast that hits land where its user just was.
  *
- * <p>While Made in Heaven is out, every hit that has an attacker (melee, mobs, projectiles, other Stands) goes through
- * its user (the user's ask: no chance, running or standing, blocking or not). Never dodged: explosions, anything with
- * no attacker (bleeding, falls, fire), /kill and the void, thorns, the user's own projectiles, and another Made in
- * Heaven's Universe Reset hit (it already happened). An arrow or trident flies on through them (in creative too).
+ * <p>Whenever its user has Made in Heaven (out or put away), a share of the hits that have an attacker (melee, mobs,
+ * projectiles, other Stands) go through them, running or standing, blocking or not: {@code afterimagesChance} (25%),
+ * {@code afterimagesWorldChance} (75%) while Accelerated World is on and {@code afterimagesResetChance} (100%) while
+ * Universe Reset is (the user's numbers). Never dodged: explosions, anything with no attacker (bleeding, falls,
+ * fire), /kill and the void, thorns, the user's own projectiles, and another Made in Heaven's Universe Reset hit (it
+ * already happened). An arrow or trident that goes through flies on through them (in creative too); its chance is
+ * rolled as it touches them, and one that doesn't go through lands as usual.
  *
  * <p>Each one shows the mirage: everyone near sees a light blue see-through copy of the user, frozen in their pose,
  * flicker a block toward where the hit came from (so the user sees their own in front of them) and break into dust
@@ -62,6 +65,8 @@ public final class Afterimages implements StandPassive {
     private static final Map<UUID, Long> LAST_SOUND = new HashMap<>();
     /** Arrows that went through a user: the user and until when (game time). Server thread only. */
     private static final Map<Entity, Pass> PASSING = new WeakHashMap<>();
+    /** Arrows whose roll said they land on a user: their hit isn't rolled again. Server thread only. */
+    private static final Map<Entity, UUID> LANDING = new WeakHashMap<>();
 
     private record Pass(UUID user, long until) {}
 
@@ -81,9 +86,28 @@ public final class Afterimages implements StandPassive {
         }
     }
 
-    /** Whether hits go through the player now: Made in Heaven is out (and they aren't mid-rush, untouchable anyway). */
+    /** Whether hits can go through the player now: they have Made in Heaven (and aren't mid-rush, untouchable anyway). */
     public static boolean isOn(ServerPlayer player) {
-        return ON.contains(player.getUUID()) && StandPassives.isOut(player) && !AcceleratedRush.isRushing(player);
+        return ON.contains(player.getUUID()) && player.isAlive() && !AcceleratedRush.isRushing(player);
+    }
+
+    /** The share of hits that go through the player now (0 while it is off). */
+    public static double chance(ServerPlayer player) {
+        return isOn(player) ? chance(AcceleratedWorld.isActive(player), UniverseReset.isActive(player)) : 0;
+    }
+
+    /** The share of hits that go through: during Accelerated World, during Universe Reset, or neither. */
+    public static double chance(boolean world, boolean reset) {
+        if (reset) {
+            return ModCommonConfig.AFTERIMAGES_RESET_CHANCE.get();
+        }
+        return world ? ModCommonConfig.AFTERIMAGES_WORLD_CHANCE.get() : ModCommonConfig.AFTERIMAGES_CHANCE.get();
+    }
+
+    /** One roll of the chance: whether this hit goes through. */
+    private static boolean rolls(ServerPlayer player) {
+        double chance = chance(player);
+        return chance >= 1 || chance > 0 && player.getRandom().nextDouble() < chance;
     }
 
     /** Whether this hit is one that goes through: it has an attacker, and isn't an explosion, ... */
@@ -96,9 +120,16 @@ public final class Afterimages implements StandPassive {
         return attacker != null && attacker != player; // not bleeding, falls, fire, ... nor their own arrow
     }
 
-    /** Whether this hit goes through the player now. */
+    /** Whether this hit goes through the player now (rolls the chance). */
     public static boolean dodges(ServerPlayer player, DamageSource source, float amount) {
-        return amount > 0f && isOn(player) && canDodge(player, source);
+        if (amount <= 0f || !isOn(player) || !canDodge(player, source)) {
+            return false;
+        }
+        Entity direct = source.getDirectEntity();
+        if (direct != null && player.getUUID().equals(LANDING.get(direct))) {
+            return false; // an arrow already rolled as it touched them, and lands
+        }
+        return rolls(player);
     }
 
     @SubscribeEvent(priority = EventPriority.HIGH)
@@ -129,6 +160,10 @@ public final class Afterimages implements StandPassive {
         Entity owner = arrow.getOwner();
         if (owner == null || owner == player) {
             return; // from a dispenser (no attacker), or their own
+        }
+        if (!rolls(player)) {
+            LANDING.put(arrow, player.getUUID()); // it hits them: its damage isn't rolled again
+            return;
         }
         event.setCanceled(true);
         PASSING.put(arrow, new Pass(player.getUUID(), now + PASS_TICKS));

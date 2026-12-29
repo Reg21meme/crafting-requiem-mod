@@ -22,6 +22,7 @@ import com.reg21meme.jojo.stand.kingcrimson.Epitaph;
 import com.reg21meme.jojo.stand.madeinheaven.AcceleratedRush;
 import com.reg21meme.jojo.stand.madeinheaven.AcceleratedTime;
 import com.reg21meme.jojo.stand.madeinheaven.AcceleratedWorld;
+import com.reg21meme.jojo.stand.madeinheaven.Afterimages;
 import com.reg21meme.jojo.stand.madeinheaven.KnifeThrow;
 import com.reg21meme.jojo.stand.madeinheaven.RapidStrikes;
 import com.reg21meme.jojo.stand.madeinheaven.UniverseReset;
@@ -127,47 +128,45 @@ public class MadeInHeavenGameTest {
     }
 
     /**
-     * While Made in Heaven is out its user is madeInHeavenSpeedBonus faster and jumps madeInHeavenJumpBonus higher;
-     * it goes as soon as the Stand starts going back in, when it is cleared, and when it is swapped for another Stand.
+     * While its user has Made in Heaven, out or put away (the user's ask), they are madeInHeavenSpeedBonus faster and
+     * jump madeInHeavenJumpBonus higher; it goes when the Stand is cleared or swapped for another Stand.
      */
     @GameTest(template = "empty_3x3x3", timeoutTicks = 60)
-    public static void acceleratedTimeWhileItIsOut(GameTestHelper helper) {
+    public static void acceleratedTimeWhileTheyHaveIt(GameTestHelper helper) {
         ServerPlayer player = playerInTest(helper);
         double baseSpeed = speed(player);
         double baseJump = jump(player);
-        StandManager.giveStand(player, ModStands.MADE_IN_HEAVEN.get());
-        helper.runAfterDelay(2, () -> {
-            helper.assertFalse(boosted(player), "boosted before Made in Heaven came out");
-            helper.assertTrue(StandManager.toggleSummon(player), "summon failed");
+        helper.runAfterDelay(1, () -> {
+            helper.assertFalse(boosted(player), "boosted with no Stand");
+            StandManager.giveStand(player, ModStands.MADE_IN_HEAVEN.get());
         });
-        helper.runAfterDelay(4, () -> {
+        helper.runAfterDelay(3, () -> {
             double wanted = baseSpeed * (1 + ModCommonConfig.MADE_IN_HEAVEN_SPEED_BONUS.get());
             helper.assertTrue(Math.abs(speed(player) - wanted) < 1.0e-6,
-                    "the speed is " + speed(player) + ", not " + wanted + " while Made in Heaven is out");
+                    "the speed is " + speed(player) + ", not " + wanted + " with Made in Heaven (not summoned)");
             double higher = jump(player) - baseJump;
             helper.assertTrue(Math.abs(higher - ModCommonConfig.MADE_IN_HEAVEN_JUMP_BONUS.get()) < 0.01,
                     "the jump is " + higher + " blocks higher, not " + ModCommonConfig.MADE_IN_HEAVEN_JUMP_BONUS.get());
-            StandManager.toggleSummon(player); // put it away: off as soon as it starts going back in
+            helper.assertTrue(StandManager.toggleSummon(player), "summon failed");
         });
-        helper.runAfterDelay(6, () -> {
-            helper.assertFalse(boosted(player), "still boosted after putting Made in Heaven away");
-            helper.assertTrue(Math.abs(speed(player) - baseSpeed) < 1.0e-6, "the speed did not go back: " + speed(player));
+        helper.runAfterDelay(5, () -> {
+            helper.assertTrue(boosted(player), "not boosted with Made in Heaven out");
+            StandManager.toggleSummon(player); // put it away: it stays on
         });
-        helper.runAfterDelay(20, () -> helper.assertTrue(StandManager.toggleSummon(player), "second summon failed"));
-        helper.runAfterDelay(22, () -> {
-            helper.assertTrue(boosted(player), "not boosted after summoning again");
+        helper.runAfterDelay(7, () -> {
+            helper.assertTrue(boosted(player), "the boost went with Made in Heaven put away");
             StandManager.giveStand(player, ModStands.KING_CRIMSON.get()); // swapped for a Stand without it
         });
-        helper.runAfterDelay(24, () -> {
+        helper.runAfterDelay(9, () -> {
             helper.assertFalse(boosted(player), "still boosted after Made in Heaven was swapped for King Crimson");
+            helper.assertTrue(Math.abs(speed(player) - baseSpeed) < 1.0e-6, "the speed did not go back: " + speed(player));
             StandManager.giveStand(player, ModStands.MADE_IN_HEAVEN.get());
-            helper.assertTrue(StandManager.toggleSummon(player), "third summon failed");
         });
-        helper.runAfterDelay(26, () -> {
-            helper.assertTrue(boosted(player), "not boosted after summoning a third time");
+        helper.runAfterDelay(11, () -> {
+            helper.assertTrue(boosted(player), "not boosted after Made in Heaven was given again");
             StandManager.clearStand(player);
         });
-        helper.runAfterDelay(28, () -> {
+        helper.runAfterDelay(13, () -> {
             helper.assertFalse(boosted(player), "still boosted after the Stand was cleared");
             removePlayer(helper, player);
             helper.succeed();
@@ -1361,34 +1360,66 @@ public class MadeInHeavenGameTest {
     }
 
     /**
-     * Afterimages, Made in Heaven's second passive: while it is out every hit that has an attacker goes through its
-     * user, standing still or blocking (a zombie's bite, a player's punch, an arrow); with it put away they land.
+     * Afterimages, Made in Heaven's second passive: a share of the hits that have an attacker go through its user
+     * (25%, 75% during Accelerated World, 100% during Universe Reset by default), standing still or blocking (a zombie's
+     * bite, a player's punch, an arrow), with Made in Heaven out or put away; with no Stand they land. The test server
+     * sets every chance to 0 (GameTestSettings): this test sets them to 1 or 0 for each hit, in the same tick.
      */
-    @GameTest(template = "empty_3x3x3", timeoutTicks = SPAWN_INVULNERABLE_TICKS + 30)
-    public static void everyHitWithAnAttackerGoesThroughAfterimages(GameTestHelper helper) {
+    @GameTest(template = "empty_3x3x3", timeoutTicks = SPAWN_INVULNERABLE_TICKS + StandEntity.RETRACT_TICKS + 30)
+    public static void afterimagesDodgeAShareOfHits(GameTestHelper helper) {
         ServerPlayer player = standUser(helper, new Vec3(1.5, 1, 1.0), 0f, ModStands.MADE_IN_HEAVEN.get()); // facing +z
         ServerPlayer other = playerInTest(helper);
         Zombie zombie = helper.spawnWithNoFreeWill(EntityType.ZOMBIE, new Vec3(1.5, 1, 2.3)); // in front of them
         long start = helper.getLevel().getGameTime();
         long ready = SPAWN_INVULNERABLE_TICKS + 2; // the player ignores damage until then
+        long away = ready + 4 + StandEntity.RETRACT_TICKS + 2; // Made in Heaven all the way back in
         helper.onEachTick(() -> {
             long tick = helper.getLevel().getGameTime() - start;
             var sources = player.damageSources();
             if (tick == ready) {
+                helper.assertTrue(ModCommonConfig.AFTERIMAGES_CHANCE.getDefault() == 0.25
+                                && ModCommonConfig.AFTERIMAGES_WORLD_CHANCE.getDefault() == 0.75
+                                && ModCommonConfig.AFTERIMAGES_RESET_CHANCE.getDefault() == 1.0,
+                        "the chances aren't 25%, 75% during C and 100% during V");
+                ModCommonConfig.AFTERIMAGES_CHANCE.set(0.25);
+                ModCommonConfig.AFTERIMAGES_WORLD_CHANCE.set(0.75);
+                ModCommonConfig.AFTERIMAGES_RESET_CHANCE.set(1.0);
+                double normal = Afterimages.chance(player);
+                double world = Afterimages.chance(true, false);
+                double reset = Afterimages.chance(false, true);
+                GameTestSettings.setAfterimagesChance(1);
                 Arrow arrow = new Arrow(EntityType.ARROW, helper.getLevel());
                 arrow.setOwner(zombie);
-                helper.assertTrue(damageTaken(player, sources.mobAttack(zombie), 4f) == 0f, "a zombie's bite landed");
-                helper.assertTrue(damageTaken(player, sources.playerAttack(other), 4f) == 0f, "a player's punch landed");
-                helper.assertTrue(damageTaken(player, sources.arrow(arrow, zombie), 4f) == 0f, "an arrow landed");
+                float bite = damageTaken(player, sources.mobAttack(zombie), 4f);
+                float punch = damageTaken(player, sources.playerAttack(other), 4f);
+                float shot = damageTaken(player, sources.arrow(arrow, zombie), 4f);
+                GameTestSettings.setAfterimagesChance(0);
+                float landed = damageTaken(player, sources.mobAttack(zombie), 4f);
+                helper.assertTrue(normal == 0.25 && world == 0.75 && reset == 1.0,
+                        "the chance is " + normal + ", " + world + " during C, " + reset + " during V");
+                helper.assertTrue(bite == 0f && punch == 0f && shot == 0f, "at 100% a hit landed");
+                helper.assertTrue(landed > 0f, "at 0% a bite went through");
                 StandCombat.setInput(player, false, false, true);
             } else if (tick == ready + 4) {
                 helper.assertTrue(StandCombat.isBlocking(player), "holding right click did not block");
-                helper.assertTrue(damageTaken(player, sources.mobAttack(zombie), 4f) == 0f, "blocking, a bite landed");
+                GameTestSettings.setAfterimagesChance(1);
+                float bite = damageTaken(player, sources.mobAttack(zombie), 4f);
+                GameTestSettings.setAfterimagesChance(0);
+                helper.assertTrue(bite == 0f, "blocking, a bite landed");
                 StandCombat.setInput(player, false, false, false);
                 StandManager.toggleSummon(player); // G: put Made in Heaven away
-            } else if (tick == ready + 6) {
-                helper.assertTrue(damageTaken(player, sources.mobAttack(zombie), 4f) > 0f,
-                        "with Made in Heaven put away, a bite didn't land");
+            } else if (tick == away) {
+                GameTestSettings.setAfterimagesChance(1);
+                float bite = damageTaken(player, sources.mobAttack(zombie), 4f);
+                GameTestSettings.setAfterimagesChance(0);
+                helper.assertTrue(StandManager.getSummoned(player) == null, "Made in Heaven is still out");
+                helper.assertTrue(bite == 0f, "with Made in Heaven put away, a bite landed");
+                StandManager.clearStand(player);
+            } else if (tick == away + 2) {
+                GameTestSettings.setAfterimagesChance(1);
+                float bite = damageTaken(player, sources.mobAttack(zombie), 4f);
+                GameTestSettings.setAfterimagesChance(0);
+                helper.assertTrue(bite > 0f, "with no Stand, a bite didn't land");
                 removePlayer(helper, player);
                 removePlayer(helper, other);
                 helper.succeed();
@@ -1396,12 +1427,16 @@ public class MadeInHeavenGameTest {
         });
     }
 
-    /** An arrow shot at a Made in Heaven user flies on through them instead of bouncing off; they aren't hurt. */
-    @GameTest(template = "empty_3x3x3", timeoutTicks = 30)
+    /**
+     * An arrow that goes through a Made in Heaven user flies on through them instead of bouncing off; they aren't hurt.
+     * In its own batch: Afterimages' chance is 100% for its whole flight (GameTestSettings sets it to 0 for the rest).
+     */
+    @GameTest(template = "empty_3x3x3", timeoutTicks = 30, batch = "afterimages_arrows")
     public static void arrowsFlyThroughAfterimages(GameTestHelper helper) {
         ServerPlayer player = standUser(helper, new Vec3(1.5, 1, 1.0), 0f, ModStands.MADE_IN_HEAVEN.get());
         Zombie zombie = helper.spawnWithNoFreeWill(EntityType.ZOMBIE, new Vec3(0.5, 1, 2.5));
         Arrow[] arrow = new Arrow[1];
+        GameTestSettings.setAfterimagesChance(1);
         helper.runAfterDelay(2, () -> {
             arrow[0] = new Arrow(EntityType.ARROW, helper.getLevel());
             arrow[0].setOwner(zombie);
@@ -1412,6 +1447,7 @@ public class MadeInHeavenGameTest {
         });
         helper.runAfterDelay(12, () -> {
             double past = player.getZ() - arrow[0].getZ();
+            GameTestSettings.setAfterimagesChance(0);
             helper.assertTrue(past > 0.5, "the arrow is " + past + " past the user (it bounced off, or stuck in them)");
             helper.assertTrue(player.getHealth() == player.getMaxHealth(), "the arrow hurt the user");
             removePlayer(helper, player);
@@ -1438,9 +1474,11 @@ public class MadeInHeavenGameTest {
                     sources.onFire(),
                     sources.fellOutOfWorld(),
                     sources.source(ModDamageTypes.MADE_IN_HEAVEN_UNIVERSE_RESET, zombie));
-            for (DamageSource source : landing) {
-                helper.assertTrue(damageTaken(player, source, 4f) > 0f, source.getMsgId() + " was dodged");
-            }
+            GameTestSettings.setAfterimagesChance(1); // even at 100% these land
+            List<String> dodged = landing.stream().filter(source -> damageTaken(player, source, 4f) == 0f)
+                    .map(DamageSource::getMsgId).toList();
+            GameTestSettings.setAfterimagesChance(0);
+            helper.assertTrue(dodged.isEmpty(), "dodged: " + dodged);
             removePlayer(helper, player);
             helper.succeed();
         });

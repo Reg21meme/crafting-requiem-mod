@@ -169,6 +169,19 @@ public final class ModCommonConfig {
             .comment("How many blocks higher the user jumps while Made in Heaven is out (its passive).")
             .defineInRange("madeInHeavenJumpBonus", 1.0, 0.0, 4.0);
 
+    // Made in Heaven's second passive, Afterimages: a share of the hits go through its user
+    public static final ModConfigSpec.DoubleValue AFTERIMAGES_CHANCE = BUILDER
+            .comment("The share of hits (from an attacker) that go through Made in Heaven's user (0.25 = 25%).")
+            .defineInRange("afterimagesChance", 0.25, 0.0, 1.0);
+
+    public static final ModConfigSpec.DoubleValue AFTERIMAGES_WORLD_CHANCE = BUILDER
+            .comment("The share of hits that go through them while Accelerated World (C) is on.")
+            .defineInRange("afterimagesWorldChance", 0.75, 0.0, 1.0);
+
+    public static final ModConfigSpec.DoubleValue AFTERIMAGES_RESET_CHANCE = BUILDER
+            .comment("The share of hits that go through them while Universe Reset (V) is on.")
+            .defineInRange("afterimagesResetChance", 1.0, 0.0, 1.0);
+
     // Made in Heaven's Rapid Strikes (left click with an empty hand while it is out): a 5-hit combo
     public static final ModConfigSpec.DoubleValue MADE_IN_HEAVEN_STRIKE_DAMAGE = BUILDER
             .comment("Damage of each of Made in Heaven's first four strikes, in half-hearts (2 = 1 heart). Armor lowers it.")
