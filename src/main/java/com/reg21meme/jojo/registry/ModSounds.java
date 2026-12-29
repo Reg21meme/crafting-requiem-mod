@@ -95,19 +95,30 @@ public final class ModSounds {
     public static final SoundTakes MADE_IN_HEAVEN_AFTERIMAGE = takes("made_in_heaven.afterimage", 2);
     /** Accelerated World starting. Everyone nearby hears it. */
     public static final SoundTakes MADE_IN_HEAVEN_WORLD_START = takes("made_in_heaven.world_start", 1);
-    /** Under Accelerated World, round and round (client/AbilityLoopSounds). Only its user hears it. */
+    /**
+     * Under Accelerated World, round and round (client/AbilityLoopSounds). Whoever sees its local racing sky hears it:
+     * its user and the players near them.
+     */
     public static final SoundTakes MADE_IN_HEAVEN_WORLD_LOOP = takes("made_in_heaven.world_loop", 1);
     /** Accelerated World ending. Everyone nearby hears it. */
     public static final SoundTakes MADE_IN_HEAVEN_WORLD_END = takes("made_in_heaven.world_end", 1);
     /** Universe Reset starting. Everyone nearby hears it. */
     public static final SoundTakes MADE_IN_HEAVEN_RESET_START = takes("made_in_heaven.reset_start", 1);
     /**
-     * Under Universe Reset, once a day of the racing sky (client/AbilityLoopSounds). Its user and everyone within its
-     * reach hear it.
+     * Under Universe Reset, once a day of the racing sky (client/AbilityLoopSounds). It races the real day, so every
+     * player on the server hears it (not in the Nether or the End, where the sky doesn't move).
      */
     public static final SoundTakes MADE_IN_HEAVEN_RESET_LOOP = takes("made_in_heaven.reset_loop", 1);
     /** Universe Reset's reset, with the white flash. Every player on the server hears it. */
     public static final SoundTakes MADE_IN_HEAVEN_RESET = takes("made_in_heaven.reset", 1);
+    /** The user's line as Accelerated Rush (Z) starts, two taking turns. Everyone nearby hears it. */
+    public static final SoundTakes MADE_IN_HEAVEN_RUSH_VOICE = takes("made_in_heaven.rush_voice", 2);
+    /** The user's line as Accelerated World (C) starts, two taking turns. Everyone nearby hears it. */
+    public static final SoundTakes MADE_IN_HEAVEN_WORLD_VOICE = takes("made_in_heaven.world_voice", 2);
+    /** The user's line as Universe Reset (V) starts. Everyone nearby hears it. */
+    public static final SoundTakes MADE_IN_HEAVEN_RESET_VOICE = takes("made_in_heaven.reset_voice", 1);
+    /** The user's line right after Universe Reset's white flash. Everyone nearby hears it. */
+    public static final SoundTakes MADE_IN_HEAVEN_RESET_END_VOICE = takes("made_in_heaven.reset_end_voice", 1);
 
     private static SoundTakes takes(String name, int count) {
         List<DeferredHolder<SoundEvent, SoundEvent>> takes = new ArrayList<>();

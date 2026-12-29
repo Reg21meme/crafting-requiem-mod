@@ -398,6 +398,23 @@ IMPORTS = [
     Import("made_in_heaven.reset", "made_in_heaven", EFFECT_LUFS, [
         (SFX, "reset1", section(150.14, 152.84)),
     ], max_seconds=EFFECT_MAX),
+    # Made in Heaven's user's lines, cut by the user from their recordings. Everyone nearby hears them
+    # (StandSounds.playVoice). Accelerated Rush (Z) and Accelerated World (C): one of two as the key is pressed, taking
+    # turns. Universe Reset (V): one as it starts, and one right after the white flash at the reset.
+    Import("made_in_heaven.rush_voice", "made_in_heaven", VOICE_LUFS, [
+        ("made_in_heaven/mih_z_1.mp3", "rush_voice1"),
+        ("made_in_heaven/mih_z_2.mp3", "rush_voice2"),
+    ]),
+    Import("made_in_heaven.world_voice", "made_in_heaven", VOICE_LUFS, [
+        ("made_in_heaven/mih_c_1.mp3", "world_voice1"),
+        ("made_in_heaven/mih_c_2.mp3", "world_voice2"),
+    ]),
+    Import("made_in_heaven.reset_voice", "made_in_heaven", VOICE_LUFS, [
+        ("made_in_heaven/mih_v_1.mp3", "reset_voice1"),
+    ]),
+    Import("made_in_heaven.reset_end_voice", "made_in_heaven", VOICE_LUFS, [
+        ("made_in_heaven/mih_v_2_afterwhite.mp3", "reset_end_voice1"),
+    ]),
 ]
 
 # (voice group, effect group) pairs that start at the same moment: checked at the end
@@ -405,7 +422,10 @@ MIX_CHECKS = [("king_crimson.summon_voice", "king_crimson.summon_effect"),
               ("king_crimson.summon_voice", "king_crimson.time_erase_user_effect"),
               ("king_crimson.epitaph_voice", "king_crimson.epitaph_effect"),
               ("king_crimson.donut_punch_voice", "king_crimson.donut_punch_effect"),
-              ("made_in_heaven.summon_voice", "made_in_heaven.summon_effect")]
+              ("made_in_heaven.summon_voice", "made_in_heaven.summon_effect"),
+              ("made_in_heaven.world_voice", "made_in_heaven.world_start"),
+              ("made_in_heaven.reset_voice", "made_in_heaven.reset_start"),
+              ("made_in_heaven.reset_end_voice", "made_in_heaven.reset")]
 
 
 # ---------------------------------------------------------------- loudness (ITU-R BS.1770)

@@ -228,6 +228,11 @@ public final class AcceleratedSkyClient {
         return realSpeed(level) + (offset - offsetO);
     }
 
+    /** Whether Accelerated World's sky races for this client (its user, or near enough to see it), not slowing down. */
+    public static boolean racing() {
+        return speed > 0;
+    }
+
     /** Whether this client's sky is ahead of the real time: racing, or gliding back after Accelerated World. */
     public static boolean skyAhead() {
         return speed > 0 || offset != 0;

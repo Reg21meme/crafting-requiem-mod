@@ -157,8 +157,9 @@ public final class AcceleratedWorld {
                 ? RacingWeather.of(player.server.getWorldData().overworldData()) : null;
         int duration = ModCommonConfig.ACCELERATED_WORLD_DURATION.get();
         ACTIVE.put(player.getUUID(), new Session(player.level().getGameTime() + duration, weather));
-        send(player, RacingClockPayload.starting(duration, false)); // the racing clock (and its loop) on the user's screen
+        send(player, RacingClockPayload.starting(duration, false)); // the racing clock on the user's screen
         StandSounds.playForEveryone(player, ModSounds.MADE_IN_HEAVEN_WORLD_START);
+        StandSounds.playVoice(player, ModSounds.MADE_IN_HEAVEN_WORLD_VOICE); // the user's line, over it
         return true;
     }
 

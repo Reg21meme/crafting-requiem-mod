@@ -1,7 +1,6 @@
 package com.reg21meme.jojo.client;
 
 import com.reg21meme.jojo.CraftingRequiem;
-import com.reg21meme.jojo.network.RacingClockPayload;
 import com.reg21meme.jojo.registry.ModSounds;
 import com.reg21meme.jojo.stand.madeinheaven.UniverseReset;
 import javax.annotation.Nullable;
@@ -22,14 +21,15 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 /**
  * The sounds under Made in Heaven's Accelerated World and Universe Reset, played by this client (the server only says
  * when they run). Both are the user's picks, made to loop by {@code tools/sounds/make_loop_sounds.py}, and heard where
- * the listener is (not from a spot).
+ * the listener is (not from a spot). <b>Each is heard by whoever sees its racing sky</b> (the user's ask):
  * <ul>
- *   <li><b>C:</b> its loop goes round and round for its user, from the racing clock's start to its end
- *       ({@link #onClock}), fading in and out.</li>
- *   <li><b>V:</b> its loop goes round <b>once a day of the racing sky</b> (the user's ask: "1 day is one swoosh"),
- *       for its user and everyone within its reach: once from V's start to the first sunrise, then from each sunrise to
- *       the next, each time sped up (the game's pitch, 0.5 to 2) to last until the next sunrise, as the sky's speed and
- *       how fast it is rising say. When the days are shorter than it can go, the next sunrise cuts it off.</li>
+ *   <li><b>C:</b> its sky is local, so its loop goes round and round for its user and the players near enough to see
+ *       that sky ({@link AcceleratedSkyClient#racing}), fading in and out as it comes and goes.</li>
+ *   <li><b>V:</b> it races the real day, so its loop is for every player on the server whose world has a sky that
+ *       moves (not the Nether or the End). It goes round <b>once a day of the racing sky</b> (the user's ask: "1 day is
+ *       one swoosh"): once from V's start to the first sunrise, then from each sunrise to the next, each time sped up
+ *       (the game's pitch, 0.5 to 2) to last until the next sunrise, as the sky's speed and how fast it is rising say.
+ *       When the days are shorter than it can go, the next sunrise cuts it off.</li>
  * </ul>
  */
 @EventBusSubscriber(modid = CraftingRequiem.MODID, value = Dist.CLIENT)
@@ -50,20 +50,11 @@ public final class AbilityLoopSounds {
     private static Fading worldLoop;
     @Nullable
     private static Fading resetRound;
-    private static boolean nearReset;
+    private static boolean hearsReset;
     private static double lastTime;
     private static double lastSpeed = Double.NaN;
 
     private AbilityLoopSounds() {}
-
-    /** The racing clock starting or ending ({@code RacingClock} passes it on): C's loop goes with C's clock. */
-    public static void onClock(RacingClockPayload payload) {
-        fadeOut(worldLoop, FADE_OUT_TICKS);
-        worldLoop = null;
-        if (payload.ticksLeft() > 0 && !payload.breaks()) { // Accelerated World's (Universe Reset's clock breaks)
-            worldLoop = play(ModSounds.MADE_IN_HEAVEN_WORLD_LOOP.take(0), true, 1f, FADE_IN_TICKS);
-        }
-    }
 
     @SubscribeEvent
     static void onClientTick(ClientTickEvent.Post event) {
@@ -73,11 +64,18 @@ public final class AbilityLoopSounds {
         if (player == null || level == null || minecraft.isPaused()) {
             return;
         }
-        if (!UniverseReset.nearFieldOnClient(player)) {
-            if (nearReset) {
+        boolean seesWorld = AcceleratedSkyClient.racing(); // C's local sky races here
+        if (seesWorld && worldLoop == null) {
+            worldLoop = play(ModSounds.MADE_IN_HEAVEN_WORLD_LOOP.take(0), true, 1f, FADE_IN_TICKS);
+        } else if (!seesWorld && worldLoop != null) {
+            fadeOut(worldLoop, FADE_OUT_TICKS);
+            worldLoop = null;
+        }
+        if (!UniverseReset.runsOnClient() || level.dimensionType().hasFixedTime()) { // no racing sky here
+            if (hearsReset) {
                 fadeOut(resetRound, FADE_OUT_TICKS);
                 resetRound = null;
-                nearReset = false;
+                hearsReset = false;
                 lastSpeed = Double.NaN;
             }
             return;
@@ -85,8 +83,8 @@ public final class AbilityLoopSounds {
         double time = AcceleratedSkyClient.clockTime(level, 0f);
         double speed = AcceleratedSkyClient.clockSpeed(level);
         double rise = Double.isNaN(lastSpeed) ? 0 : Math.max(0, speed - lastSpeed);
-        if (!nearReset) {
-            nearReset = true;
+        if (!hearsReset) {
+            hearsReset = true;
             startRound(time, speed, rise, FADE_IN_TICKS);
         } else if (Math.floor(time / DAY) > Math.floor(lastTime / DAY)) { // a sunrise
             startRound(time, speed, rise, 0);
@@ -125,7 +123,7 @@ public final class AbilityLoopSounds {
     static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
         worldLoop = null; // leaving the world stops every sound
         resetRound = null;
-        nearReset = false;
+        hearsReset = false;
         lastSpeed = Double.NaN;
     }
 

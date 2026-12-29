@@ -212,6 +212,7 @@ public final class UniverseReset {
         sendToAll(player.server, new UniverseResetFieldPayload(session.userId, (float) session.radius, (float) session.rate));
         send(player, RacingClockPayload.starting(session.duration, true)); // the racing clock, its glass cracking
         StandSounds.playForEveryone(player, ModSounds.MADE_IN_HEAVEN_RESET_START);
+        StandSounds.playVoice(player, ModSounds.MADE_IN_HEAVEN_RESET_VOICE); // the user's line, over it
         return true;
     }
 
@@ -308,6 +309,7 @@ public final class UniverseReset {
         sendToAll(server, UniverseResetFlashPayload.INSTANCE);
         SoundEvent resetSound = ModSounds.MADE_IN_HEAVEN_RESET.next(user.getRandom());
         server.getPlayerList().getPlayers().forEach(player -> StandSounds.playTo(player, resetSound)); // like the flash
+        StandSounds.playVoice(user, ModSounds.MADE_IN_HEAVEN_RESET_END_VOICE); // the user's line as the white comes
 
         double radius = session.radius;
         for (ServerPlayer other : user.serverLevel().players()) {

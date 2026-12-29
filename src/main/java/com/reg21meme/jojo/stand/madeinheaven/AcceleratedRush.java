@@ -14,6 +14,7 @@ import com.reg21meme.jojo.stand.StandAbilities;
 import com.reg21meme.jojo.stand.StandAbility;
 import com.reg21meme.jojo.stand.StandCombat;
 import com.reg21meme.jojo.stand.StandManager;
+import com.reg21meme.jojo.stand.StandSounds;
 import com.reg21meme.jojo.stand.Stun;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -180,6 +181,7 @@ public final class AcceleratedRush {
         MovementBoosts.hold(player, HOLD_SPEED_ID, HOLD_JUMP_ID);
         player.setInvisible(true); // no shadow left behind on anyone's screen
         burst(player);
+        StandSounds.playVoice(player, ModSounds.MADE_IN_HEAVEN_RUSH_VOICE); // the user's line, for everyone nearby
         AcceleratedRushPayload payload = new AcceleratedRushPayload(player.getUUID(), points, rush.dashTicks,
                 rush.travelTicks);
         for (ServerPlayer viewer : level.players()) {

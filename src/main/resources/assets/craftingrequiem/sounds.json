@@ -394,5 +394,41 @@
     "sounds": [
       "craftingrequiem:made_in_heaven/reset_loop1"
     ]
+  },
+  "made_in_heaven.rush_voice1": {
+    "subtitle": "subtitles.craftingrequiem.made_in_heaven.rush_voice",
+    "sounds": [
+      "craftingrequiem:made_in_heaven/rush_voice1"
+    ]
+  },
+  "made_in_heaven.rush_voice2": {
+    "subtitle": "subtitles.craftingrequiem.made_in_heaven.rush_voice",
+    "sounds": [
+      "craftingrequiem:made_in_heaven/rush_voice2"
+    ]
+  },
+  "made_in_heaven.world_voice1": {
+    "subtitle": "subtitles.craftingrequiem.made_in_heaven.world_voice",
+    "sounds": [
+      "craftingrequiem:made_in_heaven/world_voice1"
+    ]
+  },
+  "made_in_heaven.world_voice2": {
+    "subtitle": "subtitles.craftingrequiem.made_in_heaven.world_voice",
+    "sounds": [
+      "craftingrequiem:made_in_heaven/world_voice2"
+    ]
+  },
+  "made_in_heaven.reset_voice1": {
+    "subtitle": "subtitles.craftingrequiem.made_in_heaven.reset_voice",
+    "sounds": [
+      "craftingrequiem:made_in_heaven/reset_voice1"
+    ]
+  },
+  "made_in_heaven.reset_end_voice1": {
+    "subtitle": "subtitles.craftingrequiem.made_in_heaven.reset_end_voice",
+    "sounds": [
+      "craftingrequiem:made_in_heaven/reset_end_voice1"
+    ]
   }
 }
