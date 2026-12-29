@@ -1,0 +1,153 @@
+"""The sounds that play all through Made in Heaven's Accelerated World (C, 10 s) and Universe Reset (V, 12 s), made to
+loop without a seam, and a preview of all of C and all of V as their user would hear them.
+
+  C  clip #22 of the candidates page, quieter (the user's ask: "if we make 22 quieter it can work during c")
+  V  clip #24, without its last part (the user's ask: "remove the last part that doesn't match the start ... the
+     last 20% ish"). It turns darker as it goes, so no spot late in it is much like its bright start, and the seam
+     brightens each time round: v_mid is a second version, out of its middle, whose ends are much more alike.
+
+Each loop is the steady part of its clip: after it swells up, before it changes or fades. The end of that part is
+the spot (in the range the clip allows) whose sound is most like the loop's start, by its spectrum and level; then the
+sound just past the end fades into the loop's start (a crossfade), so playing it again and again it runs straight on.
+
+The previews (for the candidates page; nothing goes in the game yet) put the user's other picks round them:
+  all of C  #6 as it starts (cut to 2.5 s like every effect), the loop under the 10 s, #2 as it ends
+  all of V  #5 as it starts (cut to 2.5 s), the loop under the 12 s, the clock's cracks (the game's own, at the 6
+            stages), #53 (the reset) with the clock shattering (#44, the game's own) at the end; with each V loop
+
+Run from the repo root:  python tools/sounds/make_loop_sounds.py
+Writes previews/sounds/candidates/made/loop_<c|v|v_mid>.ogg (one time round) and all_<c|v|v_mid>.ogg.
+"""
+from pathlib import Path
+
+import numpy as np
+import soundfile as sf
+
+import import_user_sounds as imp
+
+SR = imp.SR
+SFX = imp.INBOX / imp.SFX
+OUT = imp.PREVIEW_DIR / "candidates" / "made"
+GAME = imp.ASSETS / "sounds" / "made_in_heaven"
+MATCH = 0.2        # seconds compared at the start and at each possible end
+FADE_IN = 0.5      # seconds the loop fades in over as the ability starts (the start effect covers it)
+FADE_OUT = 0.3     # and out over as it ends
+
+# (clip, where it is in the SFX file, where the loop starts (seconds into the clip), the range its end is looked for
+# in, the crossfade (seconds), its loudness). #24's end is kept before its last part (louder from 2 s), as the user
+# asked, with a longer crossfade for the change from its dark end to its bright start.
+LOOPS = {
+    "c": ("#22", (76.64, 79.68), 0.85, (2.0, 2.5), 0.15, imp.EFFECT_LUFS - 8.0),
+    "v": ("#24", (81.35, 84.17), 0.2, (1.8, 1.95), 0.3, imp.EFFECT_LUFS - 4.0),
+    "v_mid": ("#24", (81.35, 84.17), 0.675, (1.6, 1.75), 0.2, imp.EFFECT_LUFS - 4.0),
+}
+CRACK_AT = [0.30, 0.45, 0.58, 0.70, 0.81, 0.91]  # RacingClockPayload.CRACK_AT
+
+
+def bands(x):
+    """Level in dB in third-octave bands from 80 Hz to 16 kHz."""
+    spectrum = np.abs(np.fft.rfft(x * np.hanning(len(x)))) ** 2
+    f = np.fft.rfftfreq(len(x), 1 / SR)
+    edges = 80 * 2 ** (np.arange(0, 22) / 3)
+    return np.array([10 * np.log10(spectrum[(f >= a) & (f < b)].sum() + 1e-12) for a, b in zip(edges, edges[1:])])
+
+
+def find_end(clip, start, lo, hi):
+    """The end (seconds into the clip) whose next MATCH seconds sound most like the loop's start."""
+    n = int(MATCH * SR)
+    want = bands(clip[int(start * SR):int(start * SR) + n])
+    best, best_at = None, None
+    for at in np.arange(lo, hi, 0.005):
+        s = int(at * SR)
+        if s + n > len(clip):
+            break
+        diff = bands(clip[s:s + n]) - want
+        score = np.mean(np.abs(diff - diff.mean())) + 0.5 * abs(diff.mean())  # shape, then level
+        if best is None or score < best:
+            best, best_at = score, at
+    return best_at, best
+
+
+def make_loop(key):
+    """(the loop, where it starts and ends in its clip, how well the ends matched)."""
+    name, (a, b), start, (lo, hi), crossfade, lufs = LOOPS[key]
+    clip = imp.load_mono(SFX)[int(a * SR):int(b * SR)]
+    end, score = find_end(clip, start, lo, hi)
+    s, e, c = int(start * SR), int(end * SR), int(crossfade * SR)
+    loop = clip[s:e].copy()
+    after = clip[e:e + c]
+    ramp = np.linspace(0, 1, c)
+    rho = np.dot(loop[:c], after) / (np.linalg.norm(loop[:c]) * np.linalg.norm(after) + 1e-12)
+    fade_in = np.sin(0.5 * np.pi * ramp)
+    fade_out = np.cos(0.5 * np.pi * ramp)
+    # keeps the power steady however alike the two are: a^2 + b^2 + 2ab*rho = 1
+    norm = np.sqrt(fade_in ** 2 + fade_out ** 2 + 2 * fade_in * fade_out * rho)
+    loop[:c] = (loop[:c] * fade_in + after * fade_out) / norm
+    loop = loop * 10 ** ((lufs - imp.loudness(np.tile(loop, 3))) / 20)
+    return np.clip(loop, -imp.PEAK_CEILING, imp.PEAK_CEILING), (start, end), score
+
+
+def seam_jump(loop):
+    """How much the level changes (dB, over 20 ms) where the loop goes round, against its usual change."""
+    f = int(0.02 * SR)
+    twice = np.tile(loop, 2)
+    n = len(twice) // f
+    db = 20 * np.log10(np.sqrt(np.mean(twice[:n * f].reshape(n, f) ** 2, axis=1)) + 1e-12)
+    steps = np.abs(np.diff(db))
+    at = len(loop) // f
+    return steps[at - 1:at + 1].max(), np.median(steps)
+
+
+def effect(start, end):
+    """An effect as the game's import makes it: cut out, trimmed, at most 2.5 s, at the effects' loudness."""
+    return imp.process(SFX, imp.EFFECT_LUFS, None, imp.EFFECT_MAX, imp.section(start, end))[1]
+
+
+def game_sound(name):
+    x, _ = sf.read(GAME / f"{name}.ogg")
+    return x
+
+
+def under(loop, seconds):
+    """The loop played round and round for `seconds`, fading in and out."""
+    n = int(seconds * SR)
+    x = np.tile(loop, n // len(loop) + 1)[:n]
+    i, o = int(FADE_IN * SR), int(FADE_OUT * SR)
+    x[:i] *= np.linspace(0, 1, i)
+    x[-o:] *= np.linspace(1, 0, o)
+    return x
+
+
+def mix(seconds, *parts):
+    out = np.zeros(int(seconds * SR))
+    for at, x in parts:
+        s = int(at * SR)
+        out[s:s + len(x)] += x[:len(out) - s]
+    return np.clip(imp.limit(out)[0], -imp.PEAK_CEILING, imp.PEAK_CEILING)
+
+
+def write(path, x):
+    sf.write(path, x.astype(np.float32), SR, format="OGG", subtype="VORBIS", compression_level=imp.VORBIS_COMPRESSION)
+
+
+def main():
+    OUT.mkdir(parents=True, exist_ok=True)
+    loops = {}
+    for key, (name, *_) in LOOPS.items():
+        loop, (start, end), score = make_loop(key)
+        jump, usual = seam_jump(loop)
+        loops[key] = loop
+        write(OUT / f"loop_{key}.ogg", loop)
+        print(f"{key.upper()} loop: {name} from {start:.2f}s to {end:.2f}s into it ({len(loop) / SR:.2f}s), "
+              f"ends matched within {score:.1f} dB; the seam moves {jump:.1f} dB (usually {usual:.1f})")
+    write(OUT / "all_c.ogg", mix(12.6, (0.0, under(loops["c"], 10.0)), (0.0, effect(27.69, 31.86)),
+                                 (10.0, effect(5.43, 8.03))))
+    cracks = [(12.0 * at, game_sound(f"clock_crack{1 + i % 2}")) for i, at in enumerate(CRACK_AT)]
+    for key in ("v", "v_mid"):
+        write(OUT / f"all_{key}.ogg", mix(15.0, (0.0, under(loops[key], 12.0)), (0.0, effect(18.47, 27.75)), *cracks,
+                                          (12.0, effect(150.14, 152.87)), (12.0, game_sound("clock_shatter1"))))
+    print("wrote", Path(OUT).relative_to(imp.ROOT))
+
+
+if __name__ == "__main__":
+    main()

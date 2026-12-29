@@ -10,6 +10,7 @@ few descriptions of each slot, and a slot also prefers clips about as long as it
 
 Run from the repo root:
     python tools/sounds/make_candidates.py ["audio/made_in_heaven/Made In Heaven Moments SFX Only.mp3"] [--open]
+    [--page-only]   rebuilds the page and the made sounds, keeping the clips and slots of the last full run (no model)
 
 Writes previews/sounds/candidates/clips/NN.ogg (each at the game's effect loudness, so they compare fairly),
 previews/sounds/candidates/candidates.json (each clip's start and end in the source, to cut it again for the game),
@@ -137,17 +138,33 @@ CHOSEN = [
      ["made_in_heaven/clock_shatter1"]),
     ("Summon effect, take 3", "#15 without its quiet low start.", [15], ["made_in_heaven/summon_effect3"]),
     ("Rapid Strikes, hits 1-3", "Strike 1: the start of #40 (its hit, not the swoop after it); strike 2: #13; "
-     "strike 3: #14. Strike 4 plays #40's again until you pick its own, below.", [40, 13, 14],
+     "strike 3: #14. Strike 4 plays #40's again until #55 goes in (below).", [40, 13, 14],
      ["made_in_heaven/strike_hit1", "made_in_heaven/strike_hit2", "made_in_heaven/strike_hit3"]),
     ("Rapid Strikes, the slam (the 5th)", "#31.", [31], ["made_in_heaven/strike_finisher1"]),
     ("The clock's glass cracks (during V)", "Your picks C and D, made from #44's hit, alternating at the 6 stages.", [],
      ["made_in_heaven/clock_crack1", "made_in_heaven/clock_crack2"]),
 ]
-DECIDED = {"unsummon", "shatter", "finisher", "crack"}  # slots that have their sound: no candidates any more
+# Picked, not in the game yet: (title, what, clip numbers, made previews in candidates/made/ as (file stem, label)).
+NEXT = [
+    ("Afterimages (passive)", "A hit goes through you: #12 and #47, taking turns. Everyone near hears it.", [12, 47],
+     []),
+    ("Rapid Strikes, the 4th hit", "#55 (it is also the rush's second swish).", [55], []),
+    ("Accelerated World (C) starts", "#6, cut to 2.5 s like every effect.", [6], []),
+    ("During Accelerated World (C)", "#22, 8 dB quieter, going round and round under the 10 s (once round is 1.6 s). "
+     "All of C: #6 as it starts, the loop, #2 as it ends.", [22], [("loop_c", "the loop, once round"),
+                                                                   ("all_c", "all of C, as you'd hear it")]),
+    ("Accelerated World (C) ends", "#2.", [2], []),
+    ("Universe Reset (V) starts", "#5, cut to 2.5 s (the loop plays on under the rest of V).", [5], []),
+    ("The reset (end of V)", "#53, with the clock shattering (#44) over it for V's user.", [53], []),
+]
+# Every slot that had clips for candidates has its sound: no candidates any more.
+DECIDED = {"unsummon", "shatter", "finisher", "crack", "strike", "mirage", "world_start", "world_loop", "world_end",
+           "reset_start", "reset_loop", "reset"}
 # Slots whose candidates are made, not cut, by another script: they show those instead of clips, and the clips
 # they're made from aren't anyone's candidates.
 MADE = {"rush"}
-RUSH_SOURCES = {"a": [29], "b": [54, 55, 56]}  # make_rush_sounds.VERSIONS' clips
+RUSH_SOURCES = {"b": [54, 55, 56]}  # make_rush_sounds.SWISHES' clips: the user's version B
+MADE_DIR = OUT_DIR / "made"
 GAME_SOUNDS = ROOT / "src" / "main" / "resources" / "assets" / "craftingrequiem" / "sounds"
 
 
@@ -405,25 +422,62 @@ def chosen_block(clips, waves):
     return "<h2>Chosen</h2><p class=\"note\">Your picks, in the game now: the game's own files, then the clips they came from.</p>" + "".join(rows)
 
 
+def next_block(clips, waves):
+    rows = []
+    for title, what, numbers, made in NEXT:
+        made_tiles = "".join(sound_tile(MADE_DIR / f"{stem}.ogg", label, "", wide=stem.startswith("all_"))
+                             for stem, label in made)
+        source = "".join(card(clips[n - 1], "", waves[n - 1], pick=False) for n in numbers)
+        rows.append(f"""
+    <section class="slot chosen"><header><div><h3>{html.escape(title)}</h3><p>{html.escape(what)}</p></div>
+      <div class="meta"><span class="who">going in next</span></div></header>
+      <div class="clips">{made_tiles}{source}</div></section>""")
+    return ("<h2>Picked, going in next</h2><p class=\"note\">Your latest picks, not in the game yet.</p>"
+            + "".join(rows))
+
+
 def rush_block(clips, waves):
-    from make_rush_sounds import OUT as MADE_DIR, VERSIONS
-    inner = []
-    for key, (title, spans) in VERSIONS.items():
-        whole = sound_tile(MADE_DIR / f"rush_{key}.ogg", f"Version {key.upper()}: the whole rush", "rush",
-                           f"version {key.upper()}", "all 9 dashes, as in the game", wide=True)
-        swishes = "".join(sound_tile(MADE_DIR / f"rush_{key}{i}.ogg", f"swish {i}", "rush", note=f"dashes {3 * i - 2}-{3 * i}")
-                          for i in range(1, len(spans) + 1))
-        sources = "".join(card(clips[n - 1], "", waves[n - 1], pick=False) for n in RUSH_SOURCES[key])
-        inner.append(f'<h4>Version {key.upper()}: {html.escape(title)}</h4><div class="clips">{whole}{swishes}{sources}</div>')
+    from make_rush_sounds import SWISHES, WAYS
+    ways = "".join(sound_tile(MADE_DIR / f"rush_{way}.ogg", f"{way}: the whole rush", "rush", way, what, wide=True)
+                   for way, what in WAYS.items())
+    swishes = "".join(sound_tile(MADE_DIR / f"rush_swish{i}.ogg", f"swish {i}", "rush", note=f"from {name}")
+                      for i, (name, _) in enumerate(SWISHES, 1))
+    sources = "".join(card(clips[n - 1], "", waves[n - 1], pick=False) for n in RUSH_SOURCES["b"])
     return slot_block("rush", "Accelerated Rush (Z)",
-                      "9 dashes of white light, one every 0.1 s. Each version plays its three swishes back to back, "
-                      "their ends cut off, each over three dashes (1-3, 4-6, 7-9), and would go round again in a "
-                      "longer rush. <b>Pick the version you want.</b>",
-                      "Everyone near", "", "".join(inner))
+                      "Your version B as 9 swishes, one per dash (one every 0.1 s): the end of #54, #55 and #56 take "
+                      "turns, each cut short and shaped to swell and die away within its dash, so all 9 are heard. "
+                      "<b>Pick a way:</b> plain, or rising a little each dash.",
+                      "Everyone near", "", f'<div class="clips">{ways}{swishes}{sources}</div>')
+
+
+def miss_block():
+    from make_miss_sounds import MISS_DB, OPTIONS_INFO
+    tiles = "".join(sound_tile(MADE_DIR / f"miss_{key}.ogg", f"{key.upper()}: {name}", "miss", f"miss {key.upper()}",
+                               what) for key, name, what in OPTIONS_INFO)
+    return slot_block("miss", "A strike that misses (left click)",
+                      f"Made by me, for a Rapid Strike that hits nothing (one that lands plays its hit). Small and "
+                      f"quiet: under a fifth of a second, {MISS_DB:g} dB under the hits, since one can come every 0.2 s.",
+                      "Everyone near", "", f'<div class="clips">{tiles}</div>')
+
+
+def v_loop_block(clips, waves):
+    tiles = "".join(
+        sound_tile(MADE_DIR / f"all_{key}.ogg", f"{title}: all of V", "reset_loop", f"V loop: {title}", what, wide=True)
+        + sound_tile(MADE_DIR / f"loop_{key}.ogg", "the loop, once round", "reset_loop")
+        for key, title, what in [
+            ("v", "from its start", "As you asked: from the start, without its last part. It gets darker as it goes, "
+                                    "so it brightens again each time round."),
+            ("v_mid", "its middle", "Only its middle (1 s), whose ends are much more alike: a smoother loop."),
+        ])
+    source = card(clips[24 - 1], "", waves[24 - 1], pick=False)
+    return slot_block("reset_loop", "During Universe Reset (V)",
+                      "#24, going round and round under the 12 s. All of V: #5 as it starts, the loop, the clock's 6 "
+                      "cracks, then #53 and the shattering clock at the reset. <b>Pick a loop.</b>",
+                      "Everyone near", "", f'<div class="clips">{tiles}{source}</div>')
 
 
 def build_page(clips, picked, waves, source_name):
-    blocks = [chosen_block(clips, waves), "<h2>Still to pick</h2>"]
+    blocks = [chosen_block(clips, waves), next_block(clips, waves), "<h2>Still to pick</h2>"]
     for s, (key, title, what, who, (low, high), _) in enumerate(SLOTS):
         if key in DECIDED:
             continue
@@ -433,25 +487,26 @@ def build_page(clips, picked, waves, source_name):
         cards = "".join(card(clips[c], key, waves[c]) for c in picked[s])
         blocks.append(slot_block(key, title, html.escape(what), who, f'<span class="fits">{low:g}-{high:g}s suits it</span>',
                                  f'<div class="clips">{cards}</div>'))
-    shown = {c for cs in picked.values() for c in cs}
-    shown |= {n - 1 for _, _, numbers, _ in CHOSEN for n in numbers}
+    blocks += [miss_block(), v_loop_block(clips, waves)]
+    shown = {c for s, cs in picked.items() if SLOTS[s][0] not in DECIDED | MADE for c in cs}  # in a slot shown above
+    shown |= {n - 1 for _, _, numbers, _ in CHOSEN + NEXT for n in numbers}
     shown |= {n - 1 for numbers in RUSH_SOURCES.values() for n in numbers}
+    shown.add(24 - 1)
     left = [c for c in range(len(clips)) if c not in shown]
-    options = "".join(f'<option value="{key}">{html.escape(title)}</option>' for key, title, *_ in SLOTS
-                      if key not in DECIDED | MADE)
+    open_slots = [(key, title) for key, title, *_ in SLOTS if key not in DECIDED | MADE]
+    options = "".join(f'<option value="{key}">{html.escape(title)}</option>' for key, title in open_slots)
+    use = f'<select class="use"><option value="">Use for...</option>{options}</select>' if open_slots else ""
     left_cards = "".join(
-        card(clips[c], "", waves[c]).replace(
-            '<button class="pick" title="use this here">Pick</button>',
-            f'<select class="use"><option value="">Use for...</option>{options}</select>')
+        card(clips[c], "", waves[c]).replace('<button class="pick" title="use this here">Pick</button>', use)
         for c in left)
     every = "".join(f'<a href="#" class="jump" data-n="{c["n"]}">#{c["n"]}</a>' for c in clips)
     body = "".join(blocks) + f"""
     <h2>Leftovers</h2>
-    <p class="note">Clips not in any slot. Use the menu under one to put it in a slot.</p>
-    <section class="slot leftovers"><div class="clips">{left_cards or '<p class="note">None: every clip is in a slot above.</p>'}</div></section>
+    <p class="note">Clips nothing uses.</p>
+    <section class="slot leftovers"><div class="clips">{left_cards or '<p class="note">None: every clip is used above.</p>'}</div></section>
     <p class="note">All {len(clips)} clips, in the order they come in your file: {every}</p>"""
     lead = (f"{len(clips)} clips cut from <b>{html.escape(source_name)}</b>, each played at the game's effect "
-            f"loudness so they compare fairly. Every clip is on this page: chosen, in a slot, or in Leftovers.")
+            f"loudness so they compare fairly. Every clip is on this page: chosen, picked, or in Leftovers.")
     PAGE.write_text(TEMPLATE.replace("{{LEAD}}", lead).replace("{{BODY}}", body), encoding="utf-8")
 
 
@@ -609,16 +664,40 @@ TEMPLATE = """<!DOCTYPE html>
 """
 
 
+def make_sounds():
+    """The made candidates and previews the page plays (the cracks are in the game now: make_crack_sounds writes them
+    there, so it isn't run here)."""
+    import make_loop_sounds
+    import make_miss_sounds
+    import make_rush_sounds
+    make_rush_sounds.main()
+    make_miss_sounds.main()
+    make_loop_sounds.main()
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("source", nargs="?", default=str(SOURCE))
     parser.add_argument("--open", action="store_true")
     parser.add_argument("--cuts-only", action="store_true", help="print the cuts and stop (no model)")
+    parser.add_argument("--page-only", action="store_true",
+                        help="rebuild the page and the made sounds from the last run's clips and slots (no model)")
     args = parser.parse_args()
     sys.stdout.reconfigure(encoding="utf-8")
 
     source = Path(args.source)
     x = load_mono(source)
+    if args.page_only:
+        make_sounds()
+        data = json.loads((OUT_DIR / "candidates.json").read_text(encoding="utf-8"))
+        clips = data["clips"]
+        waves = [waveform_svg(clip_audio(x, c["start"], c["end"])) for c in clips]
+        picked = {s: [n - 1 for n in data["slots"].get(slot[0], [])] for s, slot in enumerate(SLOTS)}
+        build_page(clips, picked, waves, source.name)
+        print(f"wrote {PAGE}")
+        if args.open:
+            webbrowser.open(PAGE.as_uri())
+        return
     spans = cut(x, SR)
     for i, (a, b) in enumerate(spans, 1):
         print(f"#{i:>2} {stamp(a)}-{stamp(b)}  {b - a:5.2f}s")
@@ -636,16 +715,14 @@ def main():
         segs.append(seg)
         clips48.append(resample_poly(seg, 160, 147).astype(np.float32))  # 44.1 -> 48 kHz for CLAP
 
-    import make_crack_sounds
-    import make_rush_sounds
-    make_rush_sounds.main()
-    make_crack_sounds.main()
+    make_sounds()
 
     sims, owner, audio = clap_scores(clips48)
     alike = audio @ audio.T
     lengths = np.array([b - a for a, b in spans])
     scores = slot_scores(sims, owner, lengths)
-    taken = {n - 1 for _, _, numbers, _ in CHOSEN for n in numbers} | {n - 1 for ns in RUSH_SOURCES.values() for n in ns}
+    taken = ({n - 1 for _, _, numbers, _ in CHOSEN + NEXT for n in numbers}
+             | {n - 1 for ns in RUSH_SOURCES.values() for n in ns})
     picked = assign(scores, taken)
 
     names = [slot[0] for slot in SLOTS]
