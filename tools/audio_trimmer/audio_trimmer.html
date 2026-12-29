@@ -268,7 +268,7 @@ var Core = (function () {
     var m = /^(\d*)(?:\.(\d*))?$/.exec(parts[parts.length - 1]);
     if (!m) return null;
     var secInt = m[1], frac = m[2] === undefined ? '' : m[2];
-    if (secInt === '' && (parts.length > 1 || m[2] === undefined)) return null;
+    if (secInt === '' && (parts.length > 1 || frac === '')) return null;
     for (var i = 0; i < parts.length - 1; i++) if (!/^\d+$/.test(parts[i])) return null;
     var sec = secInt === '' ? 0 : Number(secInt), min = 0, hr = 0;
     if (parts.length >= 2) {
@@ -324,11 +324,18 @@ var Core = (function () {
     return g;
   }
 
-  // Float -> 16-bit. x32768 so 16-bit sources (decoded as n/32768) come back bit for bit.
+  // Float <-> 16-bit, as this browser's decoder maps them: it reads a 16-bit sample n as n/POS
+  // (n >= 0) or n/NEG (n < 0). Chromium uses 32767 and 32768, others 32768 for both; the page
+  // measures it (setPcmScale), so a 16-bit source exports bit for bit and decodes back the same.
+  // TABLE, when set, is the decoder's exact float for every 16-bit value (index n + 32768).
+  var POS = 32768, NEG = 32768, TABLE = null;
+  function setPcmScale(pos, neg, table) { POS = pos; NEG = neg; TABLE = table || null; }
+  function pcmScale() { return [POS, NEG]; }
   function toInt16(v) {
-    var x = Math.round(v * 32768);
+    var x = Math.round(v * (v < 0 ? NEG : POS));
     return x > 32767 ? 32767 : x < -32768 ? -32768 : (x || 0);
   }
+  function fromInt16(n) { return TABLE ? TABLE[n + 32768] : n / (n < 0 ? NEG : POS); }
 
   // Samples [s0, s1) of every channel -> a 16-bit PCM WAV (ArrayBuffer), faded in/out by the
   // given numbers of samples. No dither, no resampling.
@@ -517,7 +524,7 @@ var Core = (function () {
   }
   // A clip name -> a safe file name (no extension).
   function safeName(name) {
-    var s = String(name || '').replace(/\.wav$/i, '').replace(/[\\/:*?"<>|\u0000-\u001F]/g, '_').trim().replace(/^\.+/, '');
+    var s = String(name || '').trim().replace(/\.wav$/i, '').replace(/[\\/:*?"<>|\u0000-\u001F]/g, '_').trim().replace(/^\.+/, '');
     return s || 'clip';
   }
 
@@ -559,7 +566,7 @@ var Core = (function () {
   return {
     parseTime: parseTime, formatTime: formatTime, formatSeconds: formatSeconds,
     msToSample: msToSample, sampleToMs: sampleToMs, snapMs: snapMs,
-    fadeLens: fadeLens, fadeGain: fadeGain, toInt16: toInt16, encodeWav: encodeWav,
+    fadeLens: fadeLens, fadeGain: fadeGain, toInt16: toInt16, fromInt16: fromInt16, setPcmScale: setPcmScale, pcmScale: pcmScale, encodeWav: encodeWav,
     crc32: crc32, makeZip: makeZip, sniffSampleRate: sniffSampleRate,
     nextName: nextName, safeName: safeName, silenceBefore: silenceBefore, silenceAfter: silenceAfter
   };
@@ -630,7 +637,23 @@ function toast(msg, action) {
 }
 
 // ---------- decoding ----------
+// Learn how this browser turns 16-bit samples into floats: decode a WAV holding all 65,536
+// values once, keep the exact floats, and write WAVs with the matching inverse.
+const pcmReady = (async () => {
+  try {
+    const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+    const wav = C.encodeWav([Float32Array.from({ length: 65536 }, (_, i) => (i - 32768) / 32768)], 8000, 0, 65536, 0, 0);
+    const d = (await new OAC(1, 1, 8000).decodeAudioData(wav)).getChannelData(0);
+    const pick = (v, n) => [32768, 32767].find(k => Math.abs(v * k - n) < 1e-3);
+    const pos = pick(d[32768 + 16384], 16384), neg = pick(d[32768 - 16384], -16384);
+    if (d.length !== 65536 || !pos || !neg) return;
+    C.setPcmScale(pos, neg, Float32Array.from(d));
+    for (let i = 0; i < 65536; i++) if (C.toInt16(d[i]) !== i - 32768) { C.setPcmScale(32768, 32768); return; }
+  } catch (e) { C.setPcmScale(32768, 32768); }
+})();
+
 async function decode(ab, rate) {
+  await pcmReady;
   const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
   if (OAC && rate >= 3000 && rate <= 768000) {
     try { return await new OAC(1, 1, rate).decodeAudioData(ab.slice(0)); } catch (e) { /* decode at the device rate below */ }
@@ -1237,7 +1260,7 @@ function previewBuffer(a, b, faded, edge) {
       let gn = C.fadeGain(a + i - S.s0, selN, f[0], f[1]);
       if (edge === 'out' && n - 1 - i < edgeN) gn *= (n - 1 - i) / edgeN;
       if (edge === 'in' && i < edgeN) gn *= i / edgeN;
-      dst[i] = C.toInt16(src[a + i] * gn) / 32768;
+      dst[i] = C.fromInt16(C.toInt16(src[a + i] * gn));
     }
   }
   return out;
@@ -1454,7 +1477,7 @@ function testSignal() {
     }
   });
   L[C.msToSample(8000, sr)] = 0.9; R[C.msToSample(8000, sr)] = -0.9;
-  for (let i = 0; i < n; i++) { L[i] = C.toInt16(L[i]) / 32768; R[i] = C.toInt16(R[i]) / 32768; }
+  for (let i = 0; i < n; i++) { L[i] = C.fromInt16(C.toInt16(L[i])); R[i] = C.fromInt16(C.toInt16(R[i])); }
   return b;
 }
 
@@ -1581,7 +1604,7 @@ window.ClipTrimmer = {
   exportWav: () => wavFor(S.s0, S.s1),
   preview: mode => mode === 'first' ? previewBuffer(S.s0, Math.min(S.s1, S.s0 + C.msToSample(500, S.sr)), true, null) : previewBuffer(S.s0, S.s1, true, null),
   testSignal,
-  state: () => ({ s0: S.s0, s1: S.s1, sr: S.sr, nc: S.nc, total: S.total, start: tOf(S.s0), end: tOf(S.s1), len: $('lenOut').textContent })
+  pcmReady, state: () => ({ s0: S.s0, s1: S.s1, sr: S.sr, nc: S.nc, total: S.total, start: tOf(S.s0), end: tOf(S.s1), len: C.formatSeconds(msOf(S.s1) - msOf(S.s0)) + ' s', scale: C.pcmScale() })
 };
 
 updateUI();
