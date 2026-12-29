@@ -260,6 +260,7 @@ def toned_like(reference, most_db=5.0, low=120.0, high=14000.0):
 
 
 SFX = "made_in_heaven/Made In Heaven Moments SFX Only.mp3"  # the user's file of Made in Heaven's sound effects
+PUCCI = "made_in_heaven/Enrico Pucci Every Voiced Manga Lines.mp3"  # the user's file of Pucci's lines
 
 IMPORTS = [
     # The user calling King Crimson out. Everyone nearby hears it (StandSounds.playVoice).
@@ -404,7 +405,7 @@ IMPORTS = [
     Import("made_in_heaven.rush_voice", "made_in_heaven", VOICE_LUFS, [
         # its last 30% dropped, then the last 5% of what was left (the user's asks)
         ("made_in_heaven/mih_z_1.mp3", "rush_voice1", then(without_end(0.3), without_end(0.05))),
-        ("made_in_heaven/mih_z_2.mp3", "rush_voice2", without_end(0.4)),  # its last 40% dropped (the user's ask)
+        (PUCCI, "rush_voice2", section(265.0, 267.0)),  # 4:25.000-4:27.000 (the user's times)
     ]),
     Import("made_in_heaven.world_voice", "made_in_heaven", VOICE_LUFS, [
         ("made_in_heaven/mih_c_1.mp3", "world_voice1"),
