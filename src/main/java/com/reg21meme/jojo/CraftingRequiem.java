@@ -9,6 +9,7 @@ import com.reg21meme.jojo.registry.ModCreativeTabs;
 import com.reg21meme.jojo.registry.ModEffects;
 import com.reg21meme.jojo.registry.ModEntities;
 import com.reg21meme.jojo.registry.ModItems;
+import com.reg21meme.jojo.registry.ModMenus;
 import com.reg21meme.jojo.registry.ModParticles;
 import com.reg21meme.jojo.registry.ModSounds;
 import com.reg21meme.jojo.registry.ModStands;
@@ -35,6 +36,7 @@ public class CraftingRequiem {
         ModEffects.register(modEventBus);
         ModAttachments.register(modEventBus);
         ModStands.register(modEventBus);
+        ModMenus.register(modEventBus);
 
         modContainer.registerConfig(ModConfig.Type.COMMON, ModCommonConfig.SPEC);
 

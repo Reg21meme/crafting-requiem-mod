@@ -100,5 +100,14 @@ public final class ModColors {
     public static final int RACING_CLOCK_RING_EDGE = 0xFF4A8FC8;
     public static final int RACING_CLOCK_RING_GONE = 0x66102838;
 
+    /** The Training Dummy's readouts: the total over its head, the hit list's header, each hit's damage (after armor),
+     * its damage before armor and what did it; and its menu's text (vanilla's label grey). */
+    public static final int TRAINING_DUMMY_TOTAL = 0xFFFFD25A;
+    public static final int TRAINING_DUMMY_HEADER = 0xFFFFFFFF;
+    public static final int TRAINING_DUMMY_HIT = 0xFFFF6B5E;
+    public static final int TRAINING_DUMMY_BEFORE_ARMOR = 0xFFA0A0A0;
+    public static final int TRAINING_DUMMY_LABEL = 0xFFD8D8D8;
+    public static final int TRAINING_DUMMY_MENU_TEXT = 0xFF404040;
+
     private ModColors() {}
 }

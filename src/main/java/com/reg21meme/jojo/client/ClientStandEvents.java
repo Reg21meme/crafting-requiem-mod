@@ -2,6 +2,7 @@ package com.reg21meme.jojo.client;
 
 import com.reg21meme.jojo.CraftingRequiem;
 import com.reg21meme.jojo.entity.StandEntity;
+import com.reg21meme.jojo.entity.TrainingDummy;
 import com.reg21meme.jojo.network.StandAbilityPayload;
 import com.reg21meme.jojo.network.StandInputPayload;
 import com.reg21meme.jojo.stand.AbilityInput;
@@ -101,7 +102,7 @@ public final class ClientStandEvents {
         boolean active = standTakesClicks(mc);
         boolean attacks = active && hasBasicAttack(mc);
         boolean attackHeld = attacks && ModKeyMappings.BASIC_ATTACK.isDown();
-        boolean blockHeld = active && ModKeyMappings.BLOCK.isDown();
+        boolean blockHeld = active && ModKeyMappings.BLOCK.isDown() && !opensDummyMenu(mc);
         pressed &= attacks;
         StandEntity stand = ownStand(mc);
         if (stand != null) {
@@ -160,11 +161,20 @@ public final class ClientStandEvents {
         Minecraft mc = Minecraft.getInstance();
         KeyMapping standKey = event.isAttack() ? ModKeyMappings.BASIC_ATTACK
                 : event.isUseItem() ? ModKeyMappings.BLOCK : null;
+        if (event.isUseItem() && opensDummyMenu(mc)) {
+            return; // crouch + right click on a Training Dummy opens its menu, Stand out or not
+        }
         if (standKey != null && standKey.getKey().equals(event.getKeyMapping().getKey()) && standTakesClicks(mc)
                 && (!event.isAttack() || hasBasicAttack(mc))) { // a Stand with no basic attack leaves left click alone
             event.setCanceled(true);
             event.setSwingHand(false);
         }
+    }
+
+    /** Crouching with a Training Dummy under the crosshair: right click is for its menu, not Block. */
+    private static boolean opensDummyMenu(Minecraft mc) {
+        return mc.player != null && mc.player.isShiftKeyDown() && mc.hitResult instanceof EntityHitResult hit
+                && hit.getEntity() instanceof TrainingDummy;
     }
 
     /** Whether the local player's Stand has a basic attack (left click); Block (right click) every Stand has. */

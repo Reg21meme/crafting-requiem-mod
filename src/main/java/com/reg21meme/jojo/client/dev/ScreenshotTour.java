@@ -3,6 +3,10 @@ package com.reg21meme.jojo.client.dev;
 import com.mojang.logging.LogUtils;
 import com.reg21meme.jojo.CraftingRequiem;
 import com.reg21meme.jojo.config.ModCommonConfig;
+import com.reg21meme.jojo.effect.Bleeding;
+import com.reg21meme.jojo.entity.TrainingDummy;
+import com.reg21meme.jojo.registry.ModDamageTypes;
+import com.reg21meme.jojo.registry.ModEntities;
 import com.reg21meme.jojo.registry.ModStands;
 import com.reg21meme.jojo.stand.AbilityInput;
 import com.reg21meme.jojo.stand.AbilitySlot;
@@ -32,12 +36,15 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -78,7 +85,8 @@ final class ScreenshotTour {
             new Stage("knives", 106, 192),
             new Stage("strikes", 192, 356),
             new Stage("world", 356, 448),
-            new Stage("reset", 448, 742));
+            new Stage("reset", 448, 742),
+            new Stage("dummy", 742, 820));
     private static final Set<String> CHOSEN = chosenStages();
 
     private static int tick = -1;
@@ -277,11 +285,38 @@ final class ScreenshotTour {
             case 699 -> shot(mc, "61b_reset_clock_falling");
             case 704 -> shot(mc, "62_reset_flash_fading");
             case 740 -> weatherShot(mc, "63_reset_sunrise");
-            case 742 -> {
+            // the Training Dummy: two on a flat floor ahead (one bare, one in armor), hit, its menu, the replay fading
+            case 742 -> dummies(mc);
+            case 748 -> shot(mc, "62_dummies");
+            case 750 -> hitDummies(mc);
+            case 752 -> shot(mc, "63_dummies_hit");
+            case 758 -> hitDummies(mc);
+            case 760 -> shot(mc, "64_dummies_hit_again");
+            case 762 -> mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+            case 764 -> shot(mc, "65_dummies_from_behind_the_user");
+            case 766 -> {
+                mc.options.setCameraType(CameraType.FIRST_PERSON);
+                onServer(mc, player -> {
+                    if (player.serverLevel().getEntity(dummies.get(1)) instanceof TrainingDummy dummy) {
+                        dummy.openMenu(player);
+                    }
+                });
+            }
+            case 772 -> shot(mc, "66_dummy_menu");
+            case 774 -> {
+                mc.player.closeContainer();
+                onServer(mc, player -> forEachDummy(player, dummy -> dummy.setReplaySeconds(2)));
+            }
+            case 776 -> hitDummies(mc);
+            case 784 -> shot(mc, "67_replay_2s_fresh");
+            case 808 -> shot(mc, "68_replay_2s_fading");
+            case 820 -> {
                 onServer(mc, ScreenshotTour::logMobs);
+                onServer(mc, player -> forEachDummy(player, dummy -> log("dummy", dummy.getTotal() + " total, health "
+                        + dummy.getHealth() + ", armor " + dummy.getArmorValue())));
                 LOGGER.info("Screenshot tour: done");
             }
-            case 744 -> mc.stop();
+            case 822 -> mc.stop();
             default -> {}
         }
     }
@@ -513,6 +548,74 @@ final class ScreenshotTour {
             forEachMob(player, mob -> mob.setHealth(mob.getMaxHealth()));
             StandAbilities.resetCooldowns(player);
         });
+    }
+
+    private static final List<UUID> dummies = new ArrayList<>();
+
+    /**
+     * Two Training Dummies 5 blocks ahead on a flat floor, facing the user: a bare one on the left, one in an iron
+     * helmet, a diamond chestplate, golden leggings and leather boots on the right. The mobs are sent away.
+     */
+    private static void dummies(Minecraft mc) {
+        mc.options.setCameraType(CameraType.FIRST_PERSON);
+        holdView = false;
+        onServer(mc, player -> {
+            ServerLevel level = player.serverLevel();
+            forEachMob(player, Entity::discard);
+            Vec3 forward = Vec3.directionFromRotation(0f, startYaw);
+            Vec3 right = new Vec3(-forward.z, 0, forward.x);
+            int floor = BlockPos.containing(start).getY();
+            for (int ahead = -2; ahead <= 8; ahead++) {
+                for (int side = -4; side <= 7; side++) {
+                    Vec3 column = start.add(forward.scale(ahead)).add(right.scale(side));
+                    BlockPos ground = BlockPos.containing(column.x, floor - 1, column.z);
+                    level.setBlockAndUpdate(ground, Blocks.GRASS_BLOCK.defaultBlockState());
+                    for (int up = 1; up <= 5; up++) {
+                        level.setBlockAndUpdate(ground.above(up), Blocks.AIR.defaultBlockState());
+                    }
+                }
+            }
+            player.connection.teleport(start.x, floor, start.z, startYaw, 10f);
+            for (int k = 0; k < 2; k++) {
+                Vec3 at = new Vec3(start.x, floor, start.z).add(forward.scale(5)).add(right.scale(k == 0 ? -1.6 : 1.6));
+                TrainingDummy dummy = ModEntities.TRAINING_DUMMY.get().create(level);
+                if (dummy == null) {
+                    continue;
+                }
+                dummy.moveTo(at.x, at.y, at.z, startYaw + 180f, 0f);
+                dummy.setYBodyRot(startYaw + 180f);
+                if (k == 1) {
+                    dummy.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.IRON_HELMET));
+                    dummy.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.DIAMOND_CHESTPLATE));
+                    dummy.setItemSlot(EquipmentSlot.LEGS, new ItemStack(Items.GOLDEN_LEGGINGS));
+                    dummy.setItemSlot(EquipmentSlot.FEET, new ItemStack(Items.LEATHER_BOOTS));
+                }
+                level.addFreshEntity(dummy);
+                dummies.add(dummy.getUUID());
+            }
+        });
+    }
+
+    /** A punch, a bite and a Rapid Strike on each dummy, and a knife's bleed (it bleeds on its own after). */
+    private static void hitDummies(Minecraft mc) {
+        onServer(mc, player -> forEachDummy(player, dummy -> {
+            var sources = player.serverLevel().damageSources();
+            dummy.invulnerableTime = 0;
+            dummy.hurt(sources.playerAttack(player), 6);
+            dummy.invulnerableTime = 0;
+            dummy.hurt(sources.source(DamageTypes.MOB_ATTACK), 4);
+            dummy.invulnerableTime = 0;
+            dummy.hurt(sources.source(ModDamageTypes.MADE_IN_HEAVEN_STRIKE, player), 2);
+            Bleeding.addStack(dummy, player, 40, ModDamageTypes.KNIFE_BLEEDING);
+        }));
+    }
+
+    private static void forEachDummy(ServerPlayer player, Consumer<TrainingDummy> action) {
+        for (UUID id : dummies) {
+            if (player.serverLevel().getEntity(id) instanceof TrainingDummy dummy) {
+                action.accept(dummy);
+            }
+        }
     }
 
     private static void logMobs(ServerPlayer player) {

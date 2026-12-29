@@ -2,12 +2,14 @@ package com.reg21meme.jojo.client;
 
 import com.reg21meme.jojo.CraftingRequiem;
 import com.reg21meme.jojo.registry.ModEntities;
+import com.reg21meme.jojo.registry.ModMenus;
 import com.reg21meme.jojo.registry.ModParticles;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
 import net.neoforged.neoforge.client.gui.ConfigurationScreen;
 import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
@@ -32,6 +34,7 @@ public class CraftingRequiemClient {
         modEventBus.addListener(CraftingRequiemClient::registerParticles);
         modEventBus.addListener(KnifeThrowClient::addLayers); // the knives in a throwing player's hand
         modEventBus.addListener(KnifeThrowClient::registerModels); // the knife, loaded on its own (it is no item)
+        modEventBus.addListener(CraftingRequiemClient::registerScreens);
     }
 
     private static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
@@ -39,6 +42,11 @@ public class CraftingRequiemClient {
         // the rider is player sized, so it is drawn at the player's scale too
         event.registerEntityRenderer(ModEntities.MADE_IN_HEAVEN.get(), context -> new StandRenderer(context, "made_in_heaven"));
         event.registerEntityRenderer(ModEntities.MADE_IN_HEAVEN_KNIFE.get(), KnifeRenderer::new);
+        event.registerEntityRenderer(ModEntities.TRAINING_DUMMY.get(), TrainingDummyRenderer::new);
+    }
+
+    private static void registerScreens(RegisterMenuScreensEvent event) {
+        event.register(ModMenus.TRAINING_DUMMY.get(), TrainingDummyScreen::new);
     }
 
     private static void registerParticles(RegisterParticleProvidersEvent event) {

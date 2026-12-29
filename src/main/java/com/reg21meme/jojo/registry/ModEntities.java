@@ -3,10 +3,12 @@ package com.reg21meme.jojo.registry;
 import com.reg21meme.jojo.CraftingRequiem;
 import com.reg21meme.jojo.entity.StandEntity;
 import com.reg21meme.jojo.entity.ThrownKnife;
+import com.reg21meme.jojo.entity.TrainingDummy;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
@@ -32,6 +34,14 @@ public final class ModEntities {
                     .setShouldReceiveVelocityUpdates(false)
                     .build("made_in_heaven_knife"));
 
+    /** The Training Dummy: a player's size and eye height, saved with the world like an armor stand. */
+    public static final DeferredHolder<EntityType<?>, EntityType<TrainingDummy>> TRAINING_DUMMY =
+            ENTITY_TYPES.register("training_dummy", () -> EntityType.Builder.<TrainingDummy>of(TrainingDummy::new, MobCategory.MISC)
+                    .sized(0.6f, 1.8f)
+                    .eyeHeight(1.62f)
+                    .clientTrackingRange(10)
+                    .build("training_dummy"));
+
     /** Stand entities: player-sized, never saved, not summonable with /summon. */
     private static DeferredHolder<EntityType<?>, EntityType<StandEntity>> registerStand(String name) {
         return ENTITY_TYPES.register(name, () -> EntityType.Builder.<StandEntity>of(StandEntity::new, MobCategory.MISC)
@@ -46,6 +56,11 @@ public final class ModEntities {
 
     public static void register(IEventBus modEventBus) {
         ENTITY_TYPES.register(modEventBus);
+        modEventBus.addListener(ModEntities::createAttributes);
+    }
+
+    private static void createAttributes(EntityAttributeCreationEvent event) {
+        event.put(TRAINING_DUMMY.get(), TrainingDummy.createAttributes().build());
     }
 
     private ModEntities() {}

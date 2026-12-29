@@ -211,6 +211,8 @@ def prepareScreenshotWorld = tasks.register('prepareScreenshotWorld', Sync) {
     from 'run/saves/New World'
     into 'run/saves/CR Screenshots'
     exclude 'session.lock'
+    // the last tour changed the copy while Gradle wasn't looking, so it can't tell the copy is stale: always copy
+    outputs.upToDateWhen { false }
 }
 tasks.matching { it.name == 'runScreenshotClient' }.configureEach {
     dependsOn prepareScreenshotWorld

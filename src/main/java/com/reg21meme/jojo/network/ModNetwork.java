@@ -60,6 +60,8 @@ public final class ModNetwork {
                 com.reg21meme.jojo.client.AcceleratedSkyClient.onPayload(payload));
         registrar.playToClient(RacingClockPayload.TYPE, RacingClockPayload.STREAM_CODEC, (payload, context) ->
                 com.reg21meme.jojo.client.RacingClock.onPayload(payload));
+        registrar.playToClient(TrainingDummyHitPayload.TYPE, TrainingDummyHitPayload.STREAM_CODEC, (payload, context) ->
+                com.reg21meme.jojo.client.TrainingDummyClient.onHit(payload));
         registrar.playToClient(AfterimagePayload.TYPE, AfterimagePayload.STREAM_CODEC, (payload, context) ->
                 com.reg21meme.jojo.client.AfterimageClient.onPayload(payload));
     }

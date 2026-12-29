@@ -168,5 +168,22 @@
   "message.craftingrequiem.universe_reset_slowed": "Time is racing past you: your Stand can't keep up!",
   "message.craftingrequiem.universe_reset_cooldowns": "The universe has reset: your Stand's abilities are all on cooldown",
   "death.attack.craftingrequiem.made_in_heaven_universe_reset": "%1$s didn't make it to the new universe",
-  "death.attack.craftingrequiem.made_in_heaven_universe_reset.player": "%1$s didn't make it to %2$s's new universe"
+  "death.attack.craftingrequiem.made_in_heaven_universe_reset.player": "%1$s didn't make it to %2$s's new universe",
+  "item.craftingrequiem.training_dummy": "Training Dummy",
+  "entity.craftingrequiem.training_dummy": "Training Dummy",
+  "entity.craftingrequiem.training_dummy.total": "Total: %s (%s \u2764)",
+  "entity.craftingrequiem.training_dummy.replay": "Last %s s: %s (%s/s)",
+  "entity.craftingrequiem.training_dummy.more": "+%s more",
+  "gui.craftingrequiem.training_dummy.replay_time": "%s s",
+  "gui.craftingrequiem.training_dummy.replay": "Replay: %s",
+  "gui.craftingrequiem.training_dummy.total": "Total: %s",
+  "gui.craftingrequiem.training_dummy.reset": "Reset",
+  "gui.craftingrequiem.training_dummy.pick_up": "Pick Up",
+  "gui.craftingrequiem.training_dummy.total_so_far": "Total: %s",
+  "gui.craftingrequiem.training_dummy.replay_shorter.tooltip": "Show each hit for less time",
+  "gui.craftingrequiem.training_dummy.replay_longer.tooltip": "Show each hit for longer",
+  "gui.craftingrequiem.training_dummy.replay.tooltip": "Replay damage: list each hit to the right of the dummy (after armor, then before armor in brackets, then what did it), with the damage and damage per second over that time",
+  "gui.craftingrequiem.training_dummy.total.tooltip": "Show the total damage taken over the dummy's head",
+  "gui.craftingrequiem.training_dummy.reset.tooltip": "Set the total back to 0 and clear the replay",
+  "gui.craftingrequiem.training_dummy.pick_up.tooltip": "Take the dummy and its armor back"
 }
