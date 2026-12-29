@@ -405,7 +405,7 @@ IMPORTS = [
     Import("made_in_heaven.rush_voice", "made_in_heaven", VOICE_LUFS, [
         # its last 30% dropped, then the last 5% of what was left (the user's asks)
         ("made_in_heaven/mih_z_1.mp3", "rush_voice1", then(without_end(0.3), without_end(0.05))),
-        (PUCCI, "rush_voice2", section(265.0, 267.0)),  # 4:25.000-4:27.000 (the user's times)
+        (PUCCI, "rush_voice2", section(264.5, 266.7)),  # 4:24.500-4:26.700 (the user's times)
     ]),
     Import("made_in_heaven.world_voice", "made_in_heaven", VOICE_LUFS, [
         ("made_in_heaven/mih_c_1.mp3", "world_voice1"),
