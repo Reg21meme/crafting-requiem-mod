@@ -6,12 +6,14 @@ import com.reg21meme.jojo.entity.StandEntity;
 import com.reg21meme.jojo.mixin.StemBlockAccessor;
 import com.reg21meme.jojo.network.AcceleratedSkyPayload;
 import com.reg21meme.jojo.network.RacingClockPayload;
+import com.reg21meme.jojo.registry.ModSounds;
 import com.reg21meme.jojo.stand.AbilityInput;
 import com.reg21meme.jojo.stand.AbilitySlot;
 import com.reg21meme.jojo.stand.StandAbilities;
 import com.reg21meme.jojo.stand.StandAbility;
 import com.reg21meme.jojo.stand.StandData;
 import com.reg21meme.jojo.stand.StandManager;
+import com.reg21meme.jojo.stand.StandSounds;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -155,7 +157,8 @@ public final class AcceleratedWorld {
                 ? RacingWeather.of(player.server.getWorldData().overworldData()) : null;
         int duration = ModCommonConfig.ACCELERATED_WORLD_DURATION.get();
         ACTIVE.put(player.getUUID(), new Session(player.level().getGameTime() + duration, weather));
-        send(player, RacingClockPayload.starting(duration, false)); // the racing clock on the user's screen
+        send(player, RacingClockPayload.starting(duration, false)); // the racing clock (and its loop) on the user's screen
+        StandSounds.playForEveryone(player, ModSounds.MADE_IN_HEAVEN_WORLD_START);
         return true;
     }
 
@@ -179,6 +182,9 @@ public final class AcceleratedWorld {
         if (ACTIVE.remove(player.getUUID()) != null) {
             send(player, RacingClockPayload.OVER);
             StandAbilities.startCooldown(player, SLOT);
+            if (player.isAlive()) {
+                StandSounds.playForEveryone(player, ModSounds.MADE_IN_HEAVEN_WORLD_END);
+            }
         }
     }
 

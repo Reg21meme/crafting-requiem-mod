@@ -144,7 +144,8 @@ CHOSEN = [
     ("The clock's glass cracks (during V)", "Your picks C and D, made from #44's hit, alternating at the 6 stages.", [],
      ["made_in_heaven/clock_crack1", "made_in_heaven/clock_crack2"]),
 ]
-# Picked, not in the game yet: (title, what, clip numbers, made previews in candidates/made/ as (file stem, label)).
+# The latest picks, in the game now (shown with the previews made for them): (title, what, clip numbers, made previews
+# in candidates/made/ as (file stem, label)).
 NEXT = [
     ("Afterimages (passive)", "A hit goes through you: #12 and #47, taking turns. Everyone near hears it.", [12, 47],
      []),
@@ -441,9 +442,9 @@ def next_block(clips, waves):
         source = "".join(card(clips[n - 1], "", waves[n - 1], pick=False) for n in numbers)
         rows.append(f"""
     <section class="slot chosen"><header><div><h3>{html.escape(title)}</h3><p>{html.escape(what)}</p></div>
-      <div class="meta"><span class="who">going in next</span></div></header>
+      <div class="meta"><span class="who">in the game now</span></div></header>
       <div class="clips">{made_tiles}{source}</div></section>""")
-    return ("<h2>Picked, going in next</h2><p class=\"note\">Your latest picks, not in the game yet.</p>"
+    return ("<h2>Latest picks</h2><p class=\"note\">Your latest picks, in the game now, with what was made for them.</p>"
             + "".join(rows))
 
 

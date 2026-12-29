@@ -56,13 +56,14 @@ public final class RapidStrikes {
                 .withFinisher(new StandType.Finisher(ModCommonConfig.MADE_IN_HEAVEN_FINISHER_DAMAGE::get,
                         FINISHER_HIT_DELAY_TICKS, ModCommonConfig.MADE_IN_HEAVEN_STRIKE_REST::get,
                         ModDamageTypes.MADE_IN_HEAVEN_FINISHER))
-                .withOnHit(RapidStrikes::onHit);
+                .withOnHit(RapidStrikes::onHit)
+                .withMiss(ModSounds.MADE_IN_HEAVEN_STRIKE_MISS);
     }
 
     /**
      * The sound of strike {@code comboStep}'s hit (the user picked one for each strike, not takes to alternate): strike
-     * N plays take N of {@link ModSounds#MADE_IN_HEAVEN_STRIKE_HIT} (round again when there are fewer takes than
-     * strikes: strike 4 has none of its own yet), the fifth the slam.
+     * N plays take N of {@link ModSounds#MADE_IN_HEAVEN_STRIKE_HIT} (round again if there were fewer takes than
+     * strikes), the fifth the slam. A strike that hits nothing plays a quiet whoosh instead.
      */
     public static SoundEvent hitSound(int comboStep) {
         if (comboStep == ANIMATIONS.size() - 1) {

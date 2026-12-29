@@ -6,6 +6,7 @@ import com.reg21meme.jojo.config.ModCommonConfig;
 import com.reg21meme.jojo.entity.StandEntity;
 import com.reg21meme.jojo.network.AcceleratedRushPayload;
 import com.reg21meme.jojo.registry.ModDamageTypes;
+import com.reg21meme.jojo.registry.ModSounds;
 import com.reg21meme.jojo.stand.AbilityInput;
 import com.reg21meme.jojo.stand.AbilitySlot;
 import com.reg21meme.jojo.stand.MovementBoosts;
@@ -27,6 +28,7 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.damagesource.DamageSource;
@@ -340,6 +342,9 @@ public final class AcceleratedRush {
             int dash = (rush.ticks - 1) / rush.dashTicks;
             int into = (rush.ticks - 1) % rush.dashTicks; // ticks into this dash
             if (dash < rush.dashes() && into < rush.travelTicks) {
+                if (into == 0) {
+                    swish(rush, dash);
+                }
                 strike(player, stand, rush, dash, into / (double) rush.travelTicks, (into + 1) / (double) rush.travelTicks);
             }
             if (rush.ticks >= rush.totalTicks()) {
@@ -349,6 +354,17 @@ public final class AcceleratedRush {
                 player.resetFallDistance();
             }
         }
+    }
+
+    /**
+     * A dash setting off: its own swish, the three taking turns (the user's ask: nine short swishes you can hear), where
+     * it sets off from. Everyone nearby hears it.
+     */
+    private static void swish(Rush rush, int dash) {
+        Vec3 from = rush.points.get(dash);
+        rush.level.playSound(null, from.x, from.y, from.z,
+                ModSounds.MADE_IN_HEAVEN_RUSH_SWISH.take(dash % ModSounds.MADE_IN_HEAVEN_RUSH_SWISH.size()),
+                SoundSource.PLAYERS, 1f, 1f);
     }
 
     /** Hits what dash {@code dash} went through this tick: from {@code from} to {@code to} of its way (0..1). */

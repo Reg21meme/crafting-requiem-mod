@@ -35,6 +35,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.CombatRules;
 import net.minecraft.world.damagesource.DamageSource;
@@ -210,6 +211,7 @@ public final class UniverseReset {
         SERVER_FIELDS.put(session.userId, new Field(session.radius, session.rate));
         sendToAll(player.server, new UniverseResetFieldPayload(session.userId, (float) session.radius, (float) session.rate));
         send(player, RacingClockPayload.starting(session.duration, true)); // the racing clock, its glass cracking
+        StandSounds.playForEveryone(player, ModSounds.MADE_IN_HEAVEN_RESET_START);
         return true;
     }
 
@@ -304,6 +306,8 @@ public final class UniverseReset {
         server.forceTimeSynchronization();
         RacingWeather.clearSkies(server); // always a clear one (the user's ask): no rain, snow or thunder
         sendToAll(server, UniverseResetFlashPayload.INSTANCE);
+        SoundEvent resetSound = ModSounds.MADE_IN_HEAVEN_RESET.next(user.getRandom());
+        server.getPlayerList().getPlayers().forEach(player -> StandSounds.playTo(player, resetSound)); // like the flash
 
         double radius = session.radius;
         for (ServerPlayer other : user.serverLevel().players()) {
@@ -589,6 +593,21 @@ public final class UniverseReset {
     /** Whether this client has been told a Universe Reset is on (in any dimension). */
     public static boolean runsOnClient() {
         return !CLIENT_FIELDS.isEmpty();
+    }
+
+    /** Whether {@code player} (on the client) runs a Universe Reset this client was told of or is within its reach. */
+    public static boolean nearFieldOnClient(Entity player) {
+        for (Map.Entry<Integer, Field> field : CLIENT_FIELDS.entrySet()) {
+            if (field.getKey() == player.getId()) {
+                return true;
+            }
+            Entity user = player.level().getEntity(field.getKey());
+            double radius = field.getValue().radius();
+            if (user != null && player.distanceToSqr(user) <= radius * radius) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** The client left its world: whatever it was told is over. */

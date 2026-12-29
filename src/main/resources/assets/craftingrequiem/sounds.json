@@ -316,5 +316,83 @@
     "sounds": [
       "craftingrequiem:made_in_heaven/strike_finisher1"
     ]
+  },
+  "made_in_heaven.strike_hit4": {
+    "subtitle": "subtitles.craftingrequiem.made_in_heaven.strike_hit",
+    "sounds": [
+      "craftingrequiem:made_in_heaven/strike_hit4"
+    ]
+  },
+  "made_in_heaven.afterimage1": {
+    "subtitle": "subtitles.craftingrequiem.made_in_heaven.afterimage",
+    "sounds": [
+      "craftingrequiem:made_in_heaven/afterimage1"
+    ]
+  },
+  "made_in_heaven.afterimage2": {
+    "subtitle": "subtitles.craftingrequiem.made_in_heaven.afterimage",
+    "sounds": [
+      "craftingrequiem:made_in_heaven/afterimage2"
+    ]
+  },
+  "made_in_heaven.world_start1": {
+    "subtitle": "subtitles.craftingrequiem.made_in_heaven.world_start",
+    "sounds": [
+      "craftingrequiem:made_in_heaven/world_start1"
+    ]
+  },
+  "made_in_heaven.world_end1": {
+    "subtitle": "subtitles.craftingrequiem.made_in_heaven.world_end",
+    "sounds": [
+      "craftingrequiem:made_in_heaven/world_end1"
+    ]
+  },
+  "made_in_heaven.reset_start1": {
+    "subtitle": "subtitles.craftingrequiem.made_in_heaven.reset_start",
+    "sounds": [
+      "craftingrequiem:made_in_heaven/reset_start1"
+    ]
+  },
+  "made_in_heaven.reset1": {
+    "subtitle": "subtitles.craftingrequiem.made_in_heaven.reset",
+    "sounds": [
+      "craftingrequiem:made_in_heaven/reset1"
+    ]
+  },
+  "made_in_heaven.rush_swish1": {
+    "subtitle": "subtitles.craftingrequiem.made_in_heaven.rush_swish",
+    "sounds": [
+      "craftingrequiem:made_in_heaven/rush_swish1"
+    ]
+  },
+  "made_in_heaven.rush_swish2": {
+    "subtitle": "subtitles.craftingrequiem.made_in_heaven.rush_swish",
+    "sounds": [
+      "craftingrequiem:made_in_heaven/rush_swish2"
+    ]
+  },
+  "made_in_heaven.rush_swish3": {
+    "subtitle": "subtitles.craftingrequiem.made_in_heaven.rush_swish",
+    "sounds": [
+      "craftingrequiem:made_in_heaven/rush_swish3"
+    ]
+  },
+  "made_in_heaven.strike_miss1": {
+    "subtitle": "subtitles.craftingrequiem.made_in_heaven.strike_miss",
+    "sounds": [
+      "craftingrequiem:made_in_heaven/strike_miss1"
+    ]
+  },
+  "made_in_heaven.world_loop1": {
+    "subtitle": "subtitles.craftingrequiem.made_in_heaven.world_loop",
+    "sounds": [
+      "craftingrequiem:made_in_heaven/world_loop1"
+    ]
+  },
+  "made_in_heaven.reset_loop1": {
+    "subtitle": "subtitles.craftingrequiem.made_in_heaven.reset_loop",
+    "sounds": [
+      "craftingrequiem:made_in_heaven/reset_loop1"
+    ]
   }
 }

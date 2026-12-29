@@ -61,11 +61,12 @@ public final class StandType {
      * @param spot            where the Stand darts to, in front of its user, to attack
      * @param finisher        the last combo step, if it is a finisher with its own damage, timing and a rest after it
      * @param onHit           what else happens when a step's hit lands (particles, knockback, ...)
+     * @param miss            played when a step's hit finds nothing to hit; everyone nearby hears it
      */
     public record BasicAttack(List<String> comboAnimations, ResourceKey<DamageType> damageType,
                               DoubleSupplier damage, IntSupplier cooldownTicks, ToDoubleFunction<Player> reach,
                               @Nullable SoundTakes swing, @Nullable SoundTakes hit, int hitDelayTicks, Spot spot,
-                              @Nullable Finisher finisher, @Nullable HitEffect onHit) {
+                              @Nullable Finisher finisher, @Nullable HitEffect onHit, @Nullable SoundTakes miss) {
         public BasicAttack {
             comboAnimations = List.copyOf(comboAnimations);
             if (comboAnimations.isEmpty() || comboAnimations.size() > StandEntity.MAX_COMBO_STEPS) {
@@ -81,23 +82,27 @@ public final class StandType {
                            DoubleSupplier damage, IntSupplier cooldownTicks, ToDoubleFunction<Player> reach,
                            @Nullable SoundTakes swing, @Nullable SoundTakes hit) {
             this(comboAnimations, damageType, damage, cooldownTicks, reach, swing, hit, StandCombat.HIT_DELAY_TICKS,
-                    Spot.IN_FRONT, null, null);
+                    Spot.IN_FRONT, null, null, null);
         }
 
         public BasicAttack withHitDelay(int ticks) {
-            return new BasicAttack(comboAnimations, damageType, damage, cooldownTicks, reach, swing, hit, ticks, spot, finisher, onHit);
+            return new BasicAttack(comboAnimations, damageType, damage, cooldownTicks, reach, swing, hit, ticks, spot, finisher, onHit, miss);
         }
 
         public BasicAttack withSpot(Spot spot) {
-            return new BasicAttack(comboAnimations, damageType, damage, cooldownTicks, reach, swing, hit, hitDelayTicks, spot, finisher, onHit);
+            return new BasicAttack(comboAnimations, damageType, damage, cooldownTicks, reach, swing, hit, hitDelayTicks, spot, finisher, onHit, miss);
         }
 
         public BasicAttack withFinisher(Finisher finisher) {
-            return new BasicAttack(comboAnimations, damageType, damage, cooldownTicks, reach, swing, hit, hitDelayTicks, spot, finisher, onHit);
+            return new BasicAttack(comboAnimations, damageType, damage, cooldownTicks, reach, swing, hit, hitDelayTicks, spot, finisher, onHit, miss);
         }
 
         public BasicAttack withOnHit(HitEffect onHit) {
-            return new BasicAttack(comboAnimations, damageType, damage, cooldownTicks, reach, swing, hit, hitDelayTicks, spot, finisher, onHit);
+            return new BasicAttack(comboAnimations, damageType, damage, cooldownTicks, reach, swing, hit, hitDelayTicks, spot, finisher, onHit, miss);
+        }
+
+        public BasicAttack withMiss(SoundTakes miss) {
+            return new BasicAttack(comboAnimations, damageType, damage, cooldownTicks, reach, swing, hit, hitDelayTicks, spot, finisher, onHit, miss);
         }
 
         /** Whether combo step {@code step} (0 = first) is the finisher. */

@@ -10,8 +10,11 @@ moving in pitch as it goes, except D, cut from the rush's own swish (#56) so it 
   c  swipe    sweeping up as it goes, like a fist cutting the air
   d  stand's  #56 (the rush's third swish), lower and softer
 
+The user picked A: it goes into the game as made_in_heaven.strike_miss1 (PICKED).
+
 Run from the repo root:  python tools/sounds/make_miss_sounds.py
-Writes previews/sounds/candidates/made/miss_<option>.ogg.
+Writes previews/sounds/candidates/made/miss_<option>.ogg and the picked one into the game (merging its sounds.json
+entry, keeping every other).
 """
 from pathlib import Path
 
@@ -27,6 +30,8 @@ OUT = imp.PREVIEW_DIR / "candidates" / "made"
 MISS_DB = 10.0
 MISS_LUFS = imp.EFFECT_LUFS - MISS_DB
 FFT = 512
+GROUP = "made_in_heaven.strike_miss"
+PICKED = [("a", "strike_miss1")]  # the user's pick: (option, take's name in the game)
 
 # (key, name, what)
 OPTIONS_INFO = [
@@ -79,13 +84,22 @@ def candidates():
     return [(f"miss_{key}", f"{key.upper()}: {name}", what, level(made[key])) for key, name, what in OPTIONS_INFO]
 
 
+def write(path, x):
+    sf.write(path, x.astype(np.float32), SR, format="OGG", subtype="VORBIS", compression_level=imp.VORBIS_COMPRESSION)
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
-    for stem, title, _, x in candidates():
-        sf.write(OUT / f"{stem}.ogg", x.astype(np.float32), SR, format="OGG", subtype="VORBIS",
-                 compression_level=imp.VORBIS_COMPRESSION)
+    made = candidates()
+    for stem, title, _, x in made:
+        write(OUT / f"{stem}.ogg", x)
         print(f"{title:12} {len(x) / SR:.2f}s  {imp.loudness(x):6.1f} LUFS  peak {20 * np.log10(np.abs(x).max()):5.1f} dBFS")
     print("wrote", Path(OUT).relative_to(imp.ROOT))
+    by_key = {stem.removeprefix("miss_"): x for stem, _, _, x in made}
+    for key, name in PICKED:
+        write(imp.ASSETS / "sounds" / "made_in_heaven" / f"{name}.ogg", by_key[key])
+    imp.merge_sounds_json([imp.Import(GROUP, "made_in_heaven", MISS_LUFS, [(None, name) for _, name in PICKED])])
+    print("wrote", ", ".join(name for _, name in PICKED), "into the game")
 
 
 if __name__ == "__main__":

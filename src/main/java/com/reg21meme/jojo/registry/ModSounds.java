@@ -84,9 +84,30 @@ public final class ModSounds {
      * Rapid Strikes' hits: take N for strike N (RapidStrikes.hitSound), not picked at random. Everyone nearby hears
      * them.
      */
-    public static final SoundTakes MADE_IN_HEAVEN_STRIKE_HIT = takes("made_in_heaven.strike_hit", 3);
+    public static final SoundTakes MADE_IN_HEAVEN_STRIKE_HIT = takes("made_in_heaven.strike_hit", 4);
     /** Rapid Strikes' fifth, the slam, as it lands. Everyone nearby hears it. */
     public static final SoundTakes MADE_IN_HEAVEN_STRIKE_FINISHER = takes("made_in_heaven.strike_finisher", 1);
+    /** A Rapid Strike that hits nothing: a small, quiet whoosh. Everyone nearby hears it. */
+    public static final SoundTakes MADE_IN_HEAVEN_STRIKE_MISS = takes("made_in_heaven.strike_miss", 1);
+    /** Accelerated Rush: one swish per dash, the three taking turns (AcceleratedRush). Everyone nearby hears them. */
+    public static final SoundTakes MADE_IN_HEAVEN_RUSH_SWISH = takes("made_in_heaven.rush_swish", 3);
+    /** A hit going through an Afterimages user, with the mirage. Everyone nearby hears it. */
+    public static final SoundTakes MADE_IN_HEAVEN_AFTERIMAGE = takes("made_in_heaven.afterimage", 2);
+    /** Accelerated World starting. Everyone nearby hears it. */
+    public static final SoundTakes MADE_IN_HEAVEN_WORLD_START = takes("made_in_heaven.world_start", 1);
+    /** Under Accelerated World, round and round (client/AbilityLoopSounds). Only its user hears it. */
+    public static final SoundTakes MADE_IN_HEAVEN_WORLD_LOOP = takes("made_in_heaven.world_loop", 1);
+    /** Accelerated World ending. Everyone nearby hears it. */
+    public static final SoundTakes MADE_IN_HEAVEN_WORLD_END = takes("made_in_heaven.world_end", 1);
+    /** Universe Reset starting. Everyone nearby hears it. */
+    public static final SoundTakes MADE_IN_HEAVEN_RESET_START = takes("made_in_heaven.reset_start", 1);
+    /**
+     * Under Universe Reset, once a day of the racing sky (client/AbilityLoopSounds). Its user and everyone within its
+     * reach hear it.
+     */
+    public static final SoundTakes MADE_IN_HEAVEN_RESET_LOOP = takes("made_in_heaven.reset_loop", 1);
+    /** Universe Reset's reset, with the white flash. Every player on the server hears it. */
+    public static final SoundTakes MADE_IN_HEAVEN_RESET = takes("made_in_heaven.reset", 1);
 
     private static SoundTakes takes(String name, int count) {
         List<DeferredHolder<SoundEvent, SoundEvent>> takes = new ArrayList<>();

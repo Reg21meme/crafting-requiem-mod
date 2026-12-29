@@ -131,6 +131,7 @@ public final class RacingClock {
     private RacingClock() {}
 
     public static void onPayload(RacingClockPayload payload) {
+        AbilityLoopSounds.onClock(payload); // Accelerated World's loop goes with its clock
         on = payload.ticksLeft() > 0;
         ticksLeft = Math.max(0, payload.ticksLeft());
         if (on) {

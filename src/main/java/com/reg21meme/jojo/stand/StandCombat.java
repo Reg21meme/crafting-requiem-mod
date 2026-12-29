@@ -247,6 +247,7 @@ public final class StandCombat {
             target = findTarget(player, reach);
         }
         if (target == null) {
+            StandSounds.playForEveryone(stand, attack.miss()); // a swing at the air
             return;
         }
         if (target.hurt(standDamage(player, stand, attack.damageType(state.comboStep)), (float) attack.damage(state.comboStep))) {

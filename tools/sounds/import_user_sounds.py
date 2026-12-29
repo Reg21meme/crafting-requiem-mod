@@ -364,17 +364,39 @@ IMPORTS = [
         (SFX, "clock_shatter1", section(129.46, 131.38)),
     ], max_seconds=EFFECT_MAX),
     # Rapid Strikes (left click): each of the first four strikes has its own hit (RapidStrikes plays take N for
-    # strike N; the user picked three so far: strike 4 plays take 1 until there's a fourth). Everyone nearby hears
-    # them. One lands every 0.2 s, so they're measured over their first 0.4 s (the shortest block BS.1770 measures).
-    # Take 1 is the start of #40 (its hit, not the swoop after it, the user's ask), then #13 and #14.
+    # strike N). Everyone nearby hears them. One lands every 0.2 s, so they're measured over their first 0.4 s (the
+    # shortest block BS.1770 measures). Take 1 is the start of #40 (its hit, not the swoop after it, the user's ask),
+    # then #13, #14 and #55 (also the rush's second swish).
     Import("made_in_heaven.strike_hit", "made_in_heaven", EFFECT_LUFS, [
         (SFX, "strike_hit1", section(119.40, 119.74)),
         (SFX, "strike_hit2", section(56.82, 57.60)),
         (SFX, "strike_hit3", section(57.54, 58.51)),
+        (SFX, "strike_hit4", section(155.54, 155.99)),
     ], window=0.4, max_seconds=EFFECT_MAX),
     # Rapid Strikes' fifth, the slam: #31. Everyone nearby hears it.
     Import("made_in_heaven.strike_finisher", "made_in_heaven", EFFECT_LUFS, [
         (SFX, "strike_finisher1", section(98.37, 99.02)),
+    ], max_seconds=EFFECT_MAX),
+    # Afterimages (its passive): a hit going through the user, as the mirage shows. Everyone nearby hears it. #12 (cut
+    # before #13, strike 2's hit, starts) and #47, the user's picks, alternating.
+    Import("made_in_heaven.afterimage", "made_in_heaven", EFFECT_LUFS, [
+        (SFX, "afterimage1", section(56.24, 56.85)),
+        (SFX, "afterimage2", section(135.77, 136.87)),
+    ], max_seconds=EFFECT_MAX),
+    # Accelerated World (C) starting (#6) and ending (#2), and Universe Reset (V) starting (#5) and resetting (#53):
+    # the user's picks, everyone nearby (the reset: every player, like its flash). Their loops in between are made by
+    # make_loop_sounds.py. Nothing plays over them, so they're measured whole.
+    Import("made_in_heaven.world_start", "made_in_heaven", EFFECT_LUFS, [
+        (SFX, "world_start1", section(27.69, 31.86)),
+    ], max_seconds=EFFECT_MAX),
+    Import("made_in_heaven.world_end", "made_in_heaven", EFFECT_LUFS, [
+        (SFX, "world_end1", section(5.43, 8.03)),
+    ], max_seconds=EFFECT_MAX),
+    Import("made_in_heaven.reset_start", "made_in_heaven", EFFECT_LUFS, [
+        (SFX, "reset_start1", section(18.47, 27.72)),
+    ], max_seconds=EFFECT_MAX),
+    Import("made_in_heaven.reset", "made_in_heaven", EFFECT_LUFS, [
+        (SFX, "reset1", section(150.14, 152.84)),
     ], max_seconds=EFFECT_MAX),
 ]
 

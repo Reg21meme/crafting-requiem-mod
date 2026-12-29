@@ -215,18 +215,23 @@ public class MadeInHeavenGameTest {
     // ------------------------------------------------------------------ Rapid Strikes
 
     /**
-     * Each of the first four strikes has its own hit sound (take N for strike N; strike 4 round to take 1 while there
-     * are three), the fifth the slam; and Universe Reset's racing clock cracks (with its sound) exactly once per stage.
+     * Each of the first four strikes has its own hit sound (take N for strike N), the fifth the slam, and one that
+     * misses a whoosh (King Crimson's chop has none); and Universe Reset's racing clock cracks (with its sound) exactly
+     * once per stage.
      */
     @GameTest(template = "empty_3x3x3")
     public static void rapidStrikesSoundsAndClockCracks(GameTestHelper helper) {
         SoundTakes hits = ModSounds.MADE_IN_HEAVEN_STRIKE_HIT;
+        helper.assertTrue(hits.size() == 4, "the strikes have " + hits.size() + " hits, not one each");
         for (int step = 0; step < 4; step++) {
-            helper.assertTrue(RapidStrikes.hitSound(step) == hits.take(step % hits.size()),
-                    "strike " + (step + 1) + " plays the wrong hit");
+            helper.assertTrue(RapidStrikes.hitSound(step) == hits.take(step), "strike " + (step + 1) + " plays the wrong hit");
         }
         helper.assertTrue(RapidStrikes.hitSound(4) == ModSounds.MADE_IN_HEAVEN_STRIKE_FINISHER.take(0),
                 "the fifth strike doesn't slam");
+        helper.assertTrue(ModStands.MADE_IN_HEAVEN.get().basicAttack().orElseThrow().miss() == ModSounds.MADE_IN_HEAVEN_STRIKE_MISS,
+                "a strike that misses makes no whoosh");
+        helper.assertTrue(ModStands.KING_CRIMSON.get().basicAttack().orElseThrow().miss() == null,
+                "King Crimson's chop got a miss sound");
         int duration = 240;
         int cracks = 0;
         for (int ran = 1; ran < duration; ran++) {

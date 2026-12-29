@@ -3,8 +3,11 @@ package com.reg21meme.jojo.stand.madeinheaven;
 import com.reg21meme.jojo.CraftingRequiem;
 import com.reg21meme.jojo.network.AfterimagePayload;
 import com.reg21meme.jojo.registry.ModDamageTypes;
+import com.reg21meme.jojo.registry.ModSounds;
 import com.reg21meme.jojo.stand.StandPassive;
 import com.reg21meme.jojo.stand.StandPassives;
+import com.reg21meme.jojo.stand.StandSounds;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
@@ -38,7 +41,8 @@ import net.neoforged.neoforge.network.PacketDistributor;
  *
  * <p>Each one shows the mirage: everyone near sees a light blue see-through copy of the user, frozen in their pose,
  * flicker a block toward where the hit came from (so the user sees their own in front of them) and break into dust
- * ({@link AfterimagePayload}, client {@code AfterimageClient}). No sound yet.
+ * ({@link AfterimagePayload}, client {@code AfterimageClient}), and everyone near hears the hit go through
+ * ({@link ModSounds#MADE_IN_HEAVEN_AFTERIMAGE}; at most every {@link #SOUND_GAP_TICKS}, so a crowd of hits is one sound).
  */
 @EventBusSubscriber(modid = CraftingRequiem.MODID)
 public final class Afterimages implements StandPassive {
@@ -52,6 +56,10 @@ public final class Afterimages implements StandPassive {
 
     /** The players it is on for (Made in Heaven out). Server thread only. */
     private static final Set<UUID> ON = new HashSet<>();
+    /** At most one sound this often per user (ticks). */
+    private static final int SOUND_GAP_TICKS = 4;
+    /** When each user's last sound played (game time). */
+    private static final Map<UUID, Long> LAST_SOUND = new HashMap<>();
     /** Arrows that went through a user: the user and until when (game time). Server thread only. */
     private static final Map<Entity, Pass> PASSING = new WeakHashMap<>();
 
@@ -132,6 +140,12 @@ public final class Afterimages implements StandPassive {
      * (where the hit came from) along the ground.
      */
     private static void mirage(ServerPlayer player, @Nullable Vec3 from) {
+        long now = player.level().getGameTime();
+        Long last = LAST_SOUND.get(player.getUUID());
+        if (last == null || now - last >= SOUND_GAP_TICKS || now < last) {
+            LAST_SOUND.put(player.getUUID(), now);
+            StandSounds.playForEveryone(player, ModSounds.MADE_IN_HEAVEN_AFTERIMAGE);
+        }
         Vec3 toward = from == null ? Vec3.ZERO : new Vec3(from.x - player.getX(), 0, from.z - player.getZ());
         Vec3 offset = toward.lengthSqr() < 1.0e-6 ? Vec3.ZERO : toward.normalize().scale(MIRAGE_OFFSET);
         AfterimagePayload payload = new AfterimagePayload(player.getId(), player.getX(), player.getY(), player.getZ(),
@@ -147,5 +161,6 @@ public final class Afterimages implements StandPassive {
     @SubscribeEvent
     static void onLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
         ON.remove(event.getEntity().getUUID());
+        LAST_SOUND.remove(event.getEntity().getUUID());
     }
 }

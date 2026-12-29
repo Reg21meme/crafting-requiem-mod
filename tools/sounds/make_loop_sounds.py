@@ -18,8 +18,12 @@ The previews (for the candidates page; nothing goes in the game yet) put the use
             settings), the clock's cracks (the game's own, at the 6 stages), #53 (the reset) with the clock
             shattering (#44, the game's own) at the end
 
+In the game (client/AbilityLoopSounds) C's loop plays round and round under the racing clock; V's goes round once a
+day the way the previews do it, timed by each player's own sky.
+
 Run from the repo root:  python tools/sounds/make_loop_sounds.py
-Writes previews/sounds/candidates/made/loop_<c|v>.ogg (one time round) and all_<c|v>.ogg.
+Writes previews/sounds/candidates/made/loop_<c|v>.ogg (one time round) and all_<c|v>.ogg, and the loops into the game
+as made_in_heaven.world_loop1 and reset_loop1 (merging their sounds.json entries, keeping every other).
 """
 from pathlib import Path
 
@@ -49,6 +53,7 @@ V_TOP_SPEED = 2400    # universeResetTimeSpeed: day ticks a tick by the end, ris
 V_STARTS_AT = 6000    # the time of day V starts at in the preview: noon
 PITCHES = (0.5, 2.0)  # how far the game can slow down or speed up a sound
 CUT_FADE = 0.03       # seconds a time round fades out over when the next sunrise cuts it off
+GAME_NAMES = {"c": ("made_in_heaven.world_loop", "world_loop1"), "v": ("made_in_heaven.reset_loop", "reset_loop1")}
 CRACK_AT = [0.30, 0.45, 0.58, 0.70, 0.81, 0.91]  # RacingClockPayload.CRACK_AT
 
 
@@ -197,6 +202,10 @@ def main():
     write(OUT / "all_v.ogg", mix(15.0, (0.0, daily), (0.0, effect(18.47, 27.75)), *cracks,
                                  (12.0, effect(150.14, 152.87)), (12.0, game_sound("clock_shatter1"))))
     print("wrote", Path(OUT).relative_to(imp.ROOT))
+    for key, (group, name) in GAME_NAMES.items():
+        write(GAME / f"{name}.ogg", loops[key])
+        imp.merge_sounds_json([imp.Import(group, "made_in_heaven", LOOPS[key][-1], [(None, name)])])
+    print("wrote", ", ".join(name for _, name in GAME_NAMES.values()), "into the game")
 
 
 if __name__ == "__main__":

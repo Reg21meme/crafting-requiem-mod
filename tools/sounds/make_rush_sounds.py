@@ -10,7 +10,8 @@ The user picked it plain: every swish at its own pitch (not rising a little each
 
 Run from the repo root:  python tools/sounds/make_rush_sounds.py
 Writes previews/sounds/candidates/made/rush_plain.ogg (the whole rush as the game would play it) and
-rush_swish<1..3>.ogg (each swish on its own).
+rush_swish<1..3>.ogg (each swish on its own), and the swishes into the game as made_in_heaven.rush_swish1..3 (merging
+their sounds.json entries, keeping every other).
 """
 from fractions import Fraction
 from pathlib import Path
@@ -23,6 +24,7 @@ import import_user_sounds as imp
 
 SFX = imp.INBOX / "made_in_heaven" / "Made In Heaven Moments SFX Only.mp3"
 OUT = imp.PREVIEW_DIR / "candidates" / "made"
+GROUP = "made_in_heaven.rush_swish"
 DASHES = 9
 DASH_EVERY = 0.1   # seconds: AcceleratedRush, acceleratedRushDashTicks (2 ticks)
 TAKE = 0.11        # seconds each swish lasts
@@ -95,6 +97,11 @@ def main():
     write(OUT / "rush_plain.ogg", whole)
     print(f"the rush: {len(whole) / imp.SR:.2f}s at {imp.loudness(whole):.1f} LUFS")
     print("wrote", Path(OUT).relative_to(imp.ROOT))
+    names = [f"rush_swish{i}" for i in range(1, len(takes) + 1)]
+    for name, take in zip(names, takes):
+        write(imp.ASSETS / "sounds" / "made_in_heaven" / f"{name}.ogg", take)
+    imp.merge_sounds_json([imp.Import(GROUP, "made_in_heaven", imp.EFFECT_LUFS, [(None, n) for n in names])])
+    print("wrote", ", ".join(names), "into the game")
 
 
 if __name__ == "__main__":

@@ -13,10 +13,6 @@ Each Stand has its own folder here, named after the Stand: `audio/king_crimson/`
 
 ## Made in Heaven (`audio/made_in_heaven/`)
 
-- **Done:** summon voice (2 takes) and summon effect (3: your recording and clips #23 and #15 of the SFX file), the unsummon effect (2: clips #37 and #45), Rapid Strikes' hits (the start of #40, #13 and #14, one per strike) and its slam (#31), and the racing clock cracking (C and D, made from #44 by `tools/sounds/make_crack_sounds.py`) and shattering at V's reset (#44). Knife Throw: the throw (2 takes) and the hit (3), made by `tools/sounds/make_knife_sounds.py`, not recorded.
+- **Done:** summon voice (2 takes) and summon effect (3: your recording and clips #23 and #15 of the SFX file), the unsummon effect (2: clips #37 and #45), Rapid Strikes' hits (the start of #40, #13, #14 and #55, one per strike), its slam (#31) and a quiet whoosh for a miss (made by `tools/sounds/make_miss_sounds.py`), Accelerated Rush's swishes (the end of #54, #55 and #56, one per dash, by `tools/sounds/make_rush_sounds.py`), Afterimages (#12, #47), Accelerated World starting (#6), under it (#22, looped by `tools/sounds/make_loop_sounds.py`) and ending (#2), Universe Reset starting (#5), under it (#24, once a day of the racing sky) and the reset (#53), and the racing clock cracking (C and D, made from #44 by `tools/sounds/make_crack_sounds.py`) and shattering at V's reset (#44). Knife Throw: the throw (2 takes) and the hit (3), made by `tools/sounds/make_knife_sounds.py`, not recorded.
 - **`Made In Heaven Moments SFX Only.mp3`** (the SFX file, no voices) is cut into numbered clips by `tools/sounds/make_candidates.py`, which builds the picking page `previews/sounds/candidates.html`; the import script takes a picked clip by its times (`section`).
-- **Being picked:** Accelerated Rush (Z), two versions (`tools/sounds/make_rush_sounds.py`: #29's three swishes, or the end of #54, #55 and #56, back to back over the rush), and the 4th strike's hit.
-- **Wanted:** everything else, all silent now:
-  - **Afterimages:** the mirage.
-  - **Accelerated World (C):** voice and effect as it starts, plus maybe a fast ticking clock while it lasts.
-  - **Universe Reset (V):** voice and effect as it starts, and the reset itself (the white flash).
+- **Wanted:** voices for C and V if you record them (nothing calls out an ability yet).
