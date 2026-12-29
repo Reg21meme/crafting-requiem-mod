@@ -2,9 +2,11 @@
 loop without a seam, and a preview of all of C and all of V as their user would hear them.
 
   C  clip #22 of the candidates page, quieter (the user's ask: "if we make 22 quieter it can work during c")
-  V  clip #24, without its last part (the user's ask: "remove the last part that doesn't match the start ... the
-     last 20% ish"). It turns darker as it goes, so no spot late in it is much like its bright start, and the seam
-     brightens each time round: v_mid is a second version, out of its middle, whose ends are much more alike.
+  V  clip #24, from its start, without its last part (the user's ask: "remove the last part that doesn't match the
+     start ... the last 20% ish"). It turns darker as it goes, so it brightens again each time round: one swoosh.
+     It goes round once a day of the racing sky (the user's ask: "1 day is one swoosh"): once from V's start to the
+     first sunrise, then from each sunrise to the next, each time sped up or slowed down (the game's pitch, 0.5 to 2)
+     to last the day, and cut off at the next sunrise when it can't go fast enough.
 
 Each loop is the steady part of its clip: after it swells up, before it changes or fades. The end of that part is
 the spot (in the range the clip allows) whose sound is most like the loop's start, by its spectrum and level; then the
@@ -12,11 +14,12 @@ sound just past the end fades into the loop's start (a crossfade), so playing it
 
 The previews (for the candidates page; nothing goes in the game yet) put the user's other picks round them:
   all of C  #6 as it starts (cut to 2.5 s like every effect), the loop under the 10 s, #2 as it ends
-  all of V  #5 as it starts (cut to 2.5 s), the loop under the 12 s, the clock's cracks (the game's own, at the 6
-            stages), #53 (the reset) with the clock shattering (#44, the game's own) at the end; with each V loop
+  all of V  #5 as it starts (cut to 2.5 s), the loop once a day under the 12 s (V started at noon, at the default
+            settings), the clock's cracks (the game's own, at the 6 stages), #53 (the reset) with the clock
+            shattering (#44, the game's own) at the end
 
 Run from the repo root:  python tools/sounds/make_loop_sounds.py
-Writes previews/sounds/candidates/made/loop_<c|v|v_mid>.ogg (one time round) and all_<c|v|v_mid>.ogg.
+Writes previews/sounds/candidates/made/loop_<c|v>.ogg (one time round) and all_<c|v>.ogg.
 """
 from pathlib import Path
 
@@ -39,8 +42,13 @@ FADE_OUT = 0.3     # and out over as it ends
 LOOPS = {
     "c": ("#22", (76.64, 79.68), 0.85, (2.0, 2.5), 0.15, imp.EFFECT_LUFS - 8.0),
     "v": ("#24", (81.35, 84.17), 0.2, (1.8, 1.95), 0.3, imp.EFFECT_LUFS - 4.0),
-    "v_mid": ("#24", (81.35, 84.17), 0.675, (1.6, 1.75), 0.2, imp.EFFECT_LUFS - 4.0),
 }
+DAY = 24000           # day ticks
+V_TICKS = 240         # universeResetDurationTicks
+V_TOP_SPEED = 2400    # universeResetTimeSpeed: day ticks a tick by the end, rising from 1 (UniverseReset)
+V_STARTS_AT = 6000    # the time of day V starts at in the preview: noon
+PITCHES = (0.5, 2.0)  # how far the game can slow down or speed up a sound
+CUT_FADE = 0.03       # seconds a time round fades out over when the next sunrise cuts it off
 CRACK_AT = [0.30, 0.45, 0.58, 0.70, 0.81, 0.91]  # RacingClockPayload.CRACK_AT
 
 
@@ -118,6 +126,47 @@ def under(loop, seconds):
     return x
 
 
+def sunrises(start=V_STARTS_AT, ticks=V_TICKS, top=V_TOP_SPEED):
+    """Seconds into V of each sunrise the racing sky passes before the reset, as UniverseReset speeds it up."""
+    time, out = start, []
+    for n in range(ticks):
+        speed = round(1 + (top - 1) * min(1.0, (n + 1) / ticks))
+        before, time = time, time + speed
+        if time // DAY > before // DAY:
+            out.append((n + (time // DAY * DAY - before) / speed) / 20)
+    return out
+
+
+def sped(x, pitch):
+    """x played `pitch` times as fast (and as high), like the game's pitch."""
+    return np.interp(np.arange(0, len(x) - 1, pitch), np.arange(len(x)), x)
+
+
+def once_a_day(loop, seconds=V_TICKS / 20):
+    """The loop once from V's start to the first sunrise, then from each sunrise to the next: [(start, pitch)]
+    printed, and the sound."""
+    length = len(loop) / SR
+    starts = [0.0] + sunrises()
+    ends = starts[1:] + [seconds]
+    out = np.zeros(int(seconds * SR))
+    rounds = []
+    for start, end in zip(starts, ends):
+        pitch = float(np.clip(length / (end - start), *PITCHES))
+        x = sped(loop, pitch)
+        room = int((end - start + CUT_FADE) * SR)
+        if len(x) > room:
+            x = x[:room].copy()
+            n = int(CUT_FADE * SR)
+            x[-n:] *= np.linspace(1, 0, n)
+        s = int(start * SR)
+        out[s:s + len(x)] += x[:len(out) - s]
+        rounds.append((start, pitch))
+    i, o = int(FADE_IN * SR), int(FADE_OUT * SR)
+    out[:i] *= np.linspace(0, 1, i)
+    out[-o:] *= np.linspace(1, 0, o)
+    return rounds, out
+
+
 def mix(seconds, *parts):
     out = np.zeros(int(seconds * SR))
     for at, x in parts:
@@ -143,9 +192,10 @@ def main():
     write(OUT / "all_c.ogg", mix(12.6, (0.0, under(loops["c"], 10.0)), (0.0, effect(27.69, 31.86)),
                                  (10.0, effect(5.43, 8.03))))
     cracks = [(12.0 * at, game_sound(f"clock_crack{1 + i % 2}")) for i, at in enumerate(CRACK_AT)]
-    for key in ("v", "v_mid"):
-        write(OUT / f"all_{key}.ogg", mix(15.0, (0.0, under(loops[key], 12.0)), (0.0, effect(18.47, 27.75)), *cracks,
-                                          (12.0, effect(150.14, 152.87)), (12.0, game_sound("clock_shatter1"))))
+    rounds, daily = once_a_day(loops["v"])
+    print("V's rounds (start s, pitch):", ", ".join(f"{a:.2f} x{p:.2f}" for a, p in rounds))
+    write(OUT / "all_v.ogg", mix(15.0, (0.0, daily), (0.0, effect(18.47, 27.75)), *cracks,
+                                 (12.0, effect(150.14, 152.87)), (12.0, game_sound("clock_shatter1"))))
     print("wrote", Path(OUT).relative_to(imp.ROOT))
 
 

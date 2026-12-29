@@ -6,12 +6,10 @@ every 0.1 s, so it only just runs into the next one), shaped to swell and die aw
 dash 1 plays swish 1, dash 2 swish 2, dash 3 swish 3, dash 4 swish 1 again, ... In the game each dash will play its
 own (AcceleratedRush), so the sound keeps time with the dashes whatever their count and spacing.
 
-Two ways to hear it, for the user to pick:
-  plain   every swish at its own pitch
-  rising  each dash a little higher than the last (RISE semitones over the whole rush): the rush speeding up
+The user picked it plain: every swish at its own pitch (not rising a little each dash).
 
 Run from the repo root:  python tools/sounds/make_rush_sounds.py
-Writes previews/sounds/candidates/made/rush_<way>.ogg (the whole rush as the game would play it) and
+Writes previews/sounds/candidates/made/rush_plain.ogg (the whole rush as the game would play it) and
 rush_swish<1..3>.ogg (each swish on its own).
 """
 from fractions import Fraction
@@ -29,7 +27,6 @@ DASHES = 9
 DASH_EVERY = 0.1   # seconds: AcceleratedRush, acceleratedRushDashTicks (2 ticks)
 TAKE = 0.11        # seconds each swish lasts
 RISE_TIME = 0.035  # seconds it swells over; then it dies away over the rest of TAKE
-RISE = 4.0        # semitones the rising way climbs from the first dash to the last
 
 # (where each swish starts in the SFX file: its onset, found by its level, just before it)
 SWISHES = [
@@ -37,10 +34,6 @@ SWISHES = [
     ("#55", 155.595),
     ("#56", 156.295),
 ]
-WAYS = {
-    "plain": "Every swish at its own pitch.",
-    "rising": f"Each dash a little higher than the last ({RISE:g} semitones over the rush): it speeds up.",
-}
 
 
 def swell(n_rise, n_fall):
@@ -70,24 +63,19 @@ def pitched(x, semitones):
     return resample_poly(x, ratio.numerator, ratio.denominator)
 
 
-def pitch_of(dash, way, dashes=DASHES):
-    """Semitones dash `dash` (from 0) is raised by."""
-    return RISE * dash / max(dashes - 1, 1) if way == "rising" else 0.0
-
-
-def rush(takes, way, dashes=DASHES):
+def rush(takes, dashes=DASHES):
     """The whole rush: swish (dash % 3) at each dash."""
     step = int(DASH_EVERY * imp.SR)
     out = np.zeros((dashes - 1) * step + len(takes[0]) + 1)
     for i in range(dashes):
-        take = pitched(takes[i % len(takes)], pitch_of(i, way, dashes))
+        take = takes[i % len(takes)]
         out[i * step:i * step + len(take)] += take
     return out
 
 
 def levelled(takes):
     """One gain for every swish, so the plain rush is at the effects' loudness, peaks limited."""
-    gain = 10 ** ((imp.EFFECT_LUFS - imp.loudness(rush(takes, "plain"))) / 20)
+    gain = 10 ** ((imp.EFFECT_LUFS - imp.loudness(rush(takes))) / 20)
     return [np.clip(imp.limit(t * gain)[0], -imp.PEAK_CEILING, imp.PEAK_CEILING) for t in takes]
 
 
@@ -103,10 +91,9 @@ def main():
     takes = levelled(swishes())
     for i, take in enumerate(takes, 1):
         write(OUT / f"rush_swish{i}.ogg", take)
-    for way in WAYS:
-        whole = rush(takes, way)
-        write(OUT / f"rush_{way}.ogg", whole)
-        print(f"{way}: {len(whole) / imp.SR:.2f}s at {imp.loudness(whole):.1f} LUFS")
+    whole = rush(takes)
+    write(OUT / "rush_plain.ogg", whole)
+    print(f"the rush: {len(whole) / imp.SR:.2f}s at {imp.loudness(whole):.1f} LUFS")
     print("wrote", Path(OUT).relative_to(imp.ROOT))
 
 

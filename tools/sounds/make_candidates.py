@@ -155,11 +155,22 @@ NEXT = [
                                                                    ("all_c", "all of C, as you'd hear it")]),
     ("Accelerated World (C) ends", "#2.", [2], []),
     ("Universe Reset (V) starts", "#5, cut to 2.5 s (the loop plays on under the rest of V).", [5], []),
+    ("During Universe Reset (V)", "#24 from its start, without its last part, going round once a day of the racing "
+     "sky: once to the first sunrise, then from each sunrise to the next, sped up as the days get shorter (to twice "
+     "as fast at most: past that, the next sunrise cuts it off). All of V: V started at noon; #5 as it starts, the "
+     "loop, the clock's 6 cracks, then #53 and the shattering clock at the reset.", [24],
+     [("loop_v", "the loop, once round"), ("all_v", "all of V, as you'd hear it")]),
     ("The reset (end of V)", "#53, with the clock shattering (#44) over it for V's user.", [53], []),
+    ("Accelerated Rush (Z)", "Version B as 9 swishes, plain: the end of #54, #55 and #56 take turns, one per dash, "
+     "each cut short and shaped to swell and die away within its dash.", [54, 55, 56],
+     [("rush_plain", "the whole rush"), ("rush_swish1", "swish 1"), ("rush_swish2", "swish 2"),
+      ("rush_swish3", "swish 3")]),
+    ("A strike that misses (left click)", "A: soft, made by me. 10 dB under the hits.", [],
+     [("miss_a", "A: soft")]),
 ]
 # Every slot that had clips for candidates has its sound: no candidates any more.
 DECIDED = {"unsummon", "shatter", "finisher", "crack", "strike", "mirage", "world_start", "world_loop", "world_end",
-           "reset_start", "reset_loop", "reset"}
+           "reset_start", "reset_loop", "reset", "rush"}
 # Slots whose candidates are made, not cut, by another script: they show those instead of clips, and the clips
 # they're made from aren't anyone's candidates.
 MADE = {"rush"}
@@ -425,7 +436,7 @@ def chosen_block(clips, waves):
 def next_block(clips, waves):
     rows = []
     for title, what, numbers, made in NEXT:
-        made_tiles = "".join(sound_tile(MADE_DIR / f"{stem}.ogg", label, "", wide=stem.startswith("all_"))
+        made_tiles = "".join(sound_tile(MADE_DIR / f"{stem}.ogg", label, "", wide=stem.startswith(("all_", "rush_p")))
                              for stem, label in made)
         source = "".join(card(clips[n - 1], "", waves[n - 1], pick=False) for n in numbers)
         rows.append(f"""
@@ -436,62 +447,19 @@ def next_block(clips, waves):
             + "".join(rows))
 
 
-def rush_block(clips, waves):
-    from make_rush_sounds import SWISHES, WAYS
-    ways = "".join(sound_tile(MADE_DIR / f"rush_{way}.ogg", f"{way}: the whole rush", "rush", way, what, wide=True)
-                   for way, what in WAYS.items())
-    swishes = "".join(sound_tile(MADE_DIR / f"rush_swish{i}.ogg", f"swish {i}", "rush", note=f"from {name}")
-                      for i, (name, _) in enumerate(SWISHES, 1))
-    sources = "".join(card(clips[n - 1], "", waves[n - 1], pick=False) for n in RUSH_SOURCES["b"])
-    return slot_block("rush", "Accelerated Rush (Z)",
-                      "Your version B as 9 swishes, one per dash (one every 0.1 s): the end of #54, #55 and #56 take "
-                      "turns, each cut short and shaped to swell and die away within its dash, so all 9 are heard. "
-                      "<b>Pick a way:</b> plain, or rising a little each dash.",
-                      "Everyone near", "", f'<div class="clips">{ways}{swishes}{sources}</div>')
-
-
-def miss_block():
-    from make_miss_sounds import MISS_DB, OPTIONS_INFO
-    tiles = "".join(sound_tile(MADE_DIR / f"miss_{key}.ogg", f"{key.upper()}: {name}", "miss", f"miss {key.upper()}",
-                               what) for key, name, what in OPTIONS_INFO)
-    return slot_block("miss", "A strike that misses (left click)",
-                      f"Made by me, for a Rapid Strike that hits nothing (one that lands plays its hit). Small and "
-                      f"quiet: under a fifth of a second, {MISS_DB:g} dB under the hits, since one can come every 0.2 s.",
-                      "Everyone near", "", f'<div class="clips">{tiles}</div>')
-
-
-def v_loop_block(clips, waves):
-    tiles = "".join(
-        sound_tile(MADE_DIR / f"all_{key}.ogg", f"{title}: all of V", "reset_loop", f"V loop: {title}", what, wide=True)
-        + sound_tile(MADE_DIR / f"loop_{key}.ogg", "the loop, once round", "reset_loop")
-        for key, title, what in [
-            ("v", "from its start", "As you asked: from the start, without its last part. It gets darker as it goes, "
-                                    "so it brightens again each time round."),
-            ("v_mid", "its middle", "Only its middle (1 s), whose ends are much more alike: a smoother loop."),
-        ])
-    source = card(clips[24 - 1], "", waves[24 - 1], pick=False)
-    return slot_block("reset_loop", "During Universe Reset (V)",
-                      "#24, going round and round under the 12 s. All of V: #5 as it starts, the loop, the clock's 6 "
-                      "cracks, then #53 and the shattering clock at the reset. <b>Pick a loop.</b>",
-                      "Everyone near", "", f'<div class="clips">{tiles}{source}</div>')
-
-
 def build_page(clips, picked, waves, source_name):
-    blocks = [chosen_block(clips, waves), next_block(clips, waves), "<h2>Still to pick</h2>"]
+    blocks = [chosen_block(clips, waves), next_block(clips, waves)]
     for s, (key, title, what, who, (low, high), _) in enumerate(SLOTS):
-        if key in DECIDED:
+        if key in DECIDED | MADE:
             continue
-        if key == "rush":
-            blocks.append(rush_block(clips, waves))
-            continue
+        if len(blocks) == 2:
+            blocks.append("<h2>Still to pick</h2>")
         cards = "".join(card(clips[c], key, waves[c]) for c in picked[s])
         blocks.append(slot_block(key, title, html.escape(what), who, f'<span class="fits">{low:g}-{high:g}s suits it</span>',
                                  f'<div class="clips">{cards}</div>'))
-    blocks += [miss_block(), v_loop_block(clips, waves)]
     shown = {c for s, cs in picked.items() if SLOTS[s][0] not in DECIDED | MADE for c in cs}  # in a slot shown above
     shown |= {n - 1 for _, _, numbers, _ in CHOSEN + NEXT for n in numbers}
     shown |= {n - 1 for numbers in RUSH_SOURCES.values() for n in numbers}
-    shown.add(24 - 1)
     left = [c for c in range(len(clips)) if c not in shown]
     open_slots = [(key, title) for key, title, *_ in SLOTS if key not in DECIDED | MADE]
     options = "".join(f'<option value="{key}">{html.escape(title)}</option>' for key, title in open_slots)
