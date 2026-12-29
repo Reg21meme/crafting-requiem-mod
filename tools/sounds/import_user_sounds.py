@@ -403,8 +403,7 @@ IMPORTS = [
     # (StandSounds.playVoice). Accelerated Rush (Z) and Accelerated World (C): one of two as the key is pressed, taking
     # turns. Universe Reset (V): one as it starts, and one right after the white flash at the reset.
     Import("made_in_heaven.rush_voice", "made_in_heaven", VOICE_LUFS, [
-        # its last 30% dropped, then the last 5% of what was left (the user's asks)
-        ("made_in_heaven/mih_z_1.mp3", "rush_voice1", then(without_end(0.3), without_end(0.05))),
+        (PUCCI, "rush_voice1", section(261.43, 264.155)),  # 4:21.430-4:24.155 (the user's times)
         (PUCCI, "rush_voice2", section(264.3, 266.65)),  # 4:24.300-4:26.650 (the user's times)
     ]),
     Import("made_in_heaven.world_voice", "made_in_heaven", VOICE_LUFS, [
