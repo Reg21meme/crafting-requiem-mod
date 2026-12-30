@@ -70,7 +70,8 @@ import org.slf4j.Logger;
  * eyes, from in front, from behind), then a Rapid Strikes combo on the husk three times (from behind, from the user's
  * eyes, from in front; the Basic Attack key held down like a player would), then Accelerated World's racing sky and
  * Universe Reset's racing day (with a Rapid Strikes combo on the husk to show its cracks, runs to show the light blue
- * trail, and its racing weather: rain coming and going, a storm the reset clears), flash and sunrise, in a copy of a saved world, saves screenshots of each stage
+ * trail, and its racing weather: rain coming and going, a storm the reset clears), flash and sunrise, then the Training
+ * Dummy, the Stand Discs and the omamori (in hand, and a tooltip), in a copy of a saved world, saves screenshots of each stage
  * to {@code run/screenshots/tour_*.png}, then quits. For checking the visuals without playing.
  */
 @EventBusSubscriber(modid = CraftingRequiem.MODID, value = Dist.CLIENT)
@@ -94,7 +95,8 @@ final class ScreenshotTour {
             new Stage("world", 356, 448),
             new Stage("reset", 448, 742),
             new Stage("dummy", 742, 820),
-            new Stage("discs", 820, 880));
+            new Stage("discs", 820, 880),
+            new Stage("omamori", 880, 940));
     private static final Set<String> CHOSEN = chosenStages();
 
     private static int tick = -1;
@@ -364,13 +366,38 @@ final class ScreenshotTour {
                 tooltipSlot = -1;
                 mc.setScreen(null);
             }
-            case 880 -> {
+            // Omamori: the four in the hotbar; King Crimson's in hand from the user's eyes and from in front, each of
+            // the others in hand, and one's tooltip. Each shot waits 8 ticks after the item changes: it rises into
+            // view first (in 4 ticks the shots caught nothing in hand)
+            case 880 -> omamori(mc);
+            case 890 -> shot(mc, "78_omamori_in_hand");
+            case 892 -> mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
+            case 896 -> shot(mc, "79_omamori_from_front");
+            case 898 -> {
+                mc.options.setCameraType(CameraType.FIRST_PERSON);
+                mc.player.getInventory().selected = 1;
+            }
+            case 906 -> shot(mc, "80_the_hand_omamori");
+            case 908 -> mc.player.getInventory().selected = 2;
+            case 916 -> shot(mc, "81_sticky_fingers_omamori");
+            case 918 -> mc.player.getInventory().selected = 3;
+            case 926 -> shot(mc, "82_star_platinum_omamori");
+            case 928 -> {
+                mc.setScreen(new InventoryScreen(mc.player));
+                tooltipSlot = 0;
+            }
+            case 932 -> shot(mc, "83_omamori_tooltip");
+            case 934 -> {
+                tooltipSlot = -1;
+                mc.setScreen(null);
+            }
+            case 940 -> {
                 onServer(mc, ScreenshotTour::logMobs);
                 onServer(mc, player -> forEachDummy(player, dummy -> log("dummy", dummy.getTotal() + " total, health "
                         + dummy.getHealth() + ", armor " + dummy.getArmorValue())));
                 LOGGER.info("Screenshot tour: done");
             }
-            case 882 -> mc.stop();
+            case 942 -> mc.stop();
             default -> {}
         }
     }
@@ -676,6 +703,28 @@ final class ScreenshotTour {
                 level.addFreshEntity(wanderer);
                 trader = wanderer.getUUID();
             }
+        });
+        mc.player.getInventory().selected = 0;
+    }
+
+    /** On the flat floor, the Stand put away, the four omamori in hotbar slots 0 to 3, King Crimson's in hand. */
+    private static void omamori(Minecraft mc) {
+        mc.options.setCameraType(CameraType.FIRST_PERSON);
+        holdView = false;
+        onServer(mc, player -> {
+            forEachMob(player, Entity::discard);
+            forEachDummy(player, Entity::discard);
+            withTrader(player, Entity::discard);
+            int floor = flatFloor(player);
+            player.connection.teleport(start.x, floor, start.z, startYaw, 12f);
+            if (StandManager.getSummoned(player) != null) {
+                StandManager.toggleSummon(player);
+            }
+            player.getInventory().clearContent();
+            for (int slot = 0; slot < ModItems.OMAMORI.size(); slot++) {
+                player.getInventory().setItem(slot, new ItemStack(ModItems.OMAMORI.get(slot).get()));
+            }
+            player.getInventory().selected = 0;
         });
         mc.player.getInventory().selected = 0;
     }

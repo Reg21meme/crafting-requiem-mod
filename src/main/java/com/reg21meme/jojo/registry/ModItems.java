@@ -2,11 +2,13 @@ package com.reg21meme.jojo.registry;
 
 import com.reg21meme.jojo.CraftingRequiem;
 import com.reg21meme.jojo.item.EmptyStandDiscItem;
+import com.reg21meme.jojo.item.OmamoriItem;
 import com.reg21meme.jojo.item.StandDiscItem;
 import com.reg21meme.jojo.item.TrainingDummyItem;
 import com.reg21meme.jojo.stand.StandType;
 import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
@@ -34,6 +36,21 @@ public final class ModItems {
     /** An Empty Disc: right click stores your Stand in it (it becomes that Stand's disc). Sold by Wandering Traders. */
     public static final DeferredItem<EmptyStandDiscItem> EMPTY_STAND_DISC =
             ITEMS.registerItem("empty_stand_disc", EmptyStandDiscItem::new, new Item.Properties().stacksTo(16));
+
+    /**
+     * Omamori, lucky charms themed after Stands ("&lt;stand&gt;_omamori"): no use yet, in the game for now (the user's
+     * ask). Their art and models: {@code tools/omamori/make_omamori.py} (its IN_GAME list).
+     */
+    public static final DeferredItem<OmamoriItem> KING_CRIMSON_OMAMORI = omamori("king_crimson");
+    public static final DeferredItem<OmamoriItem> THE_HAND_OMAMORI = omamori("the_hand");
+    public static final DeferredItem<OmamoriItem> STICKY_FINGERS_OMAMORI = omamori("sticky_fingers");
+    public static final DeferredItem<OmamoriItem> STAR_PLATINUM_OMAMORI = omamori("star_platinum");
+    public static final List<DeferredItem<OmamoriItem>> OMAMORI =
+            List.of(KING_CRIMSON_OMAMORI, THE_HAND_OMAMORI, STICKY_FINGERS_OMAMORI, STAR_PLATINUM_OMAMORI);
+
+    private static DeferredItem<OmamoriItem> omamori(String stand) {
+        return ITEMS.registerItem(stand + "_omamori", OmamoriItem::new, new Item.Properties().stacksTo(16));
+    }
 
     private static Map<ResourceLocation, DeferredItem<StandDiscItem>> standDiscs() {
         Map<ResourceLocation, DeferredItem<StandDiscItem>> discs = new LinkedHashMap<>();

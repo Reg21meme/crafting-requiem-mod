@@ -1,14 +1,20 @@
-"""Omamori concepts: a lucky charm for each Stand. Ideas only: nothing here is in the game.
+"""Omamori: a lucky charm themed after each Stand. The ones in IN_GAME are items in the game (no use yet,
+the user's ask: in the game for now); the rest are concepts.
 
 Only words: the same four-kanji blessing on both sides, top to bottom. No pictures and no names: each
 Stand shows in the cloth's pattern, the label's frame and one effect of its own (King Crimson's erased
 moment, The World's stopped time, The Hand's erased strip, ...). Pixel art like the mod's other
 pictures: a side is 64x96 texels, drawn 3x in the sheet.
 
-    python tools/omamori/make_omamori_concepts.py
+    python tools/omamori/make_omamori.py
 
-writes previews/omamori/concepts.png (all of them) and previews/omamori/<stand>.png (one each, 6x).
+writes previews/omamori/concepts.png (all of them) and previews/omamori/<stand>.png (one each, 6x), and for
+each in IN_GAME its item textures (textures/item/omamori/<stand>_front.png and _back.png: the charm in the
+middle of a 96x96 square) and its item model (models/item/<stand>_omamori.json). The model is two flat faces
+back to back, the front art facing the viewer and the back art behind it: an ordinary item model shows a
+mirror image of its front on the back, which would put the kanji backwards.
 """
+import json
 import math
 import os
 import random
@@ -18,6 +24,12 @@ from PIL import Image, ImageDraw, ImageFont
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 OUT_DIR = os.path.join(ROOT, "previews", "omamori")
+ASSETS = os.path.join(ROOT, "src", "main", "resources", "assets", "craftingrequiem")
+TEXTURE_DIR = os.path.join(ASSETS, "textures", "item", "omamori")
+MODEL_DIR = os.path.join(ASSETS, "models", "item")
+
+# The charms that are items in the game ("<stand>_omamori", ModItems.OMAMORI), the user's pick.
+IN_GAME = ["king_crimson", "the_hand", "sticky_fingers", "star_platinum"]
 FONT_BOLD = "C:/Windows/Fonts/YuGothB.ttc"
 FONT = "C:/Windows/Fonts/YuGothM.ttc"
 
@@ -587,6 +599,48 @@ def pair(s, scale):
     return pic.resize((pic.width * scale, pic.height * scale), Image.NEAREST)
 
 
+# Vanilla's item/generated display transforms (held, dropped, in a frame, on the head), so the charm is held
+# like any flat item. Its own planes are 0.1 px thick (item/generated's layer is 1 px).
+DISPLAY = {
+    "ground": {"rotation": [0, 0, 0], "translation": [0, 2, 0], "scale": [0.5, 0.5, 0.5]},
+    "head": {"rotation": [0, 180, 0], "translation": [0, 13, 7], "scale": [1, 1, 1]},
+    "thirdperson_righthand": {"rotation": [0, 0, 0], "translation": [0, 3, 1], "scale": [0.55, 0.55, 0.55]},
+    "firstperson_righthand": {"rotation": [0, -90, 25], "translation": [1.13, 3.2, 1.13], "scale": [0.68, 0.68, 0.68]},
+    "fixed": {"rotation": [0, 180, 0], "scale": [1, 1, 1]},
+}
+ITEM_SIZE = 96
+
+
+def item_texture(side):
+    pic = Image.new("RGBA", (ITEM_SIZE, ITEM_SIZE), (0, 0, 0, 0))
+    pic.alpha_composite(side, ((ITEM_SIZE - W) // 2, (ITEM_SIZE - H) // 2))
+    return pic
+
+
+def write_item(s):
+    os.makedirs(TEXTURE_DIR, exist_ok=True)
+    for side, front in (("front", True), ("back", False)):
+        item_texture(draw_side(s, front)).save(os.path.join(TEXTURE_DIR, f"{s.key}_{side}.png"))
+    tex = f"craftingrequiem:item/omamori/{s.key}"
+    model = {
+        "gui_light": "front",
+        "textures": {"front": tex + "_front", "back": tex + "_back", "particle": tex + "_front"},
+        "elements": [{
+            "from": [0, 0, 7.95], "to": [16, 16, 8.05],
+            "faces": {
+                # south faces the viewer (as item/generated's layer does); a north face's uv reads the right
+                # way round from behind
+                "south": {"uv": [0, 0, 16, 16], "texture": "#front"},
+                "north": {"uv": [0, 0, 16, 16], "texture": "#back"},
+            },
+        }],
+        "display": DISPLAY,
+    }
+    with open(os.path.join(MODEL_DIR, f"{s.key}_omamori.json"), "w", encoding="utf-8", newline="\n") as f:
+        json.dump(model, f, indent=2)
+        f.write("\n")
+
+
 PAPER = (236, 230, 218, 255)
 INK = (40, 32, 30, 255)
 SOFT_INK = (110, 98, 90, 255)
@@ -623,6 +677,13 @@ def main():
         page.convert("RGB").save(os.path.join(OUT_DIR, s.key + ".png"))
     sheet.convert("RGB").save(os.path.join(OUT_DIR, "concepts.png"))
     print("wrote", os.path.join(OUT_DIR, "concepts.png"))
+    keys = {s.key for s in CHARMS}
+    for key in IN_GAME:
+        assert key in keys, key
+    for s in CHARMS:
+        if s.key in IN_GAME:
+            write_item(s)
+            print("wrote", s.key + "_omamori")
 
 
 if __name__ == "__main__":

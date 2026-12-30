@@ -151,7 +151,7 @@ Satoru Akefu's Stand (JoJolion). Theme: **you can't chase it.** Anyone who goes 
 - It only works against the Wonder of U of whoever marked them, so it's a friend mark, not a counter item.
 - Not used up: one charm marks as many as you like. Saved with them, through relogs and deaths.
 - A faint gold glint on whoever has one. A cheap craft (e.g. red wool + string + a gold nugget).
-- Look: only words, the same on both sides: 厄除御守 (*yakuyoke omamori*, "wards off misfortune"). No Stand name. Indigo cloth in the rain with puddle ripples, a red cord, and a label with a corner torn off (bad luck got to it). Concepts for other Stands' charms (not in the game), each themed in its cloth, label frame and one effect of its own: `python tools/omamori/make_omamori_concepts.py` → `previews/omamori/concepts.png`.
+- Look: only words, the same on both sides: 厄除御守 (*yakuyoke omamori*, "wards off misfortune"). No Stand name. Indigo cloth in the rain with puddle ripples, a red cord, and a label with a corner torn off (bad luck got to it). Concepts for other Stands' charms (not in the game), each themed in its cloth, label frame and one effect of its own: `python tools/omamori/make_omamori.py` → `previews/omamori/concepts.png`.
 
 ### Matchups
 - **King Crimson's Time Erase is the counter:** an erased user can't be seen, so they don't count as chasing. (In the manga Wonder of U was only beaten by something that didn't exist: Soft & Wet's Go Beyond.)

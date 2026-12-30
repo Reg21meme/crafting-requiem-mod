@@ -220,5 +220,17 @@
   "trader.craftingrequiem.stand_disc.1": "Found this one on my travels. Didn't ask whose it was.",
   "trader.craftingrequiem.stand_disc.2": "Traded a llama for this. The llama was not happy about it.",
   "trader.craftingrequiem.empty_stand_disc.1": "A blank one. Slip your Stand in it if you ever get tired of it.",
-  "trader.craftingrequiem.empty_stand_disc.2": "Lifted a crate of these from a prison storeroom. Never found out whose they were."
+  "trader.craftingrequiem.empty_stand_disc.2": "Lifted a crate of these from a prison storeroom. Never found out whose they were.",
+  "item.craftingrequiem.king_crimson_omamori": "King Crimson Omamori",
+  "item.craftingrequiem.king_crimson_omamori.blessing": "絶頂祈願 (zetchō kigan)",
+  "item.craftingrequiem.king_crimson_omamori.meaning": "To stay at the top",
+  "item.craftingrequiem.the_hand_omamori": "The Hand Omamori",
+  "item.craftingrequiem.the_hand_omamori.blessing": "縁切祈願 (enkiri kigan)",
+  "item.craftingrequiem.the_hand_omamori.meaning": "For cutting ties",
+  "item.craftingrequiem.sticky_fingers_omamori": "Sticky Fingers Omamori",
+  "item.craftingrequiem.sticky_fingers_omamori.blessing": "縁結御守 (enmusubi omamori)",
+  "item.craftingrequiem.sticky_fingers_omamori.meaning": "For tying bonds",
+  "item.craftingrequiem.star_platinum_omamori": "Star Platinum Omamori",
+  "item.craftingrequiem.star_platinum_omamori.blessing": "必勝祈願 (hisshō kigan)",
+  "item.craftingrequiem.star_platinum_omamori.meaning": "For certain victory"
 }
