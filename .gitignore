@@ -50,3 +50,6 @@ __pycache__/
 # Raw audio uploads (converted copies go into assets/craftingrequiem/sounds/)
 audio/*
 !audio/README.md
+
+# the logo candidates side by side (tools/logo/make_logo.py), a preview
+curseforge/icon_candidates/compare.png

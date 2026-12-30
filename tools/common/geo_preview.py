@@ -124,8 +124,9 @@ def _bone_matrices(bones, pose):
 
 # ---------------------------------------------------------------- render
 def render(geo_path, tex_path, view_yaw=0.0, pose=None, px_per_block=128, size=(360, 420),
-           background=(46, 44, 56), focus_y=None, glow_path=None, light=1.0):
+           background=(46, 44, 56), focus_y=None, glow_path=None, light=1.0, view_pitch=0.0):
     """Orthographic render. view_yaw 0 = looking at the model's front (degrees, orbiting).
+    view_pitch: degrees the camera looks up at the model from below (negative: down from above).
 
     focus_y: model height (blocks) to put at the image centre; default stands the feet near the bottom.
     Lighting copies Minecraft's two fixed entity lights (0.4 ambient + 2 x 0.6 diffuse).
@@ -140,7 +141,7 @@ def render(geo_path, tex_path, view_yaw=0.0, pose=None, px_per_block=128, size=(
     # entity yaw 0 faces +Z: GeckoLib applies Y rotation of (180 - 0)
     entity = _ry(math.radians(180.0))
     # camera sits on +Z looking toward -Z, orbiting by view_yaw
-    cam = _ry(math.radians(-view_yaw))
+    cam = _rx(math.radians(-view_pitch)) @ _ry(math.radians(-view_yaw))
     W, H = size
     color = np.zeros((H, W, 3), np.float32)
     color[:] = background
