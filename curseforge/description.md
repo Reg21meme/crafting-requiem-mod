@@ -11,10 +11,12 @@ A JoJo's Bizarre Adventure inspired mod: get a Stand and fight with its powers.
 
 ## Coming soon
 
-- **Gold Experience**
-- **Gold Experience Requiem**
+- **Wonder of U**
+- **CR7**
+- **D4C**
+- **To Be Continued**
 - **King Crimson Requiem**
-- **The Hand**
+- ...and many more!
 
 ## Controls
 
