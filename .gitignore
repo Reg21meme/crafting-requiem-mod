@@ -52,4 +52,4 @@ audio/*
 !audio/README.md
 
 # the logo candidates side by side (tools/logo/make_logo.py), a preview
-curseforge/icon_candidates/compare.png
+curseforge/icon_candidates/compare*.png

@@ -4,9 +4,9 @@ Every candidate is a 512x512 PNG built from the mod's own art: the Stands' model
 the game draws them, glowing parts and all), the Stand Disc's chrome, Epitaph's face and the racing clock from the HUD.
 Nothing is copied from the anime or the manga: the symbols are the mod's.
 
-Run from the repo root:  python tools/logo/make_logo.py [letters, e.g. AC]
-Writes curseforge/icon_candidates/icon_<letter>_<name>.png and compare.png (each candidate at the sizes CurseForge
-shows it, on dark and light pages). The picked one is copied to curseforge/icon.png by hand.
+Run from the repo root:  python tools/logo/make_logo.py [keys, e.g. AC or 135]
+Writes curseforge/icon_candidates/icon_<key>_<name>.png, and compare.png (A-F) and compare_arrow.png (1-5, the Stand
+Arrow between a C and an R): each candidate at the sizes CurseForge shows it, on dark and light pages. The picked one is copied to curseforge/icon.png by hand.
 Needs Pillow + numpy, and the Windows fonts (Yu Gothic Bold for the menacing ゴ).
 """
 import json
@@ -616,6 +616,260 @@ def candidate_title():
     return out
 
 
+# ---------------------------------------------------------------- the Stand Arrow monogram: C, the arrow, R
+# Pixel art on a T x T grid of texels, each drawn PX pixels wide: a golden arrowhead with barbs and a scarab on it, a
+# collar, a wooden shaft and white fletching, standing between a big block-letter C and R (Crafting Requiem).
+T = 64
+PX = S // T
+ARROW_OUTLINE = (52, 30, 8)
+BRONZE, BRONZE_LIGHT, BRONZE_DARK = (176, 110, 26), (240, 184, 72), (92, 54, 10)
+WOOD, WOOD_LIGHT, WOOD_DARK = (124, 80, 46), (168, 114, 66), (80, 50, 28)
+FEATHER, FEATHER_SHADE = (246, 242, 238), (204, 198, 208)
+HEAD_LENGTH, HEAD_HALF = 22.0, 9.5  # texels
+FLETCH = 15.0  # how far up the shaft the fletching reaches
+
+# the letters' looks: a ramp down each letter (top to bottom) and the colour of its side
+CRIMSON_LETTER = ([(0.0, (255, 132, 160)), (0.5, (220, 44, 84)), (1.0, (140, 16, 48))], (84, 6, 28))
+SKY_LETTER = ([(0.0, (255, 255, 255)), (0.5, (214, 234, 252)), (1.0, (146, 176, 218))], (62, 78, 128))
+GOLD_LETTER = ([(0.0, GOLD_LIGHT), (0.55, GOLD), (1.0, GOLD_SHADE)], GOLD_DARK)
+WHITE_LETTER = ([(0.0, (255, 255, 255)), (1.0, (214, 212, 222))], (92, 88, 104))
+NAVY_LETTER = ([(0.0, (118, 138, 214)), (0.5, (66, 78, 156)), (1.0, (36, 40, 94))], (16, 18, 48))
+
+
+def mixed(a, b, t):
+    return tuple(x + (y - x) * t for x, y in zip(a, b))
+
+
+def arrow_art(tail, tip, feather_tip=None):
+    """The Stand Arrow as texels, from `tail` to `tip` (texel coordinates, any angle), lit from the top left."""
+    out = np.zeros((T, T, 4), np.float32)
+    tail, tip = np.array(tail, np.float32), np.array(tip, np.float32)
+    length = float(np.linalg.norm(tip - tail))
+    d = (tip - tail) / length
+    n = np.array([-d[1], d[0]])  # across: + is to the arrow's right as it points
+    j, i = np.mgrid[0:T, 0:T].astype(np.float32)
+    px, py = i + 0.5 - tail[0], j + 0.5 - tail[1]
+    a = px * d[0] + py * d[1]
+    c = px * n[0] + py * n[1]
+    ac = np.abs(c)
+    lit = (c * (n[0] + n[1])) < 0  # the side facing the top left
+
+    def paint(mask, colour):
+        out[mask, :3] = colour
+        out[mask, 3] = 1.0
+
+    # the fletching: a vane each side, swept back (its front edge slopes down and out, its back edge out past the
+    # nock), the lit one lighter, a few slanted barb lines, the outer edge coloured when asked
+    out_c = ac - 1.0
+    vane = (ac > 1.0) & (out_c <= 3.2) & (a <= FLETCH - out_c * 1.7) & (a >= 2.0 - out_c * 0.6)
+    barb = np.floor(a + out_c * 0.9) % 4 == 0
+    tip_colour = FEATHER if feather_tip is None else feather_tip
+    for side, base in ((lit, FEATHER), (~lit, FEATHER_SHADE)):
+        paint(vane & side, base)
+        paint(vane & side & (out_c > 2.0), tip_colour if side is lit else mixed(tip_colour, (0, 0, 0), 0.15))
+        paint(vane & side & barb, mixed(base, (90, 84, 100), 0.25))
+    # the shaft and its nock
+    collar_at = length - HEAD_LENGTH - 3.0
+    shaft = (a >= 0) & (a < collar_at) & (ac <= 1.0)
+    paint(shaft, WOOD)
+    paint(shaft & lit, WOOD_LIGHT)
+    paint(shaft & (a < 1.5), WOOD_DARK)
+    # the collar
+    collar = (a >= collar_at) & (a < collar_at + 3.0) & (ac <= 2.2)
+    paint(collar, GOLD_SHADE)
+    paint(collar & (np.abs(a - collar_at - 1.5) < 0.6), GOLD_LIGHT)
+    # the head: a leaf-shaped blade with two barbs, a ridge down its middle, its edges bevelled
+    t = (length - a) / HEAD_LENGTH
+    edge = np.where(t < 0.55, HEAD_HALF * np.clip(t / 0.55, 0, 1) ** 0.8,
+                    HEAD_HALF * (1 - 0.15 * (t - 0.55) / 0.45))
+    head = (t >= 0) & (t <= 1) & (ac <= edge)
+    notch = (t > 0.72) & (ac > 2.2) & (ac < 2.2 + (0.72 * HEAD_HALF - 2.2) * (t - 0.72) / 0.28)
+    head &= ~notch
+    paint(head, GOLD)
+    paint(head & lit, mixed(GOLD, GOLD_LIGHT, 0.55))
+    paint(head & ~lit, mixed(GOLD, GOLD_SHADE, 0.6))
+    paint(head & (edge - ac < 1.2) & lit, GOLD_SHADE)
+    paint(head & (edge - ac < 1.2) & ~lit, GOLD_DARK)
+    paint(head & (ac < 0.75), GOLD_LIGHT)
+    # the scarab on the blade: legs reaching out to its edges, a shell split down the middle with a shine on its lit
+    # half, a band behind the head, and a head with two little jaws toward the tip
+    ba = a - (length - 0.5 * HEAD_LENGTH)
+    shell = ((ba + 0.6) / 4.2) ** 2 + (c / 3.6) ** 2 <= 1.0
+    thorax = (np.abs(ba - 4.0) < 0.9) & (ac <= 2.6)
+    bhead = ((ba - 5.6) / 1.2) ** 2 + (c / 1.7) ** 2 <= 1.0
+    jaws = (np.abs(ba - 7.0) < 0.6) & (ac >= 0.5) & (ac <= 1.6)
+    legs = np.zeros_like(shell)
+    for off in (-3.0, 0.0, 3.0):
+        legs |= (np.abs(ba - off - (ac - 3.0) * 0.7) < 0.55) & (ac >= 2.8) & (ac <= edge - 0.8)
+    paint(legs & head, BRONZE_DARK)
+    paint(shell, BRONZE)
+    paint(shell & lit, mixed(BRONZE, BRONZE_LIGHT, 0.5))
+    paint(shell & lit & (((ba + 0.6) / 4.2) ** 2 + ((c + 1.6) / 1.3) ** 2 <= 0.5), BRONZE_LIGHT)
+    paint(shell & (ac < 0.5), BRONZE_DARK)
+    paint(thorax, GOLD_LIGHT)
+    paint(thorax & ~lit, GOLD)
+    paint((bhead | jaws) & head, BRONZE_DARK)
+    # a dark line round the whole arrow
+    solid = out[..., 3]
+    line = np.clip(dilated(solid, 1) - solid, 0, 1)
+    framed = tinted(line, ARROW_OUTLINE)
+    return over(framed, out)
+
+
+def letter_art(ch, k, at, look, outline=INK):
+    """A block letter (LETTERS, each of its pixels k texels) with its top left at `at`: coloured down its ramp, a
+    side one texel down and right, a light top edge on each stroke and a dark line round it."""
+    ramp_stops, side = look
+    g = LETTERS[ch]
+    face = np.zeros((T, T), np.float32)
+    x0, y0 = at
+    for gy, row in enumerate(g):
+        for gx, bit in enumerate(row):
+            if bit == "1":
+                face[y0 + gy * k: y0 + (gy + 1) * k, x0 + gx * k: x0 + (gx + 1) * k] = 1
+    deep = face.copy()
+    deep[1:, 1:] = np.maximum(deep[1:, 1:], face[:-1, :-1])
+    out = tinted(dilated(deep, 1), outline)
+    over(out, tinted(deep, side))
+    rows = np.clip((np.arange(T, dtype=np.float32) + 0.5 - y0) / (len(g) * k), 0, 1)
+    col = np.zeros((T, T, 4), np.float32)
+    stops = [p for p, _ in ramp_stops]
+    for ch_ in range(3):
+        col[..., ch_] = np.interp(rows, stops, [cc[ch_] for _, cc in ramp_stops])[:, None]
+    col[..., 3] = face
+    over(out, col)
+    top = face.copy()
+    top[1:] = face[1:] * (1 - face[:-1])
+    return over(out, tinted(top * 0.7, (255, 255, 255)))
+
+
+def monogram(c_look, r_look, diagonal=False, feather_tip=None, outline=INK):
+    """C, the arrow and R as texels: the arrow standing up between the letters, or across from bottom left to top
+    right with C above it on the left and R below it on the right."""
+    art = np.zeros((T, T, 4), np.float32)
+    if diagonal:
+        over(art, letter_art("C", 3, (4, 6), c_look, outline))
+        over(art, letter_art("R", 3, (40, 36), r_look, outline))
+        over(art, arrow_art((9.0, 55.0), (55.0, 9.0), feather_tip))
+    else:
+        over(art, letter_art("C", 3, (4, 29), c_look, outline))
+        over(art, letter_art("R", 3, (41, 29), r_look, outline))
+        over(art, arrow_art((32.0, 61.0), (32.0, 3.0), feather_tip))
+    return art
+
+
+def placed(art):
+    return pixel_art(to_image(art), PX, (S / 2, S / 2))
+
+
+def arrow_gold():
+    """1: gold arrow, a crimson C (King Crimson) and a sky white R (Made in Heaven), on dark purple."""
+    out = radial((60, 22, 78), (8, 4, 14), centre=(S / 2, S * 0.42), radius=S * 0.78)
+    speed_lines(out, (S / 2, S * 0.3), 80, (220, 170, 255), 0.10, seed=12, inner=90)
+    starfield(out, 31, 40, [STAR_PINK, STAR_BLUE])
+    art = placed(monogram(CRIMSON_LETTER, SKY_LETTER))
+    glow(out, art, 12, (0, 0, 0), 1.2)
+    return over(out, art)
+
+
+def arrow_requiem():
+    """2: the arrow shining gold in Time Erase's space, C and R in gold."""
+    out = layer(SPACE, 1.0)
+    over(out, tinted(np.clip((noise(4, 6) * 0.6 + noise(9, 14) * 0.4) * 1.4 - 0.25, 0, 1), NEBULA))
+    over(out, tinted(np.clip(noise(21, 5) * 1.6 - 0.7, 0, 1), NEBULA_RED))
+    starfield(out, 2, 110, [STAR_PINK, STAR_BLUE, (255, 255, 255)])
+    head = (S / 2, 14 * PX)
+    x, y = grid()
+    angle = np.arctan2(y - head[1], x - head[0])
+    r = np.hypot(x - head[0], y - head[1])
+    rays = (np.cos(angle * 14) > 0.35).astype(np.float32) * np.clip(1 - r / (S * 0.75), 0, 1) ** 1.5
+    over(out, tinted(blurred(rays, 1.5) * 0.35, (255, 214, 110)))
+    over(out, tinted(np.clip(1 - r / (S * 0.42), 0, 1) ** 2 * 0.7, (255, 200, 90)))
+    art = placed(monogram(GOLD_LETTER, GOLD_LETTER))
+    glow(out, art, 10, (255, 190, 70), 0.9)
+    outline(out, art, 2, (20, 8, 4), 0.8)
+    return over(out, art)
+
+
+def arrow_item():
+    """3: like a Minecraft item in an inventory slot: the arrow across, like the game's own arrow, C and R gold (the
+    user's pick: this one, with gold letters)."""
+    g = np.zeros((T, T, 3), np.float32)
+    g[:] = (198, 198, 198)
+    g[:2, :], g[:, :2] = (255, 255, 255), (255, 255, 255)
+    g[-2:, :], g[:, -2:] = (85, 85, 85), (85, 85, 85)
+    g[3:-3, 3:-3] = (139, 139, 139)
+    g[3:5, 3:-3], g[3:-3, 3:5] = (55, 55, 55), (55, 55, 55)
+    g[-5:-3, 5:-3], g[5:-3, -5:-3] = (255, 255, 255), (255, 255, 255)
+    out = from_image(Image.fromarray(g.astype(np.uint8), "RGB").resize((S, S), Image.NEAREST))
+    art = placed(monogram(GOLD_LETTER, GOLD_LETTER, diagonal=True, outline=(40, 40, 48)))
+    shadow = np.zeros_like(art)
+    shadow[PX:, PX:] = art[:-PX, :-PX]
+    over(out, tinted(shadow[..., 3], (63, 63, 63)), 0.8)
+    return over(out, art)
+
+
+def arrow_crimson():
+    """4: on King Crimson's lattice, its red pulse round the edges, C and R white."""
+    out = lattice(texel=8, shift=(2, 4))
+    vignette(out, EPITAPH_PULSE, 0.85, inner=0.35)
+    vignette(out, (20, 0, 6), 0.5, inner=0.7)
+    art = placed(monogram(WHITE_LETTER, WHITE_LETTER))
+    glow(out, art, 18, (10, 0, 4), 1.5)
+    return over(out, art)
+
+
+def feather_fan(out, centre, count, length, width, seed):
+    """Made in Heaven's fan: feathers out from `centre` over the top half, mint at the root to pink and magenta at the
+    tips, each with a pale shaft."""
+    rng = np.random.default_rng(seed)
+    x, y = grid()
+    r = np.hypot(x - centre[0], y - centre[1])
+    stops = [(0.0, MIH_MINT), (0.45, (250, 250, 252)), (0.75, FEATHER_PINK), (1.0, (188, 52, 160))]
+    colour = layer()
+    for ch in range(3):
+        colour[..., ch] = np.interp(r / length, [p for p, _ in stops], [cc[ch] for _, cc in stops])
+    for k in range(count):
+        ang = math.radians(-172 + 164 * k / (count - 1) + rng.uniform(-3, 3))
+        ln = length * rng.uniform(0.86, 1.0)
+        dx, dy = math.cos(ang), math.sin(ang)
+        nx, ny = -dy, dx
+        pts = []
+        for s in np.linspace(0, 1, 24):
+            w = width * math.sin(math.pi * min(1.0, s * 1.15)) ** 0.7 * (1 - 0.3 * s)
+            pts.append((centre[0] + dx * ln * s + nx * w, centre[1] + dy * ln * s + ny * w))
+        for s in np.linspace(1, 0, 24):
+            w = width * math.sin(math.pi * min(1.0, s * 1.15)) ** 0.7 * (1 - 0.3 * s)
+            pts.append((centre[0] + dx * ln * s - nx * w, centre[1] + dy * ln * s - ny * w))
+        m = Image.new("L", (S * SS, S * SS), 0)
+        ImageDraw.Draw(m).polygon([(px * SS, py * SS) for px, py in pts], fill=255)
+        mask = np.asarray(m.resize((S, S), Image.BOX)).astype(np.float32) / 255.0
+        f = colour.copy()
+        f[..., 3] = mask
+        outline(out, f, 2, (150, 120, 170), 0.8)
+        over(out, f)
+        sh = Image.new("L", (S * SS, S * SS), 0)
+        ImageDraw.Draw(sh).line([(centre[0] * SS, centre[1] * SS),
+                                 ((centre[0] + dx * ln * 0.92) * SS, (centre[1] + dy * ln * 0.92) * SS)],
+                                fill=200, width=2 * SS)
+        over(out, tinted(np.asarray(sh.resize((S, S), Image.BOX)).astype(np.float32) / 255.0 * 0.8,
+                         (255, 255, 255)))
+    return out
+
+
+def arrow_heaven():
+    """5: Made in Heaven's sky and its fan of feathers behind the arrow (its fletching tipped pink), C and R navy."""
+    out = radial((248, 252, 255), (150, 186, 230), centre=(S / 2, S * 0.4), radius=S * 0.8)
+    speed_lines(out, (S / 2, S * 0.45), 70, (255, 255, 255), 0.5, seed=14, inner=60)
+    feather_fan(out, (S / 2, S * 0.5), 15, S * 0.56, 34, seed=5)
+    over(out, tinted(np.clip(1 - np.hypot(*(np.array(grid()) - np.array([S / 2, S * 0.5])[:, None, None]))
+                             / (S * 0.36), 0, 1) ** 1.5 * 0.55, (255, 255, 255)))
+    art = placed(monogram(NAVY_LETTER, NAVY_LETTER, feather_tip=FEATHER_PINK))
+    glow(out, art, 10, (40, 50, 110), 0.7)
+    return over(out, art)
+
+
+# the candidates, by key: the first set, and the Stand Arrow monogram's five
 CANDIDATES = {
     "A": ("disc", candidate_disc),
     "B": ("menacing", candidate_menacing),
@@ -623,7 +877,13 @@ CANDIDATES = {
     "D": ("faceoff", candidate_faceoff),
     "E": ("epitaph", candidate_epitaph),
     "F": ("title", candidate_title),
+    "1": ("arrow_gold", arrow_gold),
+    "2": ("arrow_requiem", arrow_requiem),
+    "3": ("arrow_item", arrow_item),
+    "4": ("arrow_crimson", arrow_crimson),
+    "5": ("arrow_heaven", arrow_heaven),
 }
+SHEETS = {"compare.png": "ABCDEF", "compare_arrow.png": "12345"}
 
 
 def compare(images):
@@ -661,13 +921,17 @@ def main():
         img = to_image(make())
         img.save(os.path.join(OUT, f"icon_{letter}_{name}.png"), optimize=True)
         print("wrote", f"icon_{letter}_{name}.png")
-    images = []
-    for letter, (name, _) in CANDIDATES.items():
-        path = os.path.join(OUT, f"icon_{letter}_{name}.png")
-        if os.path.exists(path):
-            images.append((letter, name, Image.open(path).convert("RGBA")))
-    compare(images).save(os.path.join(OUT, "compare.png"))
-    print("wrote compare.png")
+    for sheet, keys in SHEETS.items():
+        if not any(k in only for k in keys):
+            continue
+        images = []
+        for key in keys:
+            name = CANDIDATES[key][0]
+            path = os.path.join(OUT, f"icon_{key}_{name}.png")
+            if os.path.exists(path):
+                images.append((key, name, Image.open(path).convert("RGBA")))
+        compare(images).save(os.path.join(OUT, sheet))
+        print("wrote", sheet)
 
 
 if __name__ == "__main__":
