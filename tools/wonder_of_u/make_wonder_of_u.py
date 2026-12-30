@@ -2,16 +2,21 @@
 
 Run from the repo root:  python tools/wonder_of_u/make_wonder_of_u.py
 
-Design (from the user's reference pictures: the colour page, the manga panels, the figure, the back view and the
-All Star Battle R art)
+Design (from the user's reference pictures: the colour page, the manga panels, the figure, the back view, the
+All Star Battle R art, and a close side view and a back-of-head panel of the head)
   * Satoru Akefu's shape: a tall old man in a dark maroon suit, a bowler hat, a mustard scarf, purple gloves,
     brown loafers on cream soles, and a walking cane in the left hand. Player sized and player shaped (8x8x8 head, 8x12x4 body,
     4x12x4 limbs), drawn at the player's 0.9375 like every humanoid Stand.
-  * Its face: two round red eyes right under the brim, standing out of a purple face between two gold pillars
-    (two strips each, the right pillar wider, as in every reference) that run from the brim down past the chin;
-    under the eyes three red bars across the face, then the red chin. They are rings round a purple column, so the
-    back of the head is red rings too. Red side pieces at eye level: short cylinders out of the sides of the head,
-    two grooves round each, a domed cap with a vertical slit.
+  * Its head is a round column (stepped circles of boxes) of thin red rings, round like tubes, round a blue-violet
+    core that shows between them, all the way up the back to the brim. In front, between two gold plates: three of
+    the rings run across the face as thin bars, a big red chin block under them, blue-violet above them. Each gold
+    plate is two strips folded round a front corner of the column (bones of their own): the narrow inner strip
+    turned a little toward the side, a round red eye on its top right under the brim, hanging over its inner edge;
+    the wide outer strip turned well round toward the side, so from the side the near plate looks big and the far
+    one is a sliver, and from behind the plate shows past the side piece (the side and back pictures). The script
+    places each plate (its inner edge and depth) so both strips stand just clear of the rings; the right plate is
+    wider. Red side pieces just behind the plates, at bar height: short drums with a groove round them and, on the
+    end, a rounded rim round a sunken disc with a vertical slit.
   * The bowler: a rounded crown with a deep maroon band and a small bow on its left, the brim rolled up at the sides.
   * The scarf: a thick wrap round the neck over the shoulders, a knot at the throat, a long end hanging down the
     right of the chest and a shorter one on the left; mustard yellow printed with little outlined dashes.
@@ -22,12 +27,12 @@ All Star Battle R art)
   * The cane: a slim red-brown shaft with a gold collar under the fist and a gold ferrule, its tan crook through the
     left fist, curling down in front of the knuckles. It is its own bone (and the crook pieces its children), a child
     of the left hand, tipped a little forward and out so its tip stands beside the left shoe.
-  * S-tier, so it glows (StandGlowLayer): the eyes and the brooch gems fully, the gold pillars and sunbursts at
-    0.4, the rings' bands faintly.
-  * Texture: 2 texels per model pixel, 4 on the faces that need detail (the scarf's print, the pillars, the eyes,
-    the side pieces, the brooches), per-face UVs, painted by 3D position like the other Stands' scripts. Everything
+  * S-tier, so it glows (StandGlowLayer): the eyes and the brooch gems fully, the gold plates and sunbursts at
+    0.4, the rings' lit upper halves faintly.
+  * Texture: 2 texels per model pixel, 4 on the faces that need detail (the scarf's print, the plates, the eyes,
+    the rings' sides, the side pieces, the brooches), per-face UVs, painted by 3D position like the other Stands' scripts. Everything
     is mirror-symmetric (painted with |x|) but the reference's asymmetric parts (the cane, the scarf's ends, the
-    pillars' widths).
+    plates' widths).
 
 No animation file yet: it isn't a Stand in the game yet (the user asked for the model). The rest pose stands
 straight; previews/wonder_of_u/pose.png shows it in the reference's pose, leaning on the cane.
@@ -37,7 +42,8 @@ Outputs:
   src/main/resources/assets/craftingrequiem/textures/entity/wonder_of_u.png
   src/main/resources/assets/craftingrequiem/textures/entity/wonder_of_u_glowmask.png
   previews/wonder_of_u/views.png     (front, 3/4, both sides, back 3/4, back)
-  previews/wonder_of_u/head.png      (the head and hat, large, from five angles)
+  previews/wonder_of_u/head.png      (the head and hat, large: front, as in the side and back pictures, back,
+                                      its left 3/4, from below)
   previews/wonder_of_u/details.png   (the cane in the fist, a brooch, the scarf's knot, the loafers)
   previews/wonder_of_u/pose.png      (the reference's pose: leaning on the cane)
   previews/wonder_of_u/glow.png      (daylight, then the dark)
@@ -72,24 +78,33 @@ TEX_SIZES = ((256, 256), (512, 256), (512, 512))  # the smallest that fits is us
 
 # ------------------------------------------------------------------ measurements
 BRIM_Y = 30.25                 # the underside of the hat's brim: the hat sits low, over the top of the head
-CORE = 3.5                     # half the width of the purple inside the rings
-# the red rings, bottom to top: (bottom, height, how far out past the purple, all the way round?). Each is round like
-# a tube: a slab, and a band round its middle standing RING_BULGE further out. Their outside is the 8x8 head's. The
-# lowest is the chin; in front, three bars run across the purple face under the eyes; the top one only goes round
-# the sides and back (the eyes are in front there).
-RINGS = ((24.2, 1.1, 0.5, True), (25.6, 0.75, 0.5, True), (26.65, 0.75, 0.5, True), (27.7, 0.75, 0.5, True),
-         (28.75, 1.2, 0.5, False))
-RING_BULGE = 0.2
-RING_OPEN_Z = -2.6             # the top ring's sides end here, toward the front
-PILLARS = ((-3.55, -1.6), (1.6, 3.2))  # the gold pillars' x spans: the right one wider, as in every reference
-PILLAR_BOTTOM = 23.75          # they run down past the chin, over the scarf
-PILLAR_Z = (-4.75, -4.3)       # just in front of the rings' bands
-EYE_X, EYE_Y, EYE_R = 1.6, 29.35, 0.85  # the two round red eyes: on the pillars' inner edges, under the brim
-EYE_FRONT = -5.05              # the eyes stand out of the purple face, in front of the pillars
-SIDE = (29.0, -1.6)            # (y, z) of the red side pieces: cylinders out of the sides of the head at eye level
-SIDE_R, SIDE_GROOVE_R = 1.05, 0.85
-SIDE_LAYERS = ((SIDE_R, 0.45, "disc"), (SIDE_GROOVE_R, 0.15, "groove"), (SIDE_R, 0.45, "disc"),
-               (SIDE_GROOVE_R, 0.15, "groove"), (SIDE_R, 0.35, "disc"), (0.7, 0.2, "cap"))  # (radius, depth, part)
+SCARF_TOP = 24.75              # the scarf's top: the face starts above it
+# The head is a round column (each round thing a stepped circle of ROUND_STEPS boxes): thin red rings, round like
+# tubes, wrap a blue-violet core that shows between them (the side and back references).
+ROUND_STEPS = 4
+CORE_R, RING_R = 3.45, 3.9
+# the rings, bottom to top: (bottom, height, all the way round?). Two at the chin's height (the chin covers them in
+# front), the three thin bars across the face, then two round the sides and back up to the brim (the eyes are in
+# front there).
+RINGS = ((24.85, 0.6, True), (25.75, 0.65, True), (26.85, 0.4, True), (27.53, 0.4, True), (28.21, 0.4, True),
+         (28.89, 0.42, False), (29.59, 0.46, False))
+RING_OPEN_Z = -2.0             # the upper rings' sides end here, behind the gold plates
+CHIN = (24.8, 26.55, 1.45, -3.95)  # the chin, a big red block between the plates: bottom, top, half-width, front
+CHIN_BULGE = 0.15              # its middle bulges out further, the edges round it stepped back
+# The gold plates: each is two strips folded round a front corner of the round head. The narrow inner one turns a
+# little toward the side and has the eye on its top; the wide outer one turns well round toward the side, so from
+# the side the near plate looks big and the far one is a sliver (the side reference).
+PLATE_TURN = (22.0, 62.0)      # how far each strip turns from facing forward (degrees)
+PLATE_WIDTHS = {"right": (1.2, 2.0), "left": (1.1, 1.8)}  # (inner, outer) strip: the right plate wider
+PLATE_THICK = 0.4
+PLATE_GAP = 0.22               # between both strips' backs and the rings (this places each plate: its inner edge
+                               # and its depth), so they stand proud of the face
+PLATE_BOTTOMS = (23.95, 23.7)  # (inner, outer): they run down past the chin, the outer strip the longer
+EYE_IN, EYE_Y, EYE_R = 0.45, 29.38, 0.86  # the round red eyes, on top of the inner strips, over their inner edges
+EYE_OUT = 0.28                 # how far the eyes stand out of the plates
+SIDE_Y, SIDE_R, SIDE_GROOVE_R = 28.3, 1.15, 0.92  # the red side pieces: short drums out of the sides of the head,
+SIDE_FROM = 3.1                # just behind the plates; their base starts inside the rings ...
+SIDE_DEPTHS = (1.05, 0.12, 0.3)   # ... (base, groove, rim): out past the plates, so they show from the front
 BROOCH_X, BROOCH_Y = 2.0, 14.0
 SUN_R, GEM_R = 1.75, 1.0
 SUN_RAYS = 10
@@ -114,12 +129,18 @@ HAT_SHADE = (33, 15, 22)
 HAT_DEEP = (20, 8, 13)
 HATBAND = (92, 24, 40)
 HATBAND_DARK = (60, 14, 28)
-RING_LIGHT = (255, 160, 150)
-RING = (222, 86, 92)
-RING_SHADE = (176, 52, 72)
-RING_DEEP = (118, 30, 58)
-PURPLE = (96, 58, 140)
-PURPLE_DARK = (54, 28, 86)
+RING_LIGHT = (236, 118, 102)
+RING = (204, 62, 60)
+RING_SHADE = (154, 36, 46)
+RING_DEEP = (98, 20, 34)
+PURPLE_LIGHT = (146, 98, 214)
+PURPLE = (112, 68, 184)
+PURPLE_DARK = (56, 32, 110)
+PLATE_LIGHT = (255, 216, 108)
+PLATE = (244, 178, 62)
+PLATE_SHADE = (222, 134, 44)
+PLATE_RIM = (176, 84, 30)
+PLATE_DARK = (108, 48, 22)
 GOLD_LIGHT = (255, 232, 132)
 GOLD = (242, 194, 68)
 GOLD_SHADE = (198, 142, 40)
@@ -192,8 +213,8 @@ def glow_of(colour):
 
 GEM_GLOW = 1.0     # the brooches' gems
 EYE_GLOW = 1.0     # the two round red eyes
-GOLD_GLOW = 0.4    # the face's gold pillars and the sunbursts round the gems
-RING_GLOW = 0.2    # the bands round the middle of the head's rings: its head is faintly lit in the dark
+GOLD_GLOW = 0.4    # the face's gold plates and the sunbursts round the gems
+RING_GLOW = 0.2    # the lit upper half of the head's rings: its head is faintly lit in the dark
 
 
 # ------------------------------------------------------------------ geometry helpers
@@ -743,103 +764,174 @@ def paint_sole(face, x, y, z, c):
     return jitter(SOLE, key, 2)
 
 
+# ------------------------------------------------------------------ the head's shapes
+def round_boxes(r, shrink=0.0):
+    """Half-sizes (w, h) of ROUND_STEPS centred boxes whose union is a stepped circle of radius r (corners on the
+    quarter-pixel grid, less `shrink`)."""
+    out = []
+    for i in range(ROUND_STEPS):
+        a = math.radians((i + 0.5) * 90 / ROUND_STEPS)
+        out.append((round(r * math.cos(a) * 4) / 4 - shrink, round(r * math.sin(a) * 4) / 4 - shrink))
+    return out
+
+
+CORE_BOXES = round_boxes(CORE_R, 0.1)  # shrunk a little, so no face of the core lies in a ring's
+RING_BOXES = round_boxes(RING_R)
+
+
+def ring_rects(whole):
+    """A ring's boxes as (x0, x1, z0, z1): all the way round, or round the sides and back only."""
+    rects = []
+    for w, h in RING_BOXES:
+        z0 = -h if whole else max(-h, RING_OPEN_Z)
+        rects.append((-w, w, z0, h))
+    return rects
+
+
+def chin_rects():
+    """The chin's body and the bulge on its front, as ((x0, x1, z0, z1), y0, y1)."""
+    y0, y1, w, front = CHIN
+    return [((-w, w, front, -3.15), y0, y1),
+            ((-w + 0.25, w - 0.25, front - CHIN_BULGE, front + 0.05), y0 + 0.15, y1 - 0.15)]
+
+
+def in_rect(x, z, rect, margin=1e-4):
+    x0, x1, z0, z1 = rect
+    return x0 + margin < x < x1 - margin and z0 + margin < z < z1 - margin
+
+
+def in_core(x, z):
+    return any(abs(x) < w and abs(z) < h for w, h in CORE_BOXES)
+
+
 # ------------------------------------------------------------------ painters: the head
 def paint_core(face, x, y, z, c):
-    """The purple face inside the column of rings: it shows between them, and in front round the eyes."""
+    """The blue-violet core inside the column of rings: it shows between them, and in front between the eyes."""
     if face == "top":
         return None  # inside the hat
     if face == "bottom":
         return PURPLE_DARK
-    a = face_ab(face, abs(x), y, z)[0]
-    colour = mix(PURPLE, PURPLE_DARK, 0.35 + 0.5 * smooth((abs(a) - 1.0) / 2.5))
-    if face == "front" and y > 28.5:
-        colour = mix(colour, PURPLE_DARK, 0.4 * smooth((y - 29.4) / 0.8))  # the brim's shadow over the eyes
-    return colour
-
-
-def ring_tone(face, x, y, z, colour):
-    """A ring's shading round the head: brightest toward the front left like a cylinder, darker behind."""
-    if face == "front":
-        return mix(colour, RING_SHADE, 0.4 * smooth((abs(x + 0.8) - 1.6) / 2.6))
-    if face == "back":
-        return mix(colour, RING_SHADE, 0.35)
-    return mix(colour, RING_SHADE, 0.2 + 0.25 * smooth((z + 1.0) / 4.0))
+    if face not in ("top", "bottom") and any(in_rect(x, z, (-w, w, -h, h)) for w, h in CORE_BOXES):
+        return None  # inside another of the core's boxes
+    key = k("core", face, x, y, z)
+    colour = mix(PURPLE, PURPLE_DARK, 0.25)
+    if face == "front" and y > 28.6:
+        colour = mix(PURPLE, PURPLE_DARK, 0.15 + 0.55 * smooth((y - 28.7) / 1.4))  # between the eyes: the brim's shadow
+    elif face == "back":
+        colour = mix(colour, PURPLE_DARK, 0.25)
+    if y > BRIM_Y - 0.5:
+        colour = mix(colour, PURPLE_DARK, 0.5)
+    return jitter(colour, key, 3)
 
 
 def paint_ring(face, x, y, z, c):
-    """One red ring of the head, round like a tube: its slab lit above the band round its middle and in shadow
-    under it, the band lit across its top; in the brim's shadow near the top."""
+    """One thin red ring of the head, round like a tube: lit along its top, in shadow underneath; the lit half
+    glows faintly. Faces inside another of its boxes, or inside the core, are left out."""
+    d = c["data"]
+    y0, y1 = d["y"]
+    rects, mine = d["rects"], d["index"]
+    if face == "top" and y1 >= BRIM_Y - 0.01:
+        return None  # against the brim
+    if face in ("top", "bottom"):
+        if in_core(x, z) or any(in_rect(x, z, r, -1e-4) for j, r in enumerate(rects) if j < mine):
+            return None  # the core's, or an earlier box's (the same plane: only one of them may draw it)
+    elif any(in_rect(x, z, r) for j, r in enumerate(rects) if j != mine):
+        return None
     key = k("ring", face, x, y, z)
-    x0, x1, y0, y1, z0, z1 = box(c)
-    band = c["data"]["part"] == "band"
     if face == "top":
-        if y1 >= BRIM_Y - 0.01:
-            return None  # against the brim
-        return jitter(mix(RING, RING_LIGHT, 0.65 if band else 0.4), key, 3)
-    if face == "bottom":
-        return RING_DEEP if band else mix(RING_DEEP, PURPLE_DARK, 0.3)
-    t = (y - y0) / (y1 - y0)
-    if band:
-        colour = mix(RING, RING_LIGHT, 0.8) if t > 0.55 else RING if t > 0.25 else RING_SHADE
+        colour, glow = mix(RING, RING_LIGHT, 0.35), RING_GLOW
+    elif face == "bottom":
+        colour, glow = RING_DEEP, 0.0
     else:
-        colour = mix(RING, RING_LIGHT, 0.45) if t > 0.6 else RING_SHADE if t > 0.3 else RING_DEEP
-    colour = ring_tone(face, x, y, z, colour)
-    if y > BRIM_Y - 0.55:
-        colour = mix(colour, RING_DEEP, 0.45)                        # the brim's shadow
-    colour = jitter(colour, key, 3)
-    return lit(colour, RING_GLOW) if band else colour
+        t = (y - y0) / (y1 - y0)
+        colour = mix(RING, RING_LIGHT, 0.55) if t > 0.6 else RING if t > 0.3 else RING_SHADE
+        glow = RING_GLOW if t > 0.3 else 0.0
+        if face == "back":
+            colour = mix(colour, RING_SHADE, 0.3)
+        elif face != "front":
+            colour = mix(colour, RING_SHADE, 0.12)
+    if y > BRIM_Y - 0.6:
+        colour = mix(colour, RING_DEEP, 0.4)                         # the brim's shadow
+    return lit(jitter(colour, key, 3), glow)
 
 
-def paint_pillar(face, x, y, z, c):
-    """A gold pillar down one side of the face, from under the brim past the chin: two strips side by side (the
-    outer one wider and lit), a dark groove between them and a dark rim, its bottom end rounded."""
+def paint_chin(face, x, y, z, c):
+    """The chin: a big red block between the gold plates, its bulging front lit, its top in shadow."""
+    part = c["data"]["part"]
     x0, x1, y0, y1, z0, z1 = box(c)
-    hw = (x1 - x0) / 2
-    u = x - (x0 + x1) / 2
-    out = abs(x) - abs(x0 + x1) / 2                                  # toward the outside of the face
+    if face == "back":
+        return None  # inside the head
+    key = k("chin", face, x, y, z)
+    if face == "bottom":
+        return RING_DEEP
+    if face == "top":
+        return jitter(mix(RING_SHADE, RING, 0.45), key, 3)
+    if face != "front":
+        return jitter(RING_SHADE if y < y0 + 0.4 else mix(RING_SHADE, RING, 0.5), key, 3)
+    t = (y - y0) / (y1 - y0)
+    colour = mix(RING, RING_LIGHT, 0.4) if t > 0.3 else mix(RING, RING_SHADE, 0.35)
+    if part == "body":
+        colour = mix(colour, RING_SHADE, 0.35)                       # the stepped edge round the bulge
+    elif abs(x) > x1 - 0.3:
+        colour = mix(colour, RING_SHADE, 0.25)
+    return jitter(colour, key, 3)
+
+
+def paint_plate(face, x, y, z, c):
+    """One strip of a gold plate (painted in its bone's own frame, as if facing forward): a yellow face with a
+    lighter streak, an orange edge and a dark rim, its bottom end rounded; dark where the two strips fold."""
+    d = c["data"]
+    lo, hi, bottom = d["lo"], d["hi"], d["bottom"]
+    hw = (hi - lo) / 2
+    u = abs(x) - (lo + hi) / 2                                       # across the strip, + toward the outside
+    cy = bottom + hw
     if face in ("top", "bottom"):
         return None  # the brim covers its top; its bottom is rounded off
     if face in ("right", "left"):
-        return None if y < y0 + hw else lit(GOLD_SHADE if y < BRIM_Y - 0.5 else GOLD_DARK, GOLD_GLOW)
-    if y < y0 + hw:
-        r = math.hypot(u, y - (y0 + hw))
+        if y < cy:
+            return None
+        fold = (d["part"] == "inner") == outer(face, x)              # the two faces in the fold between the strips
+        return lit(PLATE_DARK if fold or y > BRIM_Y - 0.5 else PLATE_RIM, GOLD_GLOW)
+    if y < cy:
+        r = math.hypot(u, y - cy)
         if r > hw:
             return None
         edge = hw - r
     else:
-        edge = min(hw - abs(u), y1 - y)
-    key = k("pillar", face, x, y, z)
+        edge = hw - abs(u)
     if face == "back":
-        return lit(GOLD_DARK, GOLD_GLOW)
-    groove = -0.1 * hw                                               # a little toward the inside
-    if edge < 0.2:
-        colour = GOLD_DARK
-    elif abs(out - groove) < 0.14:
-        colour = GOLD_DARK                                           # between the two strips
-    elif out > groove:
-        colour = jitter(GOLD_LIGHT if out < hw - 0.5 else GOLD, key, 3)   # the outer strip, lit
+        return lit(PLATE_DARK, GOLD_GLOW)
+    key = k("plate", face, x, y, z)
+    streak = 0.0 if d["part"] == "inner" else 0.2                    # the outer strip's is toward its outside
+    if edge < 0.17:
+        colour = PLATE_RIM
+    elif edge < 0.38:
+        colour = PLATE_SHADE
+    elif abs(u - streak) < 0.22 and y > cy:
+        colour = jitter(PLATE_LIGHT, key, 3)
     else:
-        colour = jitter(GOLD if out > groove - 0.45 else GOLD_SHADE, key, 3)  # the inner strip
+        colour = jitter(PLATE, key, 3)
     if y > BRIM_Y - 0.6:
-        colour = mix(colour, GOLD_DARK, 0.5)                         # the brim's shadow
+        colour = mix(colour, PLATE_RIM, 0.5)                         # the brim's shadow
     return lit(colour, GOLD_GLOW)
 
 
 def paint_eye(face, x, y, z, c):
-    """A round red eye standing out of the face: a dark red rim, a bright spark at its upper left. They glow."""
+    """A round red eye on top of an inner plate strip, standing out of it: a dark red rim, a bright spark at its
+    upper left. They glow."""
     if face == "back":
-        return None  # against the face
+        return lit(EYE_RIM, EYE_GLOW)  # seen only where it hangs over the strip's inner edge
     if face != "front":
         return lit(RING_SHADE if face != "bottom" else RING_DEEP, EYE_GLOW)
-    u, v = x - math.copysign(EYE_X, x), y - EYE_Y
+    u, v = x - c["data"]["eye"], y - EYE_Y
     r = math.hypot(u, v)
-    if math.hypot(u + 0.25, v - 0.28) < 0.17:
+    if math.hypot(u + 0.22, v - 0.24) < 0.15:
         colour = EYE_SPARK
-    elif r > EYE_R - 0.2:
+    elif r > EYE_R - 0.18:
         colour = EYE_RIM
-    elif r < 0.42 and v > -0.15:
+    elif r < 0.36 and v > -0.12:
         colour = mix(EYE_RED, EYE_SPARK, 0.25)
-    elif v < -0.3:
+    elif v < -0.28:
         colour = mix(EYE_RED, EYE_RIM, 0.35)
     else:
         colour = EYE_RED
@@ -847,30 +939,33 @@ def paint_eye(face, x, y, z, c):
 
 
 def paint_side(face, x, y, z, c):
-    """A red side piece: a short cylinder out of the side of the head at eye level, two grooves round it, a
-    domed cap on its end with a vertical slit."""
+    """A red side piece: a short drum out of the side of the head, a groove round it, and on its end a rounded rim
+    round a sunken disc (set a little toward the back) with a vertical slit."""
     part = c["data"]["part"]
     if inner(face, x):
         return None  # against the head, or the layer before it
-    sy, sz = SIDE
-    u, v = z - sz, y - sy
+    sz = c["data"]["centre"][1]
+    u, v = z - sz, y - SIDE_Y
     key = k("side", face, x, y, z)
     if not outer(face, x):                                           # round its curved side: lit from above
-        if part == "groove":
+        if part == "groove" or face == "bottom":
             return RING_DEEP
-        if face == "bottom":
-            return RING_DEEP
-        return jitter(mix(RING, RING_LIGHT, 0.5) if face == "top" else RING if v > -0.3 else RING_SHADE, key, 3)
-    r = math.hypot(u, v)
-    if part == "cap":
-        if abs(u) < 0.13:
-            return RING_DEEP                                         # the slit
-        return jitter(RING_LIGHT if v > 0.15 and u < 0.1 else RING, key, 3)
+        return jitter(mix(RING, RING_LIGHT, 0.45) if face == "top" else RING if v > -0.3 else RING_SHADE, key, 3)
     if part == "groove":
-        return RING_DEEP
-    if r > SIDE_R - 0.2:
-        return RING_SHADE if v > 0 else RING_DEEP
-    return jitter(mix(RING, RING_LIGHT, 0.3) if v > 0.4 else RING, key, 3)
+        return None  # covered by the rim
+    if part == "base":
+        return RING_SHADE                                            # the ledge round the groove
+    r = math.hypot(u, v)
+    r2 = math.hypot(u - 0.12, v)
+    if r2 < 0.6:
+        if abs(u - 0.12) < 0.09 and abs(v) < 0.44:
+            return RING_DEEP                                         # the slit
+        return jitter(mix(RING, RING_SHADE, 0.35) if v < -0.1 else RING, key, 3)
+    if r2 < 0.72:
+        return RING_DEEP if v < 0.1 else RING_SHADE                  # the sunken disc's edge
+    if r > SIDE_R - 0.16:
+        return RING_SHADE
+    return jitter(mix(RING, RING_LIGHT, 0.55) if v > 0.2 and u < 0.2 else RING, key, 3)
 
 
 # ------------------------------------------------------------------ painters: the hat
@@ -1009,12 +1104,119 @@ def disc_slabs(painter, centre, r, x_from, depth, axis, part, hd_face):
         if axis == "z":
             cx, cy = centre
             out.append(cube(painter, [cx - w, cy - h, x_from - depth], [2 * w, 2 * h, depth], {hd_face: HD},
-                            part=part))
+                            part=part, centre=centre))
         else:
             cy, cz = centre
             out.append(cube(painter, [x_from - depth, cy - h, cz - w], [depth, 2 * h, 2 * w], {hd_face: HD},
-                            part=part))
+                            part=part, centre=centre))
     return out
+
+
+# ------------------------------------------------------------------ the gold plates' places
+def head_obstacles():
+    """The column's and the chin's boxes, as (x0, x1, z0, z1): what the plates must stand clear of."""
+    rects = [(-w, w, -h, h) for w, h in CORE_BOXES]
+    for _, _, whole in RINGS:
+        rects += ring_rects(whole)
+    return rects + [r for r, _, _ in chin_rects()]
+
+
+def outline_points(rects, step=0.05):
+    pts = []
+    for x0, x1, z0, z1 in rects:
+        for a in np.arange(x0, x1 + 1e-9, step):
+            pts += [(a, z0), (a, z1)]
+        for b in np.arange(z0, z1 + 1e-9, step):
+            pts += [(x0, b), (x1, b)]
+    return np.array(pts)
+
+
+def plate_strips(side, place):
+    """Each strip of a plate whose inner back corner is at place = (|x|, z): (back inner corner, across, out of its
+    face, width), in the head's x/z."""
+    s = -1 if side == "right" else 1
+    strips, start = [], np.array([s * place[0], place[1]])
+    for turn, width in zip(PLATE_TURN, PLATE_WIDTHS[side]):
+        a = math.radians(turn)
+        across, out = np.array([s * math.cos(a), math.sin(a)]), np.array([s * math.sin(a), -math.cos(a)])
+        strips.append((start, across, out, width))
+        start = start + width * across
+    return strips
+
+
+def clearance(strip, pts):
+    """How far behind the strip's back the nearest of the head's outline points is (over the strip's width)."""
+    start, across, out, width = strip
+    d = pts - start
+    lateral = d @ across
+    near = (lateral > -0.02) & (lateral < width + 0.02)
+    return float(-(d[near] @ out).max()) if near.any() else math.inf
+
+
+def place_plate(side, pts):
+    """Where a plate's inner back corner goes, (|x|, z), so that both strips stand PLATE_GAP clear of the head: the
+    fold between them where the two strips' lines round the head meet."""
+    def inner_z(x):
+        z1 = -3.0
+        for _ in range(60):
+            strip = plate_strips(side, (x, z1))[0]
+            need = (PLATE_GAP - clearance(strip, pts)) / -strip[2][1]
+            z1 -= need
+            if abs(need) < 1e-6:
+                break
+        return z1
+
+    lo, hi = 0.8, 3.0                                                # the outer strip clears more the further out
+    for _ in range(40):
+        x = (lo + hi) / 2
+        if clearance(plate_strips(side, (x, inner_z(x)))[1], pts) < PLATE_GAP:
+            lo = x
+        else:
+            hi = x
+    return round(hi, 3), round(inner_z(hi), 3)
+
+
+def plate_bones(side, place):
+    """A plate: its inner strip (with the eye) a bone turned round its inner back corner, its outer strip a child
+    bone turned further round the fold between them."""
+    s = -1 if side == "right" else 1
+    x1, z1 = place
+    w1, w2 = PLATE_WIDTHS[side]
+    t = PLATE_THICK
+
+    def strip(lo, hi, bottom, part):
+        return cube(paint_plate, [min(s * lo, s * hi), bottom, z1 - t], [hi - lo, BRIM_Y - bottom, t], {"front": HD},
+                    part=part, lo=lo, hi=hi, bottom=bottom)
+
+    inner_cubes = [strip(x1, x1 + w1, PLATE_BOTTOMS[0], "inner")]
+    eye_x = s * (x1 + EYE_IN)
+    front = z1 - t
+    for r, z_out, back in ((EYE_R, front - EYE_OUT, z1 - 0.05), (0.48, front - EYE_OUT - 0.1, z1 - 0.1)):
+        for w, h in circle_slabs(r):
+            inner_cubes.append(cube(paint_eye, [eye_x - w, EYE_Y - h, z_out], [2 * w, 2 * h, back - z_out],
+                                    {"front": HD}, eye=eye_x))
+    a1, a2 = PLATE_TURN
+    return [
+        {"name": f"{side}_plate", "parent": "head", "pivot": [s * x1, 27.0, z1], "rotation": [0, -s * a1, 0],
+         "cubes": inner_cubes},
+        {"name": f"{side}_plate_outer", "parent": f"{side}_plate", "pivot": [s * (x1 + w1), 27.0, z1],
+         "rotation": [0, -s * (a2 - a1), 0],
+         "cubes": [strip(x1 + w1, x1 + w1 + w2, PLATE_BOTTOMS[1], "outer")]},
+    ]
+
+
+def plate_places():
+    pts = outline_points(head_obstacles())
+    return {side: place_plate(side, pts) for side in ("right", "left")}
+
+
+def side_piece_z(places):
+    """The side pieces sit just behind the plates' outer ends (the further back of the two)."""
+    ends = []
+    for side, place in places.items():
+        start, across, _, width = plate_strips(side, place)[-1]
+        ends.append((start + width * across)[1])
+    return round(max(ends) + SIDE_R + 0.12, 3)
 
 
 def build_bones():
@@ -1058,30 +1260,29 @@ def build_bones():
     bones.append(segment("scarf_end_left", (1.45, 20.9, -3.35), (2.25, 18.1, -2.85), 2.4, 0.55, paint_scarf_end,
                          normal=(0, 0, -1), hd={"top": HD}, parent="scarf"))
 
-    # ---- the head: purple inside a column of red rings; in front the face: two gold pillars, two round red eyes
-    # under the brim, the rings running across under them, the chin; red side pieces at eye level
-    head = [cube(paint_core, [-CORE, 24, -CORE], [2 * CORE, 7.5, 2 * CORE])]
-    for y0, h, out, whole in RINGS:
-        for w, part, yb, hb in ((CORE + out, "slab", y0, h), (CORE + out + RING_BULGE, "band", y0 + h * 0.25, h * 0.5)):
-            if whole:
-                head.append(cube(paint_ring, [-w, yb, -w], [2 * w, hb, 2 * w], part=part))
-            else:   # round the sides and back only
-                head.append(cube(paint_ring, [-w, yb, CORE], [2 * w, hb, w - CORE], part=part))
-                head += both(cube(paint_ring, [-w, yb, RING_OPEN_Z], [w - CORE, hb, CORE - RING_OPEN_Z], part=part))
-    for x0, x1 in PILLARS:
-        head.append(cube(paint_pillar, [x0, PILLAR_BOTTOM, PILLAR_Z[0]],
-                         [x1 - x0, BRIM_Y - PILLAR_BOTTOM, PILLAR_Z[1] - PILLAR_Z[0]], {"front": HD}))
-    for sign in (-1, 1):
-        cx = EYE_X * sign
-        for r, front in ((EYE_R, EYE_FRONT), (0.55, EYE_FRONT - 0.2)):
-            for w, h in circle_slabs(r):
-                head.append(cube(paint_eye, [cx - w, EYE_Y - h, front], [2 * w, 2 * h, -CORE - front], {"front": HD}))
-    side, x_from = [], -(CORE + 0.5)
-    for r, depth, part in SIDE_LAYERS:
-        side += disc_slabs(paint_side, SIDE, r, x_from, depth, "x", part, "right")
+    # ---- the head: a round column of thin red rings round a blue-violet core; in front the face: the three bars
+    # across it, the chin under them, a gold plate folded round each front corner (bones of their own) with a round
+    # red eye on its top; red side pieces just behind the plates
+    head = [cube(paint_core, [-w, SCARF_TOP + 0.05, -h], [2 * w, 31.5 - SCARF_TOP - 0.05, 2 * h])
+            for w, h in CORE_BOXES]
+    head.append(cube(paint_core, [-2.5, 23.8, -2.5], [5.0, SCARF_TOP + 0.25 - 23.8, 5.0], part="neck"))  # in the scarf
+    for y0, h, whole in RINGS:
+        rects = ring_rects(whole)
+        for i, (x0, x1, z0, z1) in enumerate(rects):
+            head.append(cube(paint_ring, [x0, y0, z0], [x1 - x0, h, z1 - z0],
+                             {"front": HD, "back": HD, "right": HD, "left": HD}, y=(y0, y0 + h), rects=rects, index=i))
+    for part, ((x0, x1, z0, z1), y0, y1) in zip(("body", "bulge"), chin_rects()):
+        head.append(cube(paint_chin, [x0, y0, z0], [x1 - x0, y1 - y0, z1 - z0], {"front": HD}, part=part))
+    places = plate_places()
+    side_z = side_piece_z(places)
+    side, x_from = [], -SIDE_FROM
+    for r, depth, part in zip((SIDE_R, SIDE_GROOVE_R, SIDE_R), SIDE_DEPTHS, ("base", "groove", "rim")):
+        side += disc_slabs(paint_side, (SIDE_Y, side_z), r, x_from, depth, "x", part, "right")
         x_from -= depth
     head += side + [mirror_x(c) for c in side]
     bones.append({"name": "head", "parent": "body", "pivot": [0, 24, 0], "cubes": head})
+    for side_name, place in places.items():
+        bones += plate_bones(side_name, place)
 
     # ---- the bowler (its own bone, so it can be tipped)
     bones.append({"name": "hat", "parent": "head", "pivot": [0, BRIM_Y, 0], "cubes": [
@@ -1235,6 +1436,19 @@ def check(bones):
     end = crook_end(bones)
     assert end[2] < -2.2 and 11.5 < end[1] < 14.0, ("the crook doesn't curl out in front of the fist", end)
     print(f"cane tip at {np.round(tip, 2)}, crook ends at {np.round(end, 2)}")
+    pts = outline_points(head_obstacles())
+    for side, place in plate_places().items():
+        s = -1 if side == "right" else 1
+        strips = plate_strips(side, place)
+        start, across, _, width = strips[-1]
+        want = start + width * across
+        got = world_point(bones, f"{side}_plate_outer", [s * (place[0] + sum(PLATE_WIDTHS[side])), 27.0, place[1]])
+        assert abs(got[0] - want[0]) < 0.01 and abs(got[2] - want[1]) < 0.01, ("a plate turns the wrong way", side,
+                                                                              got, want)
+        gaps = [clearance(st, pts) for st in strips]
+        assert min(gaps) > PLATE_GAP - 0.01, ("a plate is in the head", side, gaps)
+        print(f"{side} plate: inner corner {place}, outer end at ({got[0]:.2f}, {got[2]:.2f}), "
+              f"gaps {[round(g, 3) for g in gaps]}")
     names = {b["name"] for b in bones}
     for b in bones:
         if b["name"].startswith("right_"):
@@ -1312,10 +1526,11 @@ def main():
     images = [render(GEO_OUT, TEX_OUT, yaw, px_per_block=170, size=(300, 440)) for yaw, _ in views]
     geo_preview.contact_sheet(images, [label for _, label in views]).save(os.path.join(PREVIEW_DIR, "views.png"))
 
-    heads = [render(GEO_OUT, TEX_OUT, yaw, px_per_block=520, size=(400, 440), focus_y=1.83, view_pitch=pitch)
-             for yaw, pitch in ((0, 0), (30, 0), (70, 0), (180, 0), (20, 18))]
-    geo_preview.contact_sheet(heads, ["head front", "30 deg", "70 deg", "back", "from below"]).save(
-        os.path.join(PREVIEW_DIR, "head.png"))
+    head_views = [((0, 0), "head front"), ((-57, 8), "like the side picture"), ((-105, 4), "like the back picture"),
+                  ((180, 0), "back"), ((25, 0), "its left 3/4"), ((-20, 20), "from below")]
+    heads = [render(GEO_OUT, TEX_OUT, yaw, px_per_block=520, size=(400, 440), focus_y=1.8, view_pitch=pitch)
+             for (yaw, pitch), _ in head_views]
+    geo_preview.contact_sheet(heads, [label for _, label in head_views]).save(os.path.join(PREVIEW_DIR, "head.png"))
 
     details = [render(GEO_OUT, TEX_OUT, 75, px_per_block=600, size=(360, 400), focus_y=0.8),
                render(GEO_OUT, TEX_OUT, 25, px_per_block=900, size=(360, 400), focus_y=0.9),
