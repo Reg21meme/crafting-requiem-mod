@@ -337,6 +337,26 @@ public final class ModCommonConfig {
             .comment("The most health the hits stored during a Universe Reset take from one target when they land at the reset (20 = 10 hearts), counted after its armor, Resistance and Protection, absorption hearts included. Never more, however much was stored, so it never kills outright something with more health.")
             .defineInRange("universeResetMaxDamage", 20.0, 0.0, 1024.0);
 
+    // Stand Discs: every Wandering Trader sells one random Stand's disc and Empty Discs, for emerald blocks
+    public static final ModConfigSpec.IntValue STAND_DISC_PRICE_F = discPrice("F", 1);
+    public static final ModConfigSpec.IntValue STAND_DISC_PRICE_E = discPrice("E", 1);
+    public static final ModConfigSpec.IntValue STAND_DISC_PRICE_D = discPrice("D", 2);
+    public static final ModConfigSpec.IntValue STAND_DISC_PRICE_C = discPrice("C", 4);
+    public static final ModConfigSpec.IntValue STAND_DISC_PRICE_B = discPrice("B", 8);
+    public static final ModConfigSpec.IntValue STAND_DISC_PRICE_A = discPrice("A", 16);
+    public static final ModConfigSpec.IntValue STAND_DISC_PRICE_S = discPrice("S", 32);
+    public static final ModConfigSpec.IntValue STAND_DISC_PRICE_INFINITY = discPrice("Infinity", 64);
+
+    public static final ModConfigSpec.IntValue EMPTY_STAND_DISC_PRICE = BUILDER
+            .comment("What a Wandering Trader asks for an Empty Disc (stores your Stand), in emerald blocks.")
+            .defineInRange("emptyStandDiscPrice", 4, 1, 64);
+
+    private static ModConfigSpec.IntValue discPrice(String tier, int blocks) {
+        return BUILDER
+                .comment("What a Wandering Trader asks for the disc of a " + tier + "-tier Stand, in emerald blocks.")
+                .defineInRange("standDiscPrice" + tier, blocks, 1, 64);
+    }
+
     public static final ModConfigSpec SPEC = BUILDER.build();
 
     private ModCommonConfig() {}

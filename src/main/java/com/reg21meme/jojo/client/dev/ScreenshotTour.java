@@ -5,6 +5,10 @@ import com.reg21meme.jojo.CraftingRequiem;
 import com.reg21meme.jojo.config.ModCommonConfig;
 import com.reg21meme.jojo.effect.Bleeding;
 import com.reg21meme.jojo.entity.TrainingDummy;
+import com.reg21meme.jojo.item.StandDiscItem;
+import com.reg21meme.jojo.registry.ModItems;
+import com.reg21meme.jojo.stand.StandDiscs;
+import com.reg21meme.jojo.stand.StandType;
 import com.reg21meme.jojo.registry.ModDamageTypes;
 import com.reg21meme.jojo.registry.ModEntities;
 import com.reg21meme.jojo.registry.ModStands;
@@ -30,6 +34,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.screens.DeathScreen;
 import net.minecraft.client.gui.screens.PauseScreen;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -43,6 +48,7 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.npc.WanderingTrader;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameRules;
@@ -54,6 +60,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RenderFrameEvent;
+import net.neoforged.neoforge.client.event.ScreenEvent;
 import org.slf4j.Logger;
 
 /**
@@ -86,7 +93,8 @@ final class ScreenshotTour {
             new Stage("strikes", 192, 356),
             new Stage("world", 356, 448),
             new Stage("reset", 448, 742),
-            new Stage("dummy", 742, 820));
+            new Stage("dummy", 742, 820),
+            new Stage("discs", 820, 880));
     private static final Set<String> CHOSEN = chosenStages();
 
     private static int tick = -1;
@@ -310,13 +318,59 @@ final class ScreenshotTour {
             case 776 -> hitDummies(mc);
             case 784 -> shot(mc, "67_replay_2s_fresh");
             case 808 -> shot(mc, "68_replay_2s_fading");
-            case 820 -> {
+            // Stand Discs: one in hand, a Wandering Trader's offers, a disc trade and his line, a swap, an Empty Disc
+            // storing the Stand, and each disc's tooltip in the inventory
+            case 820 -> discs(mc);
+            case 826 -> shot(mc, "69_disc_in_hand");
+            case 828 -> mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
+            case 832 -> shot(mc, "70_disc_held_from_front");
+            case 834 -> {
+                mc.options.setCameraType(CameraType.FIRST_PERSON);
+                onServer(mc, player -> withTrader(player, trader -> {
+                    trader.setTradingPlayer(player);
+                    trader.openTradingScreen(player, trader.getDisplayName(), 1);
+                }));
+            }
+            case 840 -> shot(mc, "71_trader_offers");
+            case 842 -> {
+                mc.player.closeContainer();
+                onServer(mc, player -> withTrader(player, trader -> {
+                    trader.getOffers().stream().filter(offer -> offer.getResult().getItem() instanceof StandDiscItem)
+                            .findFirst().ifPresent(offer -> {
+                                trader.setTradingPlayer(player);
+                                trader.notifyTrade(offer); // as a trade does: he says his line
+                                trader.setTradingPlayer(null);
+                                log("trade", offer.getResult() + " for " + offer.getBaseCostA());
+                            });
+                }));
+            }
+            case 846 -> shot(mc, "72_trader_line");
+            case 848 -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND); // the King Crimson disc: a swap
+            case 852 -> shot(mc, "73_disc_swapped");
+            case 854 -> mc.player.getInventory().selected = 2;
+            case 856 -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND); // an Empty Disc: stores it
+            case 860 -> {
+                shot(mc, "74_stand_stored");
+                onServer(mc, player -> log("stand after storing", StandManager.getStand(player).map(StandType::id)));
+                mc.setScreen(new InventoryScreen(mc.player));
+                tooltipSlot = 0;
+            }
+            case 864 -> shot(mc, "75_tooltip_slot0");
+            case 866 -> tooltipSlot = 1;
+            case 868 -> shot(mc, "76_tooltip_slot1");
+            case 870 -> tooltipSlot = 2;
+            case 872 -> shot(mc, "77_tooltip_slot2");
+            case 874 -> {
+                tooltipSlot = -1;
+                mc.setScreen(null);
+            }
+            case 880 -> {
                 onServer(mc, ScreenshotTour::logMobs);
                 onServer(mc, player -> forEachDummy(player, dummy -> log("dummy", dummy.getTotal() + " total, health "
                         + dummy.getHealth() + ", armor " + dummy.getArmorValue())));
                 LOGGER.info("Screenshot tour: done");
             }
-            case 822 -> mc.stop();
+            case 882 -> mc.stop();
             default -> {}
         }
     }
@@ -564,17 +618,7 @@ final class ScreenshotTour {
             forEachMob(player, Entity::discard);
             Vec3 forward = Vec3.directionFromRotation(0f, startYaw);
             Vec3 right = new Vec3(-forward.z, 0, forward.x);
-            int floor = BlockPos.containing(start).getY();
-            for (int ahead = -2; ahead <= 8; ahead++) {
-                for (int side = -4; side <= 7; side++) {
-                    Vec3 column = start.add(forward.scale(ahead)).add(right.scale(side));
-                    BlockPos ground = BlockPos.containing(column.x, floor - 1, column.z);
-                    level.setBlockAndUpdate(ground, Blocks.GRASS_BLOCK.defaultBlockState());
-                    for (int up = 1; up <= 5; up++) {
-                        level.setBlockAndUpdate(ground.above(up), Blocks.AIR.defaultBlockState());
-                    }
-                }
-            }
+            int floor = flatFloor(player);
             player.connection.teleport(start.x, floor, start.z, startYaw, 10f);
             for (int k = 0; k < 2; k++) {
                 Vec3 at = new Vec3(start.x, floor, start.z).add(forward.scale(5)).add(right.scale(k == 0 ? -1.6 : 1.6));
@@ -596,6 +640,68 @@ final class ScreenshotTour {
         });
     }
 
+    /** The Wandering Trader of the discs stage. */
+    private static UUID trader;
+    /** The hotbar slot whose item's tooltip is drawn over the inventory screen (the mouse isn't moved), or -1. */
+    private static int tooltipSlot = -1;
+
+    /**
+     * On the flat floor, Made in Heaven put away, a King Crimson disc in the hand (hotbar slot 0) and four Empty
+     * Discs in slot 2, and a Wandering Trader standing still ahead, facing the user.
+     */
+    private static void discs(Minecraft mc) {
+        mc.options.setCameraType(CameraType.FIRST_PERSON);
+        holdView = false;
+        onServer(mc, player -> {
+            ServerLevel level = player.serverLevel();
+            forEachMob(player, Entity::discard);
+            forEachDummy(player, Entity::discard);
+            int floor = flatFloor(player);
+            player.connection.teleport(start.x, floor, start.z, startYaw, 12f);
+            if (StandManager.getSummoned(player) != null) {
+                StandManager.toggleSummon(player);
+            }
+            player.getInventory().clearContent();
+            player.getInventory().setItem(0, StandDiscs.disc(ModStands.KING_CRIMSON.get()));
+            player.getInventory().setItem(2, new ItemStack(ModItems.EMPTY_STAND_DISC.get(), 4));
+            player.getInventory().selected = 0;
+            Vec3 forward = Vec3.directionFromRotation(0f, startYaw);
+            Vec3 at = new Vec3(start.x, floor, start.z).add(forward.scale(3.2));
+            WanderingTrader wanderer = EntityType.WANDERING_TRADER.create(level);
+            if (wanderer != null) {
+                wanderer.moveTo(at.x, at.y, at.z, startYaw + 180f, 0f);
+                wanderer.setYHeadRot(startYaw + 180f);
+                wanderer.setYBodyRot(startYaw + 180f);
+                wanderer.setNoAi(true);
+                level.addFreshEntity(wanderer);
+                trader = wanderer.getUUID();
+            }
+        });
+        mc.player.getInventory().selected = 0;
+    }
+
+    private static void withTrader(ServerPlayer player, Consumer<WanderingTrader> action) {
+        if (trader != null && player.serverLevel().getEntity(trader) instanceof WanderingTrader wanderer) {
+            action.accept(wanderer);
+        }
+    }
+
+    /** The real tooltip of a hotbar slot's item, drawn over the inventory screen where the mouse would be. */
+    @SubscribeEvent
+    static void onScreenRender(ScreenEvent.Render.Post event) {
+        Minecraft mc = Minecraft.getInstance();
+        if (!ENABLED || tooltipSlot < 0 || mc.player == null || !(event.getScreen() instanceof InventoryScreen screen)) {
+            return;
+        }
+        ItemStack stack = mc.player.getInventory().getItem(tooltipSlot);
+        if (stack.isEmpty()) {
+            return;
+        }
+        int x = screen.getGuiLeft() + 8 + 18 * tooltipSlot + 8;
+        int y = screen.getGuiTop() + 142 + 8;
+        event.getGuiGraphics().renderTooltip(mc.font, stack, x, y);
+    }
+
     /** A punch, a bite and a Rapid Strike on each dummy, and a knife's bleed (it bleeds on its own after). */
     private static void hitDummies(Minecraft mc) {
         onServer(mc, player -> forEachDummy(player, dummy -> {
@@ -608,6 +714,25 @@ final class ScreenshotTour {
             dummy.hurt(sources.source(ModDamageTypes.MADE_IN_HEAVEN_STRIKE, player), 2);
             Bleeding.addStack(dummy, player, 40, ModDamageTypes.KNIFE_BLEEDING);
         }));
+    }
+
+    /** A flat grass floor round where the user started, clear above (the saved world has pits and steps). */
+    private static int flatFloor(ServerPlayer player) {
+        ServerLevel level = player.serverLevel();
+        Vec3 forward = Vec3.directionFromRotation(0f, startYaw);
+        Vec3 right = new Vec3(-forward.z, 0, forward.x);
+        int floor = BlockPos.containing(start).getY();
+        for (int ahead = -2; ahead <= 8; ahead++) {
+            for (int side = -4; side <= 7; side++) {
+                Vec3 column = start.add(forward.scale(ahead)).add(right.scale(side));
+                BlockPos ground = BlockPos.containing(column.x, floor - 1, column.z);
+                level.setBlockAndUpdate(ground, Blocks.GRASS_BLOCK.defaultBlockState());
+                for (int up = 1; up <= 5; up++) {
+                    level.setBlockAndUpdate(ground.above(up), Blocks.AIR.defaultBlockState());
+                }
+            }
+        }
+        return floor;
     }
 
     private static void forEachDummy(ServerPlayer player, Consumer<TrainingDummy> action) {

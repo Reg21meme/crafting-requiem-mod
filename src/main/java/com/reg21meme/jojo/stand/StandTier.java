@@ -18,4 +18,9 @@ public enum StandTier {
     public boolean glows() {
         return this.compareTo(S) >= 0;
     }
+
+    /** How the tier is written: its letter, or ∞. */
+    public String label() {
+        return this == INFINITY ? "\u221E" : name();
+    }
 }

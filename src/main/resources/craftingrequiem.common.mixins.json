@@ -12,6 +12,7 @@
     "ServerPlayerMixin",
     "StemBlockAccessor",
     "TamableAnimalMixin",
+    "WanderingTraderMixin",
     "WardenMixin"
   ],
   "injectors": {
