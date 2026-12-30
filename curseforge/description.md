@@ -2,14 +2,19 @@
 
 A JoJo's Bizarre Adventure inspired mod: get a Stand and fight with its powers.
 
-> **This mod is in beta.** Expect bugs. If you find one (or have ideas/advice), please leave it in the comments! Development will be on and off as I work on other projects, so please be patient with updates!
+> **This mod is in beta.** Expect bugs. If you find one (or have ideas/advice), please leave it in the comments! Development will be on and off as I work on other projects, so please be patient with updates! If you have any non JoJo's related stuff you want me to add for fun let me know.
 
 ## Stands so far
 
 - **King Crimson** (Tier A)
 - **Made in Heaven** (Tier S)
 
-More are on the way.
+## Coming soon
+
+- **Gold Experience**
+- **Gold Experience Requiem**
+- **King Crimson Requiem**
+- **The Hand**
 
 ## Controls
 
