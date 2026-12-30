@@ -41,11 +41,11 @@ public final class StandDiscs {
      * How many lines the trader has for each Stand's disc, by the Stand's id path: "trader.craftingrequiem.&lt;stand&gt;.N"
      * (1..count) in en_us.json. A Stand with none here gets the {@link #GENERIC_LINES}.
      */
-    private static final Map<String, Integer> LINES = Map.of("king_crimson", 5, "made_in_heaven", 5);
+    private static final Map<String, Integer> LINES = Map.of("king_crimson", 2, "made_in_heaven", 3);
     /** "trader.craftingrequiem.stand_disc.N": for a Stand he has no lines of its own for. */
     private static final int GENERIC_LINES = 3;
     /** "trader.craftingrequiem.empty_stand_disc.N". */
-    private static final int EMPTY_LINES = 3;
+    private static final int EMPTY_LINES = 2;
 
     private record Said(long gameTime, String key) {}
 
