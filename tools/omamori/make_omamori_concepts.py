@@ -1,9 +1,8 @@
 """Omamori concepts: a lucky charm for each Stand. Ideas only: nothing here is in the game.
 
-Words on both sides, like a real omamori: the front has a four-kanji blessing, the back the "shrine's"
-name, here the Stand's name in Japanese, written top to bottom, columns from right to left. No pictures:
-each Stand shows in the cloth's pattern, the label's frame and one effect of its own (King Crimson's
-erased moment, The World's stopped time, The Hand's erased strip, ...). Pixel art like the mod's other
+Only words: the same four-kanji blessing on both sides, top to bottom. No pictures and no names: each
+Stand shows in the cloth's pattern, the label's frame and one effect of its own (King Crimson's erased
+moment, The World's stopped time, The Hand's erased strip, ...). Pixel art like the mod's other
 pictures: a side is 64x96 texels, drawn 3x in the sheet.
 
     python tools/omamori/make_omamori_concepts.py
@@ -33,10 +32,6 @@ LEFT, RIGHT, BOTTOM = 5, 58, 93
 
 FRONT_LABEL = (19, 27, 44, 90)
 KANJI_SIZE = 14
-
-# Vertical writing: these turn upright, and small kana sit toward the top right of their square.
-TURNED = set("ー〜～")
-SMALL_KANA = set("ァィゥェォッャュョヮヵヶぁぃぅぇぉっゃゅょゎ")
 
 
 def mirrored(x):
@@ -92,10 +87,6 @@ def glyph(layer, ch, cx, cy, size, ink):
     d = ImageDraw.Draw(g)
     d.fontmode = "1"
     d.text((size, size), ch, font=font, fill=ink, anchor="mm")
-    if ch in TURNED:
-        g = g.rotate(-90)
-    if ch in SMALL_KANA:
-        cx, cy = cx + size * 0.18, cy - size * 0.2
     layer.paste(g, (round(cx - size), round(cy - size)), g)
 
 
@@ -112,22 +103,6 @@ def column(layer, text, box, size, step, ink, gap=None):
             gap_y = y + gap[1] / 2
             y += gap[1]
     return gap_y
-
-
-def columns(layer, cols, box, size, step, col_step, ink):
-    """Several columns, the first on the right, their tops level, the block centred in the box."""
-    longest = max(len(c) for c in cols)
-    top = (box[1] + box[3] + 1) / 2 - step * longest / 2
-    n = len(cols)
-    for c, text in enumerate(cols):
-        x = MID + 0.5 + (n - 1) / 2 * col_step - c * col_step
-        for k, ch in enumerate(text):
-            glyph(layer, ch, x, top + step * (k + 0.5), size, ink)
-
-
-def back_box(cols, col_step):
-    half = math.ceil((len(cols) - 1) / 2 * col_step + col_step / 2 + 3)
-    return (32 - half, 27, 31 + half, 90)
 
 
 # --- shared patterns --------------------------------------------------------------------------------
@@ -273,7 +248,7 @@ def erased_band(img, y_mid, half, seed):
 
 
 def kc_post(img, s, front):
-    erased_band(img, s.gap_y if front else 86.5, 3.0 if front else 2.5, seed=5 if front else 6)
+    erased_band(img, s.gap_y, 3.0, seed=5 if front else 6)
 
 
 # --- Made in Heaven: a sky running past, the trim marked like a clock --------------------------------
@@ -397,7 +372,7 @@ def hand_fabric(x, y):
 
 def hand_post(img, s, front):
     px = img.load()
-    y_mid = s.gap_y if front else s.dot_y
+    y_mid = s.gap_y
     for y in range(H):
         for x in range(W):
             if not MASK[y, x] or OUTLINE[y, x]:
@@ -515,12 +490,9 @@ def ph_post(img, s, front):
 # --- the Stands -------------------------------------------------------------------------------------
 
 class Charm:
-    def __init__(self, key, name, blessing, romaji, meaning, back, back_size, fabric, trim, edge, cord,
-                 paper, ink, frame=None, label=None, post=None, gap=None, col_step=12, back_caption=None,
-                 back_text_bottom=None):
+    def __init__(self, key, name, blessing, romaji, meaning, fabric, trim, edge, cord, paper, ink,
+                 frame=None, label=None, post=None, gap=None):
         self.key, self.name, self.blessing, self.romaji, self.meaning = key, name, blessing, romaji, meaning
-        self.back, self.back_size, self.col_step = back, back_size, col_step
-        self.back_caption = back_caption or "・".join(back)
         self.fabric = fabric
         self.trim, self.edge, self.cord = hexc(trim), hexc(edge), hexc(cord)
         self.paper, self.ink = hexc(paper), hexc(ink)
@@ -528,41 +500,37 @@ class Charm:
         self.label = label or (lambda layer, box, s, front: plain_label(ImageDraw.Draw(layer), box, s))
         self.post = post
         self.gap = gap
-        self.gap_y = self.dot_y = None
-        self.back_text_bottom = back_text_bottom    # the back's name sits above this (room for an effect)
+        self.gap_y = None
 
 
 CHARMS = [
     Charm("wonder_of_u", "Wonder of U", "厄除御守", "yakuyoke omamori", "wards off misfortune (the one in the game)",
-          ["ワンダー", "オブ・ユー"], 11, wou_fabric, "#b5bccf", "#14162b", "#c0392b", "#ece4cf", "#262a52",
+          wou_fabric, "#b5bccf", "#14162b", "#c0392b", "#ece4cf", "#262a52",
           label=wou_label),
     Charm("king_crimson", "King Crimson", "絶頂祈願", "zetchō kigan", "to stay at the top",
-          ["キング", "クリムゾン"], 11, kc_fabric, "#efe6e0", "#3a0610", "#ee92b2", "#f6efe8", "#a3122a",
-          frame="#a3122a", post=kc_post, gap=(1, 8), back_text_bottom=83),
+          kc_fabric, "#efe6e0", "#3a0610", "#ee92b2", "#f6efe8", "#a3122a",
+          frame="#a3122a", post=kc_post, gap=(1, 8)),
     Charm("made_in_heaven", "Made in Heaven", "天国成就", "tengoku jōju", "Heaven, reached",
-          ["メイド", "イン", "ヘブン"], 11, mih_fabric, "#d6b04c", "#5e4a1c", "#6fd6b5", "#fdfcff", "#b0307a",
-          label=mih_label, post=mih_post, col_step=11),
+          mih_fabric, "#d6b04c", "#5e4a1c", "#6fd6b5", "#fdfcff", "#b0307a",
+          label=mih_label, post=mih_post),
     Charm("star_platinum", "Star Platinum", "必勝祈願", "hisshō kigan", "certain victory",
-          ["星の白金"], 14, sp_fabric, "#e0b43e", "#1a1038", "#f2c94c", "#f2c94c", "#33246a",
-          frame="#fff0b8", label=sp_label, back_caption="星の白金 (Star Platinum)"),
+          sp_fabric, "#e0b43e", "#1a1038", "#f2c94c", "#f2c94c", "#33246a",
+          frame="#fff0b8", label=sp_label),
     Charm("the_world", "The World", "世界制覇", "sekai seiha", "ruling the world",
-          ["世界"], 20, tw_fabric, "#c9a227", "#0f2418", "#2f7d4a", "#f2c230", "#1f4a32",
-          frame="#fff2b0", post=tw_post, back_caption="世界 (The World)"),
+          tw_fabric, "#c9a227", "#0f2418", "#2f7d4a", "#f2c230", "#1f4a32",
+          frame="#fff2b0", post=tw_post),
     Charm("gold_experience", "Gold Experience", "大願成就", "taigan jōju", "a great dream come true",
-          ["黄金体験"], 14, ge_fabric, "#e9b93a", "#5a1636", "#5fae5b", "#f7e3a0", "#7a1f4f",
-          back_caption="黄金体験 (Gold Experience)"),
+          ge_fabric, "#e9b93a", "#5a1636", "#5fae5b", "#f7e3a0", "#7a1f4f"),
     Charm("the_hand", "The Hand", "縁切祈願", "enkiri kigan", "cutting ties",
-          ["ザ・ハンド"], 11, hand_fabric, "#a8dadc", "#0b1526", "#457b9d", "#e4f2f6", "#1d3557",
+          hand_fabric, "#a8dadc", "#0b1526", "#457b9d", "#e4f2f6", "#1d3557",
           post=hand_post, gap=(1, 10)),
     Charm("sticky_fingers", "Sticky Fingers", "縁結御守", "enmusubi omamori", "tying bonds",
-          ["スティッキィ", "フィンガーズ"], 10, sf_fabric, "#e3bd4a", "#0d1530", "#e3bd4a", "#f4f4f6", "#1f2d52",
-          frame="#1f2d52", label=sf_label, col_step=11),
+          sf_fabric, "#e3bd4a", "#0d1530", "#e3bd4a", "#f4f4f6", "#1f2d52",
+          frame="#1f2d52", label=sf_label),
     Charm("d4c", "D4C", "国家安泰", "kokka antai", "a nation at peace",
-          ["いともたやす", "く行われるえ", "げつない行為"], 9, d4c_fabric, "#23408e", "#0e1a3c", "#c8283c",
-          "#fbfbfd", "#23408e", label=d4c_label, col_step=10,
-          back_caption="いともたやすく行われるえげつない行為"),
+          d4c_fabric, "#23408e", "#0e1a3c", "#c8283c", "#fbfbfd", "#23408e", label=d4c_label),
     Charm("purple_haze", "Purple Haze", "無病息災", "mubyō sokusai", "good health (it's Purple Haze)",
-          ["パープル", "ヘイズ"], 11, ph_fabric, "#9bd34a", "#1e0b30", "#9bd34a", "#dff5c0", "#4a2373",
+          ph_fabric, "#9bd34a", "#1e0b30", "#9bd34a", "#dff5c0", "#4a2373",
           label=ph_label, post=ph_post),
 ]
 
@@ -579,30 +547,10 @@ def draw_side(s, front):
             elif OUTLINE[y, x]:
                 px[x, y] = s.edge
     layer = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    if front:
-        area = s.label(layer, FRONT_LABEL, s, True)
-        room = area[3] - area[1] + 1 - (s.gap[1] if s.gap else 0)
-        step = min(15, room / len(s.blessing))
-        s.gap_y = column(layer, s.blessing, area, min(KANJI_SIZE, int(step)), step, s.ink, s.gap)
-    else:
-        size = s.back_size
-        if len(s.back) == 1:
-            half = max(13, math.ceil(size / 2) + 5)
-            box = (32 - half, 27, 31 + half, 90)
-        else:
-            box = back_box(s.back, s.col_step)
-        area = s.label(layer, box, s, False)
-        area = (area[0], area[1], area[2], min(area[3], s.back_text_bottom or area[3]))
-        room = area[3] - area[1] + 1
-        if len(s.back) == 1:
-            text = s.back[0]
-            step = min(size + 2 if size >= 14 else size, room / len(text))
-            column(layer, text, area, size, step, s.ink)
-            if "・" in text:
-                s.dot_y = (area[1] + area[3] + 1) / 2 - step * len(text) / 2 + step * (text.index("・") + 0.5)
-        else:
-            step = min(size, room / max(len(c) for c in s.back))
-            columns(layer, s.back, area, size, step, s.col_step, s.ink)
+    area = s.label(layer, FRONT_LABEL, s, front)
+    room = area[3] - area[1] + 1 - (s.gap[1] if s.gap else 0)
+    step = min(15, room / len(s.blessing))
+    s.gap_y = column(layer, s.blessing, area, min(KANJI_SIZE, int(step)), step, s.ink, s.gap)
     a = np.array(layer)
     a[:, :, 3] = np.where(INNER, a[:, :, 3], 0)
     img.alpha_composite(Image.fromarray(a))
@@ -630,20 +578,19 @@ def caption(d, x, y, s, size):
     small = int(size * 0.72)
     bold, regular = ImageFont.truetype(FONT_BOLD, small), ImageFont.truetype(FONT, small)
     d.text((x, y), s.name, font=ImageFont.truetype(FONT_BOLD, size), fill=INK, anchor="mt")
-    d.text((x, y + size + 6), f"front: {s.blessing}  {s.romaji}", font=bold, fill=INK, anchor="mt")
+    d.text((x, y + size + 6), f"{s.blessing}  {s.romaji}", font=bold, fill=INK, anchor="mt")
     d.text((x, y + size + small + 10), s.meaning, font=regular, fill=SOFT_INK, anchor="mt")
-    d.text((x, y + size + small * 2 + 14), f"back: {s.back_caption}", font=bold, fill=INK, anchor="mt")
 
 
 def main():
     os.makedirs(OUT_DIR, exist_ok=True)
     cols, cell_pad, top = 5, 44, 80
     pw, ph = (W * 2 + 4) * SCALE, H * SCALE
-    cell_w, cell_h = pw + cell_pad, ph + 120
+    cell_w, cell_h = pw + cell_pad, ph + 100
     rows = math.ceil(len(CHARMS) / cols)
     sheet = Image.new("RGBA", (cols * cell_w + cell_pad, top + rows * cell_h + 10), PAPER)
     d = ImageDraw.Draw(sheet)
-    d.text((sheet.width / 2, 28), "Omamori concepts: front (the blessing) and back (the Stand's name)",
+    d.text((sheet.width / 2, 28), "Omamori concepts: the blessing on both sides",
            font=ImageFont.truetype(FONT_BOLD, 30), fill=INK, anchor="mt")
     for n, s in enumerate(CHARMS):
         cx = cell_pad + (n % cols) * cell_w
@@ -652,7 +599,7 @@ def main():
         caption(d, cx + pw / 2, cy + ph + 12, s, 22)
 
         solo = pair(s, SOLO_SCALE)
-        page = Image.new("RGBA", (solo.width + 80, solo.height + 170), PAPER)
+        page = Image.new("RGBA", (solo.width + 80, solo.height + 140), PAPER)
         page.alpha_composite(solo, (40, 30))
         caption(ImageDraw.Draw(page), page.width / 2, solo.height + 50, s, 30)
         page.convert("RGB").save(os.path.join(OUT_DIR, s.key + ".png"))
