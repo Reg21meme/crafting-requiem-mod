@@ -2,28 +2,32 @@
 
 Run from the repo root:  python tools/wonder_of_u/make_wonder_of_u.py
 
-Design (from the user's reference pictures: the colour page, the manga panels, the figure and the back view)
-  * Satoru Akefu's shape: a tall old man in a long dark maroon coat, a bowler hat, a mustard scarf, purple gloves,
-    brown oxfords, and a walking cane in the left hand. Player sized and player shaped (8x8x8 head, 8x12x4 body,
+Design (from the user's reference pictures: the colour page, the manga panels, the figure, the back view and the
+All Star Battle R art)
+  * Satoru Akefu's shape: a tall old man in a dark maroon suit, a bowler hat, a mustard scarf, purple gloves,
+    brown loafers on cream soles, and a walking cane in the left hand. Player sized and player shaped (8x8x8 head, 8x12x4 body,
     4x12x4 limbs), drawn at the player's 0.9375 like every humanoid Stand.
-  * No face: under the hat the head is a column of red rings (like a coiled spring) with purple showing between
-    them, all the way round. Two gold plates hang from under the brim down past the chin, the right one wider (as in
-    every reference), a small red disc with a slit at the top of the right one, and a red disc with a vertical slit
-    on each side of the head, like ears.
+  * Its face: two round red eyes right under the brim, standing out of a purple face between two gold pillars
+    (two strips each, the right pillar wider, as in every reference) that run from the brim down past the chin;
+    under the eyes three red bars across the face, then the red chin. They are rings round a purple column, so the
+    back of the head is red rings too. Red side pieces at eye level: short cylinders out of the sides of the head,
+    two grooves round each, a domed cap with a vertical slit.
   * The bowler: a rounded crown with a deep maroon band and a small bow on its left, the brim rolled up at the sides.
   * The scarf: a thick wrap round the neck over the shoulders, a knot at the throat, a long end hanging down the
     right of the chest and a shorter one on the left; mustard yellow printed with little outlined dashes.
-  * The coat: lapels in a V under the scarf, a dark waistcoat between them, two brooches at the waist (a red gem in
-    a gold sunburst), a half belt and a centre vent at the back. Its skirt reaches the knees in three panels (two
-    front, one back), each its own bone hung from the waist, so animations can swing them with the legs.
+  * The suit: the jacket buttoned up to the scarf, pinched in at the waist where its two brooches are (a red gem
+    in a gold sunburst), then flaring out to the hips in three panels (two front, parting in a V, and one back with a
+    vent), each its own bone hung from the waist, so animations can swing them with the legs. Trousers with a
+    crease, breaking over the shoes: loafers with a stitched apron and a strap, on a thick cream sole and heel.
   * The cane: a slim red-brown shaft with a gold collar under the fist and a gold ferrule, its tan crook through the
     left fist, curling down in front of the knuckles. It is its own bone (and the crook pieces its children), a child
     of the left hand, tipped a little forward and out so its tip stands beside the left shoe.
-  * S-tier, so it glows (StandGlowLayer): the brooch gems fully, the gold face plates and sunbursts faintly.
-  * Texture: 2 texels per model pixel, 4 on the faces that need detail (the scarf's print, the plates, the discs,
-    the brooches), per-face UVs, painted by 3D position like the other Stands' scripts. The coat, hat, gloves, shoes
-    and rings are mirror-symmetric (painted with |x|); the reference's asymmetric parts (the cane, the scarf's ends,
-    the plates and the small disc) are their own cubes.
+  * S-tier, so it glows (StandGlowLayer): the eyes and the brooch gems fully, the gold pillars and sunbursts at
+    0.4, the rings' bands faintly.
+  * Texture: 2 texels per model pixel, 4 on the faces that need detail (the scarf's print, the pillars, the eyes,
+    the side pieces, the brooches), per-face UVs, painted by 3D position like the other Stands' scripts. Everything
+    is mirror-symmetric (painted with |x|) but the reference's asymmetric parts (the cane, the scarf's ends, the
+    pillars' widths).
 
 No animation file yet: it isn't a Stand in the game yet (the user asked for the model). The rest pose stands
 straight; previews/wonder_of_u/pose.png shows it in the reference's pose, leaning on the cane.
@@ -34,7 +38,7 @@ Outputs:
   src/main/resources/assets/craftingrequiem/textures/entity/wonder_of_u_glowmask.png
   previews/wonder_of_u/views.png     (front, 3/4, both sides, back 3/4, back)
   previews/wonder_of_u/head.png      (the head and hat, large, from five angles)
-  previews/wonder_of_u/details.png   (the cane in the fist, a brooch, the scarf's knot, the shoes)
+  previews/wonder_of_u/details.png   (the cane in the fist, a brooch, the scarf's knot, the loafers)
   previews/wonder_of_u/pose.png      (the reference's pose: leaning on the cane)
   previews/wonder_of_u/glow.png      (daylight, then the dark)
   previews/wonder_of_u/compare.png   (beside King Crimson, same scale)
@@ -69,24 +73,29 @@ TEX_SIZES = ((256, 256), (512, 256), (512, 512))  # the smallest that fits is us
 # ------------------------------------------------------------------ measurements
 BRIM_Y = 30.25                 # the underside of the hat's brim: the hat sits low, over the top of the head
 CORE = 3.5                     # half the width of the purple inside the rings
-# the red rings, bottom to top: (bottom, height, how far out past the purple). Each is round like a tube: a slab,
-# and a band round its middle standing RING_BULGE further out. Their outside is the 8x8 head's.
-RINGS = ((24.25, 1.2, 0.35), (25.85, 1.2, 0.5), (27.45, 1.2, 0.5), (29.05, 1.2, 0.5))
+# the red rings, bottom to top: (bottom, height, how far out past the purple, all the way round?). Each is round like
+# a tube: a slab, and a band round its middle standing RING_BULGE further out. Their outside is the 8x8 head's. The
+# lowest is the chin; in front, three bars run across the purple face under the eyes; the top one only goes round
+# the sides and back (the eyes are in front there).
+RINGS = ((24.2, 1.1, 0.5, True), (25.6, 0.75, 0.5, True), (26.65, 0.75, 0.5, True), (27.7, 0.75, 0.5, True),
+         (28.75, 1.2, 0.5, False))
 RING_BULGE = 0.2
-RING_FRONT = -(CORE + 0.5)     # the rings' front (their slabs), where the small disc sits
-PLATES = ((-3.1, -1.1), (1.4, 2.9))  # the gold plates' x spans: the right one wider, as in every reference
-PLATE_BOTTOM = 22.75           # they hang past the chin, over the scarf
-PLATE_Z = (-4.8, -4.35)        # just in front of the rings' bands
-SMALL_DISC = (-0.55, 29.6, 0.55)  # (x, y, r): the small red disc at the top of the right plate
-EAR = (27.25, 0.25)            # (y, z) of the red discs on the sides of the head
-EAR_R, EAR_BOSS_R = 2.0, 1.2
-EAR_X = CORE + 0.5             # where they sit on the rings' sides
+RING_OPEN_Z = -2.6             # the top ring's sides end here, toward the front
+PILLARS = ((-3.55, -1.6), (1.6, 3.2))  # the gold pillars' x spans: the right one wider, as in every reference
+PILLAR_BOTTOM = 23.75          # they run down past the chin, over the scarf
+PILLAR_Z = (-4.75, -4.3)       # just in front of the rings' bands
+EYE_X, EYE_Y, EYE_R = 1.6, 29.35, 0.85  # the two round red eyes: on the pillars' inner edges, under the brim
+EYE_FRONT = -5.05              # the eyes stand out of the purple face, in front of the pillars
+SIDE = (29.0, -1.6)            # (y, z) of the red side pieces: cylinders out of the sides of the head at eye level
+SIDE_R, SIDE_GROOVE_R = 1.05, 0.85
+SIDE_LAYERS = ((SIDE_R, 0.45, "disc"), (SIDE_GROOVE_R, 0.15, "groove"), (SIDE_R, 0.45, "disc"),
+               (SIDE_GROOVE_R, 0.15, "groove"), (SIDE_R, 0.35, "disc"), (0.7, 0.2, "cap"))  # (radius, depth, part)
 BROOCH_X, BROOCH_Y = 2.0, 14.0
 SUN_R, GEM_R = 1.75, 1.0
 SUN_RAYS = 10
-LAPEL_TOP = (3.3, 21.75)       # (|x|, y) where a lapel's edge goes under the scarf
-LAPEL_V = 15.25                # where the lapels meet
-SKIRT_TOP = 12.15              # the coat's skirt hangs from the waist
+SKIRT_TOP = 12.15              # the suit jacket flares out below the waist ...
+SKIRT_FRONT, SKIRT_BACK = 9.6, 9.4  # ... and ends at the hips (its hem, in front and behind)
+SKIRT_V = 0.42                 # how fast the front opening widens toward the hem (|x| per px down)
 CANE_GRIP = (6.0, 13.5, 0.0)   # the cane bone's pivot, in the left fist
 CANE_TILT = [-3, 0, -7]        # tipped a little forward and out (its tip beside the left shoe)
 
@@ -124,11 +133,13 @@ GLOVE_LIGHT = (156, 124, 222)
 GLOVE = (116, 84, 190)
 GLOVE_SHADE = (84, 56, 150)
 GLOVE_DARK = (52, 32, 102)
-SHOE_LIGHT = (204, 148, 94)
-SHOE = (164, 108, 64)
-SHOE_SHADE = (120, 76, 42)
-SHOE_DARK = (80, 48, 26)
-SOLE = (46, 30, 22)
+SHOE_LIGHT = (204, 150, 100)
+SHOE = (160, 106, 66)
+SHOE_SHADE = (118, 76, 46)
+SHOE_DARK = (74, 44, 26)
+SOLE_LIGHT = (240, 228, 196)
+SOLE = (226, 208, 170)
+SOLE_SHADE = (184, 162, 124)
 CANE_LIGHT = (198, 86, 80)
 CANE = (150, 48, 52)
 CANE_SHADE = (106, 30, 40)
@@ -140,6 +151,9 @@ GEM_LIGHT = (255, 214, 220)
 GEM = (236, 72, 100)
 GEM_SHADE = (176, 36, 70)
 GEM_DEEP = (112, 18, 48)
+EYE_SPARK = (255, 196, 186)
+EYE_RED = (236, 40, 46)
+EYE_RIM = (140, 14, 30)
 
 
 def jitter(colour, key, amount=3):
@@ -177,7 +191,8 @@ def glow_of(colour):
 
 
 GEM_GLOW = 1.0     # the brooches' gems
-GOLD_GLOW = 0.4    # the face plates and the sunbursts round the gems
+EYE_GLOW = 1.0     # the two round red eyes
+GOLD_GLOW = 0.4    # the face's gold pillars and the sunbursts round the gems
 RING_GLOW = 0.2    # the bands round the middle of the head's rings: its head is faintly lit in the dark
 
 
@@ -320,9 +335,9 @@ def along(c, z):
     return z - c["data"]["start_z"]
 
 
-# ------------------------------------------------------------------ painters: the coat
+# ------------------------------------------------------------------ painters: the suit
 def coat_tone(face, x, y, z, key, base=COAT):
-    """The maroon wool: lit from above (the lower coat darker), a faint twill like the manga's hatching."""
+    """The maroon wool of the suit: lit from above (lower down darker)."""
     colour = mix(COAT_SHADE, base, smooth((y - 3.0) / 18.0))
     if face == "top":
         colour = mix(colour, COAT_LIGHT, 0.4)
@@ -333,18 +348,14 @@ def coat_tone(face, x, y, z, key, base=COAT):
     return jitter(colour, key, 2)
 
 
-def lapel_x(y):
-    """|x| of a lapel's inner edge at height y: a V from under the scarf down to where the lapels meet."""
-    return (y - LAPEL_V) * LAPEL_TOP[0] / (LAPEL_TOP[1] - LAPEL_V)
-
-
 def stud(dx, dy, r):
     return dx * dx + dy * dy < r * r
 
 
 def paint_torso(face, x, y, z, c):
-    """The coat over the chest and back: lapels in a V with a dark waistcoat between them, the front edge, the waist
-    seam; at the back the centre seam and a half belt with two buttons."""
+    """The suit jacket over the chest and back, buttoned up to the scarf: its front edge down the middle, darts down
+    the chest, pinched in at the waist (where the brooches are); at the back a centre seam. (Lines here are at
+    least a texel wide, or a diagonal breaks up into dots.)"""
     key = k("torso", face, x, y, z)
     ax = abs(x)
     if face == "top":
@@ -352,88 +363,75 @@ def paint_torso(face, x, y, z, c):
     if face == "bottom":
         return COAT_DEEP
     colour = coat_tone(face, x, y, z, key)
+    waist = smooth(1.0 - abs(y - BROOCH_Y) / 2.5)                    # 1 at the waist, 0 2.5 px away
     if face == "front":
-        # (lines here are at least a texel wide, or a diagonal breaks up into dots)
-        if y > LAPEL_V:
-            edge = lapel_x(y)
-            if ax < edge - 0.5:
-                if ax < 0.3 and any(stud(x, y - by, 0.3) for by in (16.4, 18.1, 19.8)):
-                    return VEST_BUTTON
-                return jitter(VEST, key, 2)                          # the waistcoat
-            if ax < edge:
-                return COAT_LINE                                     # the lapel's rolled edge
-            if ax < edge + 1.25:
-                return mix(colour, COAT_LIGHT, 0.28)                 # the lapel
-            if ax < edge + 1.75:
-                colour = mix(colour, COAT_SHADE, 0.3)                # its shadow on the coat
-        elif ax < 0.25:
-            return COAT_LINE                                         # the coat's front edge
-        if 12.0 < y < 12.5:
-            return mix(colour, COAT_LINE, 0.55)                      # the waist seam
+        if ax < 0.25:
+            return COAT_LINE                                         # the jacket's front edge
+        if ax < 0.75:
+            colour = mix(colour, COAT_LIGHT, 0.15)                   # the overlapping edge catches the light
+        if abs(ax - 2.75) < 0.25 and y > BROOCH_Y + 1.9:
+            colour = mix(colour, COAT_SHADE, 0.45)                   # the darts
         if ax > 3.4:
-            colour = mix(colour, COAT_SHADE, 0.3)
+            colour = mix(colour, COAT_SHADE, 0.3 + 0.25 * waist)     # pinched in at the waist
     elif face == "back":
-        if 13.0 < y < 13.9:                                           # the half belt
-            if ax < 3.6:
-                if stud(ax - 2.9, y - 13.45, 0.32):
-                    return mix(COAT_DEEP, VEST_BUTTON, 0.5)
-                if y > 13.75 or y < 13.15:
-                    return COAT_LINE
-                return mix(colour, COAT_LIGHT, 0.25)
-        if ax < 0.12 and y < 23.0:
-            return mix(colour, COAT_LINE, 0.7)                       # the centre seam
-        if 12.0 < y < 12.5:
-            return mix(colour, COAT_LINE, 0.55)
+        if ax < 0.25 and y < 23.0:
+            return mix(colour, COAT_LINE, 0.6)                       # the centre seam
+        if abs(ax - 2.75) < 0.25 and 13.0 < y < 20.0:
+            colour = mix(colour, COAT_SHADE, 0.35)
         if 18.0 < y < 22.0 and 1.0 < ax < 3.2:
             colour = mix(colour, COAT_LIGHT, 0.12)                   # the shoulder blades under the wool
+        if ax > 3.4:
+            colour = mix(colour, COAT_SHADE, 0.3 + 0.25 * waist)
     else:
         if abs(z) < 0.25:
             return mix(colour, COAT_LINE, 0.4)                       # the side seam
-        if 12.0 < y < 12.5:
-            return mix(colour, COAT_LINE, 0.55)
+        colour = mix(colour, COAT_SHADE, 0.25 * waist)
     return colour
 
 
+def skirt_cut(c, x, y):
+    """The front opening: the jacket's front panels part in a V from the waist to the hem."""
+    return c["data"]["part"] == "front" and abs(x) < 0.05 + (SKIRT_TOP - y) * SKIRT_V
+
+
 def paint_skirt(face, x, y, z, c):
-    """The coat's skirt panels: folds, a pocket flap on each front panel, a stitched hem, the front opening and,
-    at the back, the centre vent. Their insides are the dark lining."""
+    """The jacket below the waist, flaring a little to the hips: a stitched hem, the front opening in a V and, at the
+    back, the centre vent. The insides are the dark lining."""
     key = k("skirt", face, x, y, z)
     ax = abs(x)
     part = c["data"]["part"]
     x0, x1, y0, y1, z0, z1 = box(c)
+    if skirt_cut(c, x, y):
+        return None
     if face == "top":
         return COAT_DEEP
     if face == "bottom":
         return COAT_LINE
     if part == "front" and face == "back" or part == "side" and inner(face, x) or part == "back" and face == "front":
         return jitter(COAT_DEEP, key, 2)                             # the lining, against the legs
+    if part == "front" and inner(face, x):
+        return COAT_DEEP
     colour = coat_tone(face, x, y, z, key)
     if y < y0 + 0.45:
         colour = mix(colour, COAT_DEEP, 0.45)                        # the hem
     elif abs(y - (y0 + 0.6)) < 0.1 and math.floor(face_ab(face, x, y, z)[0] * 4) % 2 == 0:
         colour = mix(colour, COAT_LINE, 0.5)                         # its stitching
     if part == "front" and face == "front":
-        if ax < 0.35:
-            return mix(colour, COAT_LINE, 0.55)                      # the opening between the panels
-        if 1.0 < ax < 3.5 and 8.85 < y < 9.75:                       # a pocket flap
-            if y > 9.6:
-                return COAT_LINE
-            return mix(colour, COAT_LIGHT, 0.22) if y > 9.05 else mix(colour, COAT_LINE, 0.6)
-        if abs((ax - 1.4) % 2.1 - 1.05) < 0.13 and y < 9.0:
-            colour = mix(colour, COAT_SHADE, 0.45)                   # folds
+        if ax < 0.55 + (SKIRT_TOP - y) * SKIRT_V:
+            return mix(colour, COAT_LINE, 0.5)                       # the edge of the opening
+        if abs((ax - 1.9) % 2.3 - 1.15) < 0.25 and y < SKIRT_TOP - 0.9:
+            colour = mix(colour, COAT_SHADE, 0.4)                    # folds as it flares
         if ax > 3.6:
             colour = mix(colour, COAT_SHADE, 0.25)
     elif part == "side" and outer(face, x):
-        if abs(z) < 0.1:
-            return mix(colour, COAT_LINE, 0.5)
-        if abs((z + 0.8) % 2.4 - 1.2) < 0.13 and y < 10.0:
-            colour = mix(colour, COAT_SHADE, 0.4)
+        if abs(z) < 0.25:
+            return mix(colour, COAT_LINE, 0.4)
     elif part == "back" and face == "back":
-        if ax < 0.12 and y < 9.75:
+        if ax < 0.25 and y < SKIRT_TOP - 0.6:
             return COAT_LINE                                          # the vent
-        if ax < 0.6 and y < 9.75:
+        if ax < 0.75 and y < SKIRT_TOP - 0.6:
             colour = mix(colour, COAT_SHADE, 0.35)                   # its overlap's shadow
-        if abs((ax - 1.9) % 2.2 - 1.1) < 0.13 and y < 10.0:
+        if abs((ax - 2.3) % 2.3 - 1.15) < 0.25 and y < SKIRT_TOP - 0.9:
             colour = mix(colour, COAT_SHADE, 0.4)
     return colour
 
@@ -677,37 +675,39 @@ def paint_hem(face, x, y, z, c):
     return mix(coat_tone(face, x, y, z, key, TROUSER), COAT_SHADE, 0.25)
 
 
+SHOE_MID = 2.05  # |x| of the middle of each shoe
+
+
 def paint_shoe(face, x, y, z, c):
-    """Brown oxfords: a toe cap, laces up the vamp, a dark welt and a heel."""
+    """A brown loafer's upper: the stitched apron over the top of the foot (a moccasin toe), a strap across it, a
+    dark welt where it meets the cream sole, the heel counter; the arch shows dark underneath."""
     key = k("shoe", face, x, y, z)
-    ax = abs(x)
-    lx = ax - 1.95                                                   # across the shoe from its middle
+    lx = abs(x) - SHOE_MID                                           # across the shoe from its middle
     if face == "bottom":
-        return SOLE
+        return SHOE_DARK                                             # seen in the arch, between sole and heel
     if face == "top":
         if z > -2.05:
             return SHOE_SHADE                                        # under the trouser
-        if abs(z + 3.0) < 0.12:
-            return SHOE_DARK                                         # the toe cap's seam
-        if z > -2.95 and abs(lx) < 0.9:
-            if abs(lx) > 0.62:
-                return SHOE_DARK if math.floor(z * 4) % 2 == 0 else SHOE_SHADE   # eyelets
-            return SHOE_DARK if math.floor(z * 4) % 2 == 0 else mix(SHOE_LIGHT, SHOE, 0.5)  # laces
-        return jitter(SHOE_LIGHT if z < -3.0 else SHOE, key, 3)
-    if y < 0.4:
-        return SOLE if y < 0.2 else SHOE_DARK                        # the sole and its welt
-    colour = mix(SHOE_SHADE, SHOE, smooth((y - 0.4) / 1.3))
+        if abs(lx) < 1.45 and -2.6 < z:
+            if abs(lx) < 0.35:
+                return SHOE_DARK                                     # the strap's slot
+            return mix(SHOE, SHOE_SHADE, 0.45)                       # the strap across the apron
+        if 0.95 < abs(lx) < 1.45:
+            return SHOE_DARK if math.floor(z * 4) % 2 == 0 else mix(SHOE, SHOE_DARK, 0.5)  # the apron's stitching
+        if abs(lx) < 0.95:
+            return jitter(mix(SHOE, SHOE_LIGHT, 0.55), key, 3)       # the raised apron
+        return jitter(SHOE, key, 3)
+    if y < 0.75:
+        return SHOE_DARK                                             # the welt
+    colour = mix(SHOE_SHADE, SHOE, smooth((y - 0.75) / 0.9))
     if face in ("right", "left"):
-        if z > 1.0 and y < 0.85:
-            return SHOE_DARK                                         # the heel
-        if abs(z + 3.0) < 0.12:
-            return SHOE_DARK
-        if z < -3.0:
-            colour = mix(colour, SHOE_LIGHT, 0.3)
+        if z > 1.1:
+            colour = mix(colour, SHOE_SHADE, 0.3)                    # the heel counter
+        if z < -2.4:
+            colour = mix(colour, SHOE_LIGHT, 0.35)
     elif face == "back":
-        if y < 0.85:
-            return SHOE_DARK
-        if abs(lx) < 0.12:
+        colour = mix(colour, SHOE_SHADE, 0.2)
+        if abs(lx) < 0.25:
             return SHOE_DARK                                         # the back seam
     elif face == "front":
         colour = mix(colour, SHOE_LIGHT, 0.35)
@@ -715,31 +715,60 @@ def paint_shoe(face, x, y, z, c):
 
 
 def paint_toe(face, x, y, z, c):
+    """The loafer's round toe: the apron's stitching carries on round it, its front polished."""
     key = k("toe", face, x, y, z)
-    if face == "bottom" or y < 0.2:
-        return SOLE
-    if y < 0.4:
+    lx = abs(x) - SHOE_MID
+    if face == "bottom" or y < 0.75 and face != "top":
         return SHOE_DARK
-    if face in ("top", "front"):
-        return jitter(SHOE_LIGHT, key, 3)
+    if face == "top":
+        if 0.95 < abs(lx) < 1.45:
+            return SHOE_DARK if math.floor(x * 4) % 2 == 0 else mix(SHOE, SHOE_DARK, 0.5)
+        return jitter(mix(SHOE, SHOE_LIGHT, 0.55 if abs(lx) < 0.95 else 0.2), key, 3)
+    if face == "front":
+        return jitter(mix(SHOE, SHOE_LIGHT, 0.5 if y > 1.0 else 0.2), key, 3)
     return jitter(SHOE, key, 3)
+
+
+def paint_sole(face, x, y, z, c):
+    """The thick cream sole and heel, darker along their bottom edge."""
+    key = k("sole", face, x, y, z)
+    if face == "top":
+        return SOLE_LIGHT
+    if face == "bottom":
+        return SOLE_SHADE
+    if y < c["origin"][1] + 0.2:
+        return SOLE_SHADE
+    if c["data"]["part"] == "heel" and face == "front" or c["data"]["part"] == "sole" and face == "back":
+        return mix(SOLE, SOLE_SHADE, 0.5)                            # facing the arch
+    return jitter(SOLE, key, 2)
 
 
 # ------------------------------------------------------------------ painters: the head
 def paint_core(face, x, y, z, c):
-    """The purple inside the column of rings: it shows in the gaps between them."""
+    """The purple face inside the column of rings: it shows between them, and in front round the eyes."""
     if face == "top":
         return None  # inside the hat
     if face == "bottom":
         return PURPLE_DARK
     a = face_ab(face, abs(x), y, z)[0]
-    return mix(PURPLE, PURPLE_DARK, 0.35 + 0.5 * smooth((abs(a) - 1.0) / 2.5))
+    colour = mix(PURPLE, PURPLE_DARK, 0.35 + 0.5 * smooth((abs(a) - 1.0) / 2.5))
+    if face == "front" and y > 28.5:
+        colour = mix(colour, PURPLE_DARK, 0.4 * smooth((y - 29.4) / 0.8))  # the brim's shadow over the eyes
+    return colour
+
+
+def ring_tone(face, x, y, z, colour):
+    """A ring's shading round the head: brightest toward the front left like a cylinder, darker behind."""
+    if face == "front":
+        return mix(colour, RING_SHADE, 0.4 * smooth((abs(x + 0.8) - 1.6) / 2.6))
+    if face == "back":
+        return mix(colour, RING_SHADE, 0.35)
+    return mix(colour, RING_SHADE, 0.2 + 0.25 * smooth((z + 1.0) / 4.0))
 
 
 def paint_ring(face, x, y, z, c):
     """One red ring of the head, round like a tube: its slab lit above the band round its middle and in shadow
-    under it, the band lit across its top; brightest toward the front left like a cylinder, in the brim's shadow
-    near the top."""
+    under it, the band lit across its top; in the brim's shadow near the top."""
     key = k("ring", face, x, y, z)
     x0, x1, y0, y1, z0, z1 = box(c)
     band = c["data"]["part"] == "band"
@@ -751,35 +780,23 @@ def paint_ring(face, x, y, z, c):
         return RING_DEEP if band else mix(RING_DEEP, PURPLE_DARK, 0.3)
     t = (y - y0) / (y1 - y0)
     if band:
-        colour = mix(RING, RING_LIGHT, 0.8) if t > 0.6 else RING if t > 0.25 else RING_SHADE
-        if face == "front":
-            colour = mix(colour, RING_SHADE, 0.4 * smooth((abs(x + 0.8) - 1.6) / 2.6))
-        elif face == "back":
-            colour = mix(colour, RING_SHADE, 0.35)
-        else:
-            colour = mix(colour, RING_SHADE, 0.2 + 0.25 * smooth((z + 1.0) / 4.0))
-        if y > BRIM_Y - 0.55:
-            colour = mix(colour, RING_DEEP, 0.45)
-        return lit(jitter(colour, key, 3), RING_GLOW)
+        colour = mix(RING, RING_LIGHT, 0.8) if t > 0.55 else RING if t > 0.25 else RING_SHADE
     else:
         colour = mix(RING, RING_LIGHT, 0.45) if t > 0.6 else RING_SHADE if t > 0.3 else RING_DEEP
-    if face == "front":
-        colour = mix(colour, RING_SHADE, 0.4 * smooth((abs(x + 0.8) - 1.6) / 2.6))
-    elif face == "back":
-        colour = mix(colour, RING_SHADE, 0.35)
-    else:
-        colour = mix(colour, RING_SHADE, 0.2 + 0.25 * smooth((z + 1.0) / 4.0))
+    colour = ring_tone(face, x, y, z, colour)
     if y > BRIM_Y - 0.55:
         colour = mix(colour, RING_DEEP, 0.45)                        # the brim's shadow
-    return jitter(colour, key, 3)
+    colour = jitter(colour, key, 3)
+    return lit(colour, RING_GLOW) if band else colour
 
 
-def paint_plate(face, x, y, z, c):
-    """A gold plate hanging from under the brim: a rounded bottom end, a dark rim, a groove inset from it, lit down
-    its right-hand side (the viewer's left)."""
+def paint_pillar(face, x, y, z, c):
+    """A gold pillar down one side of the face, from under the brim past the chin: two strips side by side (the
+    outer one wider and lit), a dark groove between them and a dark rim, its bottom end rounded."""
     x0, x1, y0, y1, z0, z1 = box(c)
     hw = (x1 - x0) / 2
     u = x - (x0 + x1) / 2
+    out = abs(x) - abs(x0 + x1) / 2                                  # toward the outside of the face
     if face in ("top", "bottom"):
         return None  # the brim covers its top; its bottom is rounded off
     if face in ("right", "left"):
@@ -791,58 +808,69 @@ def paint_plate(face, x, y, z, c):
         edge = hw - r
     else:
         edge = min(hw - abs(u), y1 - y)
-    key = k("plate", face, x, y, z)
+    key = k("pillar", face, x, y, z)
     if face == "back":
         return lit(GOLD_DARK, GOLD_GLOW)
-    if edge < 0.25:
+    groove = -0.1 * hw                                               # a little toward the inside
+    if edge < 0.2:
         colour = GOLD_DARK
-    elif 0.5 < edge < 0.72:
-        colour = GOLD_SHADE                                          # the inset groove
-    elif u < -0.15 * hw:
-        colour = jitter(GOLD_LIGHT, key, 3)
-    elif u > 0.45 * hw:
-        colour = jitter(GOLD_SHADE, key, 3)
+    elif abs(out - groove) < 0.14:
+        colour = GOLD_DARK                                           # between the two strips
+    elif out > groove:
+        colour = jitter(GOLD_LIGHT if out < hw - 0.5 else GOLD, key, 3)   # the outer strip, lit
     else:
-        colour = jitter(GOLD, key, 3)
+        colour = jitter(GOLD if out > groove - 0.45 else GOLD_SHADE, key, 3)  # the inner strip
     if y > BRIM_Y - 0.6:
         colour = mix(colour, GOLD_DARK, 0.5)                         # the brim's shadow
     return lit(colour, GOLD_GLOW)
 
 
-def paint_small_disc(face, x, y, z, c):
-    """The small red disc at the top of the right plate, a slit across it."""
+def paint_eye(face, x, y, z, c):
+    """A round red eye standing out of the face: a dark red rim, a bright spark at its upper left. They glow."""
     if face == "back":
-        return None
+        return None  # against the face
     if face != "front":
-        return RING_SHADE
-    sx, sy, sr = SMALL_DISC
-    u, v = x - sx, y - sy
+        return lit(RING_SHADE if face != "bottom" else RING_DEEP, EYE_GLOW)
+    u, v = x - math.copysign(EYE_X, x), y - EYE_Y
     r = math.hypot(u, v)
-    if abs(v) < 0.12:
-        return RING_DEEP
-    if r > sr - 0.18:
-        return RING_SHADE
-    return RING_LIGHT if u < 0 and v > 0 else RING
+    if math.hypot(u + 0.25, v - 0.28) < 0.17:
+        colour = EYE_SPARK
+    elif r > EYE_R - 0.2:
+        colour = EYE_RIM
+    elif r < 0.42 and v > -0.15:
+        colour = mix(EYE_RED, EYE_SPARK, 0.25)
+    elif v < -0.3:
+        colour = mix(EYE_RED, EYE_RIM, 0.35)
+    else:
+        colour = EYE_RED
+    return lit(colour, EYE_GLOW)
 
 
-def paint_ear(face, x, y, z, c):
-    """A red disc on the side of the head: a rim, then a raised boss with a vertical slit."""
+def paint_side(face, x, y, z, c):
+    """A red side piece: a short cylinder out of the side of the head at eye level, two grooves round it, a
+    domed cap on its end with a vertical slit."""
+    part = c["data"]["part"]
     if inner(face, x):
-        return None  # against the rings
-    if not outer(face, x):
-        return RING_SHADE if face != "bottom" else RING_DEEP
-    u, v = z - EAR[1], y - EAR[0]
+        return None  # against the head, or the layer before it
+    sy, sz = SIDE
+    u, v = z - sz, y - sy
+    key = k("side", face, x, y, z)
+    if not outer(face, x):                                           # round its curved side: lit from above
+        if part == "groove":
+            return RING_DEEP
+        if face == "bottom":
+            return RING_DEEP
+        return jitter(mix(RING, RING_LIGHT, 0.5) if face == "top" else RING if v > -0.3 else RING_SHADE, key, 3)
     r = math.hypot(u, v)
-    key = k("ear", face, x, y, z)
-    if c["data"]["part"] == "boss":
+    if part == "cap":
         if abs(u) < 0.13:
             return RING_DEEP                                         # the slit
-        if r > EAR_BOSS_R - 0.22:
-            return RING_SHADE
-        return jitter(RING_LIGHT if v > 0.2 and u < 0 else RING, key, 3)
-    if r > EAR_R - 0.3:
-        return RING_DEEP if v < 0 else RING_SHADE
-    return jitter(mix(RING, RING_LIGHT, 0.3) if v > 0.6 else RING, key, 3)
+        return jitter(RING_LIGHT if v > 0.15 and u < 0.1 else RING, key, 3)
+    if part == "groove":
+        return RING_DEEP
+    if r > SIDE_R - 0.2:
+        return RING_SHADE if v > 0 else RING_DEEP
+    return jitter(mix(RING, RING_LIGHT, 0.3) if v > 0.4 else RING, key, 3)
 
 
 # ------------------------------------------------------------------ painters: the hat
@@ -954,7 +982,8 @@ def arm_bones(side, sign):
 
 
 def leg_bones(side, sign):
-    """Thigh (hip pivot) -> shin (knee): the suit's trousers, a break over the brown oxford."""
+    """Thigh (hip pivot) -> shin (knee): the suit's trousers, a break over the brown loafer on its cream sole and
+    heel (the arch between them open)."""
     def m(cubes):
         return cubes if sign < 0 else [mirror_x(c) for c in cubes]
     return [
@@ -962,10 +991,12 @@ def leg_bones(side, sign):
             cube(paint_trouser, [-3.9, 6, -2], [4, 6, 4]),
         ])},
         {"name": f"{side}_shin", "parent": f"{side}_leg", "pivot": [1.9 * sign, 6, 0], "cubes": m([
-            cube(paint_trouser, [-3.9, 0, -2], [4, 6, 4]),
-            cube(paint_hem, [-4.0, 1.6, -2.1], [4.2, 0.9, 4.2]),
-            cube(paint_shoe, [-4.15, 0, -3.4], [4.2, 1.75, 5.6]),
-            cube(paint_toe, [-3.85, 0, -3.95], [3.6, 1.35, 0.6]),
+            cube(paint_trouser, [-3.9, 0.5, -2], [4, 5.5, 4]),
+            cube(paint_hem, [-4.0, 1.75, -2.1], [4.2, 0.85, 4.2]),
+            cube(paint_shoe, [-4.15, 0.5, -3.4], [4.2, 1.35, 5.6]),
+            cube(paint_toe, [-3.85, 0.5, -3.95], [3.6, 1.0, 0.6]),
+            cube(paint_sole, [-4.25, 0, -4.05], [4.35, 0.5, 4.1], part="sole"),
+            cube(paint_sole, [-4.2, 0, 0.8], [4.3, 0.55, 1.5], part="heel"),
         ])},
     ]
 
@@ -1001,17 +1032,18 @@ def build_bones():
                                  {"front": HD}))
     bones.append({"name": "body", "parent": "root", "pivot": [0, 12, 0], "cubes": body})
 
-    # ---- the coat's skirt: two front panels (each wrapping round the outside of its thigh) and a back panel, hung
-    # from the waist and flaring a little, so the legs have room
+    # ---- the jacket below the waist: two front panels (each wrapping round the outside of its thigh) and a back
+    # panel, hung from the waist and flaring out to the hips, so the legs have room
     for side, sign in (("right", -1), ("left", 1)):
-        panel = [cube(paint_skirt, [-4.35, 5.25, -2.6], [4.3, SKIRT_TOP - 5.25, 0.5], part="front"),
-                 cube(paint_skirt, [-4.45, 5.25, -2.6], [0.5, SKIRT_TOP - 5.25, 5.2], part="side")]
+        panel = [cube(paint_skirt, [-4.35, SKIRT_FRONT, -2.6], [4.3, SKIRT_TOP - SKIRT_FRONT, 0.5], part="front"),
+                 cube(paint_skirt, [-4.45, SKIRT_FRONT, -2.6], [0.5, SKIRT_TOP - SKIRT_FRONT, 5.2], part="side")]
         if sign > 0:
             panel = [mirror_x(c) for c in panel]
         bones.append({"name": f"{side}_coat", "parent": "body", "pivot": [2.2 * sign, SKIRT_TOP, -2.35],
-                      "rotation": [-2, 0, -2 * sign], "cubes": panel})
-    bones.append({"name": "coat_back", "parent": "body", "pivot": [0, SKIRT_TOP, 2.35], "rotation": [3, 0, 0],
-                  "cubes": [cube(paint_skirt, [-4.45, 5.0, 2.1], [8.9, SKIRT_TOP - 5.0, 0.5], part="back")]})
+                      "rotation": [-6, 0, -5 * sign], "cubes": panel})
+    bones.append({"name": "coat_back", "parent": "body", "pivot": [0, SKIRT_TOP, 2.35], "rotation": [6, 0, 0],
+                  "cubes": [cube(paint_skirt, [-4.45, SKIRT_BACK, 2.1], [8.9, SKIRT_TOP - SKIRT_BACK, 0.5],
+                                 part="back")]})
 
     # ---- the scarf: a thick wrap over the shoulders, a roll under it, the knot, and its two ends
     bones.append({"name": "scarf", "parent": "body", "pivot": [0, 23, 0], "cubes": [
@@ -1026,22 +1058,29 @@ def build_bones():
     bones.append(segment("scarf_end_left", (1.45, 20.9, -3.35), (2.25, 18.1, -2.85), 2.4, 0.55, paint_scarf_end,
                          normal=(0, 0, -1), hd={"top": HD}, parent="scarf"))
 
-    # ---- the head: purple inside a column of red rings, the gold plates in front, red discs on its sides
+    # ---- the head: purple inside a column of red rings; in front the face: two gold pillars, two round red eyes
+    # under the brim, the rings running across under them, the chin; red side pieces at eye level
     head = [cube(paint_core, [-CORE, 24, -CORE], [2 * CORE, 7.5, 2 * CORE])]
-    for y0, h, out in RINGS:
-        w = CORE + out
-        head.append(cube(paint_ring, [-w, y0, -w], [2 * w, h, 2 * w], part="slab"))
-        w += RING_BULGE
-        head.append(cube(paint_ring, [-w, y0 + h * 0.25, -w], [2 * w, h * 0.5, 2 * w], part="band"))
-    for x0, x1 in PLATES:
-        head.append(cube(paint_plate, [x0, PLATE_BOTTOM, PLATE_Z[0]], [x1 - x0, BRIM_Y - PLATE_BOTTOM,
-                                                                        PLATE_Z[1] - PLATE_Z[0]], {"front": HD}))
-    sx, sy, sr = SMALL_DISC
-    head += disc_slabs(paint_small_disc, (sx, sy), sr, RING_FRONT, 0.75, "z", "disc", "front")
+    for y0, h, out, whole in RINGS:
+        for w, part, yb, hb in ((CORE + out, "slab", y0, h), (CORE + out + RING_BULGE, "band", y0 + h * 0.25, h * 0.5)):
+            if whole:
+                head.append(cube(paint_ring, [-w, yb, -w], [2 * w, hb, 2 * w], part=part))
+            else:   # round the sides and back only
+                head.append(cube(paint_ring, [-w, yb, CORE], [2 * w, hb, w - CORE], part=part))
+                head += both(cube(paint_ring, [-w, yb, RING_OPEN_Z], [w - CORE, hb, CORE - RING_OPEN_Z], part=part))
+    for x0, x1 in PILLARS:
+        head.append(cube(paint_pillar, [x0, PILLAR_BOTTOM, PILLAR_Z[0]],
+                         [x1 - x0, BRIM_Y - PILLAR_BOTTOM, PILLAR_Z[1] - PILLAR_Z[0]], {"front": HD}))
     for sign in (-1, 1):
-        ear = disc_slabs(paint_ear, EAR, EAR_R, -EAR_X, 0.6, "x", "rim", "right") + \
-            disc_slabs(paint_ear, EAR, EAR_BOSS_R, -EAR_X - 0.6, 0.5, "x", "boss", "right")
-        head += ear if sign < 0 else [mirror_x(c) for c in ear]
+        cx = EYE_X * sign
+        for r, front in ((EYE_R, EYE_FRONT), (0.55, EYE_FRONT - 0.2)):
+            for w, h in circle_slabs(r):
+                head.append(cube(paint_eye, [cx - w, EYE_Y - h, front], [2 * w, 2 * h, -CORE - front], {"front": HD}))
+    side, x_from = [], -(CORE + 0.5)
+    for r, depth, part in SIDE_LAYERS:
+        side += disc_slabs(paint_side, SIDE, r, x_from, depth, "x", part, "right")
+        x_from -= depth
+    head += side + [mirror_x(c) for c in side]
     bones.append({"name": "head", "parent": "body", "pivot": [0, 24, 0], "cubes": head})
 
     # ---- the bowler (its own bone, so it can be tipped)
@@ -1281,7 +1320,7 @@ def main():
     details = [render(GEO_OUT, TEX_OUT, 75, px_per_block=600, size=(360, 400), focus_y=0.8),
                render(GEO_OUT, TEX_OUT, 25, px_per_block=900, size=(360, 400), focus_y=0.9),
                render(GEO_OUT, TEX_OUT, 15, px_per_block=700, size=(360, 400), focus_y=1.36),
-               render(GEO_OUT, TEX_OUT, 30, px_per_block=420, size=(360, 400), focus_y=0.2, view_pitch=-15)]
+               render(GEO_OUT, TEX_OUT, 35, px_per_block=650, size=(360, 400), focus_y=0.12, view_pitch=-25)]
     geo_preview.contact_sheet(details, ["the cane in the fist", "a brooch", "the scarf", "the shoes"]).save(
         os.path.join(PREVIEW_DIR, "details.png"))
 
