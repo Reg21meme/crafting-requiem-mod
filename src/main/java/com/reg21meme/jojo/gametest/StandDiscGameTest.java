@@ -7,6 +7,9 @@ import com.reg21meme.jojo.config.ModCommonConfig;
 import com.reg21meme.jojo.item.StandDiscItem;
 import com.reg21meme.jojo.registry.ModItems;
 import com.reg21meme.jojo.registry.ModStands;
+import com.reg21meme.jojo.stand.AbilityInput;
+import com.reg21meme.jojo.stand.AbilitySlot;
+import com.reg21meme.jojo.stand.StandAbilities;
 import com.reg21meme.jojo.stand.StandDiscs;
 import com.reg21meme.jojo.stand.StandManager;
 import com.reg21meme.jojo.stand.StandTier;
@@ -106,6 +109,33 @@ public class StandDiscGameTest {
         helper.assertTrue(player.getMainHandItem().getItem() == StandDiscs.disc(madeInHeaven).getItem(),
                 "the Empty Disc should now be Made in Heaven's: " + player.getMainHandItem());
         helper.assertTrue(player.getInventory().countItem(ModItems.EMPTY_STAND_DISC.get()) == 0, "the Empty Disc is used");
+        removePlayer(helper, player);
+        helper.succeed();
+    }
+
+    /** Switching Stands, with a disc or the Empty Disc and back, never gets an ability off its cooldown. */
+    @GameTest(template = "empty_3x3x3")
+    public static void cooldownsCarryOverToTheNextStand(GameTestHelper helper) {
+        ServerPlayer player = survivalPlayer(helper);
+        StandType kingCrimson = ModStands.KING_CRIMSON.get();
+        StandType madeInHeaven = ModStands.MADE_IN_HEAVEN.get();
+        StandManager.giveStand(player, kingCrimson);
+        StandAbilities.startCooldown(player, AbilitySlot.ABILITY_1); // Donut Punch, 12 s
+        long ready = StandManager.data(player).cooldownReadyAt(AbilitySlot.ABILITY_1);
+        helper.assertTrue(ready > helper.getLevel().getGameTime(), "Donut Punch should be cooling down");
+        use(player, StandDiscs.disc(madeInHeaven));
+        helper.assertTrue(StandManager.getStand(player).orElse(null) == madeInHeaven, "they should have Made in Heaven");
+        helper.assertTrue(StandManager.data(player).cooldownReadyAt(AbilitySlot.ABILITY_1) == ready, "Z's cooldown should carry over");
+        StandManager.toggleSummon(player);
+        helper.assertTrue(StandAbilities.use(player, AbilitySlot.ABILITY_1, AbilityInput.NONE) == StandAbilities.Result.ON_COOLDOWN,
+                "Accelerated Rush should still be on Donut Punch's cooldown");
+        helper.assertTrue(StandManager.data(player).cooldownReadyAt(AbilitySlot.ABILITY_2) <= helper.getLevel().getGameTime(),
+                "X wasn't on cooldown, so it shouldn't be now");
+        // stored in the Empty Disc and back: still cooling down
+        use(player, new ItemStack(ModItems.EMPTY_STAND_DISC.get()));
+        use(player, StandDiscs.disc(kingCrimson));
+        helper.assertTrue(StandManager.data(player).cooldownReadyAt(AbilitySlot.ABILITY_1) == ready,
+                "Z's cooldown should survive the Empty Disc");
         removePlayer(helper, player);
         helper.succeed();
     }

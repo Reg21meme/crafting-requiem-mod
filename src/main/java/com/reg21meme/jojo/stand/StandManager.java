@@ -40,21 +40,23 @@ public final class StandManager {
         return data(player).standType();
     }
 
-    /** Gives the player a Stand, replacing any Stand they had. */
+    /**
+     * Gives the player a Stand, replacing any Stand they had. Its slots' cooldowns carry over (the user's ask: switching
+     * Stands mid-fight, with a disc, mustn't get anyone's abilities back): a Z still cooling down is the new Stand's Z.
+     * {@code /jojo stand cooldowns reset} clears them.
+     */
     public static void giveStand(ServerPlayer player, StandType type) {
         StandAbilities.stopToggles(player);
         removeSummoned(player);
         data(player).setStandId(type.id());
-        data(player).clearCooldowns();
         sync(player);
     }
 
-    /** Takes the player's Stand away. */
+    /** Takes the player's Stand away. The cooldowns stay, for whatever Stand they take in next. */
     public static void clearStand(ServerPlayer player) {
         StandAbilities.stopToggles(player);
         removeSummoned(player);
         data(player).setStandId(null);
-        data(player).clearCooldowns();
         sync(player);
     }
 
