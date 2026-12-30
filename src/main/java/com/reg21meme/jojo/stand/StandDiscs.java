@@ -14,6 +14,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.npc.WanderingTrader;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.trading.ItemCost;
@@ -100,13 +101,29 @@ public final class StandDiscs {
     }
 
     /**
+     * One disc of {@code used} turns into {@code into} (the Stand that went into it; empty = it's used up): in the hand
+     * if it was the last one, else into the inventory (or dropped when that's full). Returns what the hand holds now.
+     * The same in creative: vanilla's {@code consume} and {@code ItemUtils.createFilledResult} keep the used item there,
+     * so a disc gave its Stand and stayed, and a swap handed out a second disc (the user's ask: a disc always changes).
+     */
+    public static ItemStack turnInto(ItemStack used, Player player, ItemStack into) {
+        used.shrink(1);
+        if (used.isEmpty()) {
+            return into;
+        }
+        if (!into.isEmpty() && !player.getInventory().add(into)) {
+            player.drop(into, false);
+        }
+        return used;
+    }
+
+    /**
      * Adds the trader's disc offers, after his own (from {@code WanderingTraderMixin}, once, when his offers are made):
-     * one random Stand's disc and the Empty Discs.
+     * every Stand's disc, in the order of their numbers (the user's ask), and the Empty Discs.
      */
     public static void addTrades(WanderingTrader trader, MerchantOffers offers) {
-        List<? extends StandType> stands = ModStands.STANDS.getEntries().stream().map(DeferredHolder::get).toList();
-        if (!stands.isEmpty()) {
-            StandType type = stands.get(trader.getRandom().nextInt(stands.size()));
+        for (DeferredHolder<StandType, ? extends StandType> holder : ModStands.STANDS.getEntries()) {
+            StandType type = holder.get();
             offers.add(new MerchantOffer(new ItemCost(Items.EMERALD_BLOCK, price(type.tier())), disc(type),
                     STAND_DISC_USES, 1, 0f));
         }

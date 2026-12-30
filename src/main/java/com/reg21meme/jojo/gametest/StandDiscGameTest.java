@@ -42,7 +42,7 @@ public class StandDiscGameTest {
         ServerPlayer player = helper.makeMockServerPlayerInLevel();
         Vec3 pos = helper.absoluteVec(new Vec3(1.5, 1, 1.5));
         player.moveTo(pos.x, pos.y, pos.z, 0f, 0f);
-        player.setGameMode(GameType.SURVIVAL); // mock players start in creative, which never uses up the disc
+        player.setGameMode(GameType.SURVIVAL); // mock players start in creative
         return player;
     }
 
@@ -86,6 +86,30 @@ public class StandDiscGameTest {
         helper.succeed();
     }
 
+    /** In creative too, a disc changes: it is used up or turns into the old Stand's disc, never handing out a copy. */
+    @GameTest(template = "empty_3x3x3")
+    public static void discsChangeInCreativeToo(GameTestHelper helper) {
+        ServerPlayer player = survivalPlayer(helper);
+        player.setGameMode(GameType.CREATIVE);
+        StandType kingCrimson = ModStands.KING_CRIMSON.get();
+        StandType madeInHeaven = ModStands.MADE_IN_HEAVEN.get();
+        use(player, StandDiscs.disc(kingCrimson));
+        helper.assertTrue(StandManager.getStand(player).orElse(null) == kingCrimson, "they should have King Crimson");
+        helper.assertTrue(count(player, kingCrimson) == 0, "the disc should be used up: " + player.getMainHandItem());
+        use(player, StandDiscs.disc(madeInHeaven));
+        helper.assertTrue(StandManager.getStand(player).orElse(null) == madeInHeaven, "they should have Made in Heaven");
+        helper.assertTrue(player.getMainHandItem().getItem() == StandDiscs.disc(kingCrimson).getItem(),
+                "the disc used should now be King Crimson's: " + player.getMainHandItem());
+        helper.assertTrue(count(player, madeInHeaven) == 0 && count(player, kingCrimson) == 1, "no copies");
+        use(player, new ItemStack(ModItems.EMPTY_STAND_DISC.get()));
+        helper.assertTrue(StandManager.getStand(player).isEmpty(), "they should have no Stand now");
+        helper.assertTrue(player.getMainHandItem().getItem() == StandDiscs.disc(madeInHeaven).getItem(),
+                "the Empty Disc should now be Made in Heaven's: " + player.getMainHandItem());
+        helper.assertTrue(player.getInventory().countItem(ModItems.EMPTY_STAND_DISC.get()) == 0, "the Empty Disc is used");
+        removePlayer(helper, player);
+        helper.succeed();
+    }
+
     @GameTest(template = "empty_3x3x3")
     public static void aDiscOfYourOwnStandDoesNothing(GameTestHelper helper) {
         ServerPlayer player = survivalPlayer(helper);
@@ -125,12 +149,16 @@ public class StandDiscGameTest {
         WanderingTrader trader = helper.spawnWithNoFreeWill(EntityType.WANDERING_TRADER, new Vec3(1.5, 1, 1.5));
         List<MerchantOffer> offers = trader.getOffers();
         List<MerchantOffer> discs = offers.stream().filter(offer -> offer.getResult().getItem() instanceof StandDiscItem).toList();
-        helper.assertTrue(discs.size() == 1, "one Stand's disc should be for sale, not " + discs.size());
-        MerchantOffer disc = discs.get(0);
-        StandType stand = ((StandDiscItem) disc.getResult().getItem()).stand();
-        helper.assertTrue(disc.getBaseCostA().is(Items.EMERALD_BLOCK) && disc.getBaseCostA().getCount() == StandDiscs.price(stand.tier()),
-                "the disc should cost " + StandDiscs.price(stand.tier()) + " emerald blocks: " + disc.getBaseCostA());
-        helper.assertTrue(disc.getMaxUses() == StandDiscs.STAND_DISC_USES, "the disc should sell once");
+        List<StandType> stands = ModStands.STANDS.getEntries().stream().map(holder -> (StandType) holder.get()).toList();
+        helper.assertTrue(discs.size() == stands.size(), "every Stand's disc should be for sale, not " + discs.size());
+        for (int i = 0; i < stands.size(); i++) {
+            MerchantOffer disc = discs.get(i);
+            StandType stand = ((StandDiscItem) disc.getResult().getItem()).stand();
+            helper.assertTrue(stand == stands.get(i), "the discs should be in the order of their numbers");
+            helper.assertTrue(disc.getBaseCostA().is(Items.EMERALD_BLOCK) && disc.getBaseCostA().getCount() == StandDiscs.price(stand.tier()),
+                    "the disc should cost " + StandDiscs.price(stand.tier()) + " emerald blocks: " + disc.getBaseCostA());
+            helper.assertTrue(disc.getMaxUses() == StandDiscs.STAND_DISC_USES, "the disc should sell once");
+        }
         List<MerchantOffer> empty = offers.stream().filter(offer -> offer.getResult().is(ModItems.EMPTY_STAND_DISC.get())).toList();
         helper.assertTrue(empty.size() == 1 && empty.get(0).getBaseCostA().is(Items.EMERALD_BLOCK)
                         && empty.get(0).getBaseCostA().getCount() == ModCommonConfig.EMPTY_STAND_DISC_PRICE.get(),

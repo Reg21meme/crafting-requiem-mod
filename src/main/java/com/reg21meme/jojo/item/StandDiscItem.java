@@ -15,14 +15,13 @@ import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.ItemUtils;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 
 /**
  * A Stand's disc ("King Crimson Disc", "No. 1 · Tier A"). Right click takes its Stand in: with no Stand you get it and
- * the disc is used up; with another Stand you swap, and the one you had goes back into its own disc, in your hand or
- * inventory. A disc of the Stand you already have does nothing.
+ * the disc is used up; with another Stand you swap, and the one you had goes into the disc you used (it becomes that
+ * Stand's disc). A disc of the Stand you already have does nothing. The same in creative ({@link StandDiscs#turnInto}).
  */
 public class StandDiscItem extends Item {
     private final Supplier<? extends StandType> stand;
@@ -51,12 +50,11 @@ public class StandDiscItem extends Item {
         StandManager.giveStand(serverPlayer, type);
         player.awardStat(Stats.ITEM_USED.get(this));
         if (current.isEmpty()) {
-            stack.consume(1, player);
             player.displayClientMessage(Component.translatable("message.craftingrequiem.disc.took_in", type.displayName()), true);
-            return InteractionResultHolder.success(stack);
+            return InteractionResultHolder.success(StandDiscs.turnInto(stack, player, ItemStack.EMPTY));
         }
-        // the Stand they had goes into its disc: in the hand if the disc used was the last one, else the inventory
-        ItemStack result = ItemUtils.createFilledResult(stack, player, StandDiscs.disc(current.get()), false);
+        // the Stand they had goes into the disc used: it becomes that Stand's disc
+        ItemStack result = StandDiscs.turnInto(stack, player, StandDiscs.disc(current.get()));
         player.displayClientMessage(Component.translatable("message.craftingrequiem.disc.swapped", type.displayName(),
                 current.get().displayName()), true);
         return InteractionResultHolder.success(result);

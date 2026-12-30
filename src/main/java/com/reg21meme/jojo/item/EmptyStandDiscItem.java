@@ -14,13 +14,12 @@ import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.ItemUtils;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 
 /**
  * An Empty Disc: right click stores your Stand in it. You no longer have a Stand, and the disc becomes that Stand's
- * disc (in your hand, or your inventory if you held several). Does nothing without a Stand.
+ * disc (in your hand, or your inventory if you held several), in creative too. Does nothing without a Stand.
  */
 public class EmptyStandDiscItem extends Item {
     public EmptyStandDiscItem(Properties properties) {
@@ -41,7 +40,7 @@ public class EmptyStandDiscItem extends Item {
         StandManager.clearStand(serverPlayer);
         player.awardStat(Stats.ITEM_USED.get(this));
         player.displayClientMessage(Component.translatable("message.craftingrequiem.disc.stored", current.get().displayName()), true);
-        return InteractionResultHolder.success(ItemUtils.createFilledResult(stack, player, StandDiscs.disc(current.get()), false));
+        return InteractionResultHolder.success(StandDiscs.turnInto(stack, player, StandDiscs.disc(current.get())));
     }
 
     @Override
