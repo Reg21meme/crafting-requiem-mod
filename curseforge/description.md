@@ -1,6 +1,6 @@
 # Crafting Requiem
 
-A JoJo's Bizarre Adventure inspired mod: get a Stand and fight with its powers.
+A JoJo's Bizarre Adventure inspired mod: get a Stand and fight with its powers. This mod's de
 
 > **This mod is in beta.** Expect bugs. If you find one(or have ideas/advice) please leave it in the comments!
 
@@ -44,4 +44,4 @@ Minecraft 1.21.1, NeoForge and GeckoLib.
 
 ---
 
-*Unofficial fan-made mod, not affiliated with JoJo's Bizarre Adventure. *
+*Unofficial fan-made mod, not affiliated with JoJo's Bizarre Adventure. Araki-sensei, please don't sue me. If you do, I'll just use King Crimson to skip the court date.*
