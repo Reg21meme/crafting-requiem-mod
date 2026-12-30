@@ -407,8 +407,8 @@ IMPORTS = [
         (PUCCI, "rush_voice2", section(264.3, 266.65)),  # 4:24.300-4:26.650 (the user's times)
     ]),
     Import("made_in_heaven.world_voice", "made_in_heaven", VOICE_LUFS, [
-        ("made_in_heaven/mih_c_1.mp3", "world_voice1"),
-        ("made_in_heaven/mih_c_2.mp3", "world_voice2"),
+        (PUCCI, "world_voice1", section(224.091, 225.747)),  # 3:44.091-3:45.747 (the user's times)
+        (PUCCI, "world_voice2", section(266.482, 268.288)),  # 4:26.482-4:28.288 (the user's times)
     ]),
     Import("made_in_heaven.reset_voice", "made_in_heaven", VOICE_LUFS, [
         ("made_in_heaven/mih_v_1.mp3", "reset_voice1"),
