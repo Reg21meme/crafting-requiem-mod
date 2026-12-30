@@ -357,7 +357,7 @@ Pucci's final Stand, built around speeding up time. The kit was planned in an ea
 6. ~~Epitaph~~ (done with Donut Punch, GameTests pass; HUD face and forehead pupils that look around; with its sounds)
 7. ~~Time Erase core: capture, invisible/immune, speed/jump, snap-back, restrictions~~ (done, GameTests pass; with its sounds)
 8. ~~Time Erase visuals pass 1: shader, glow through walls, silhouettes~~ (done)
-9. Cooldown HUD
+9. Cooldown HUD (**don't suggest it**: the user said to forget it; only if they bring it up)
    - Each ability's icon shows the letter of its key (Z, X, C, V), except special abilities, which get custom icons (Epitaph, time stop, ...).
    - King Crimson's Block icon: a picture of Minecraft Steve's upper torso, seen from the side, doing a block.
    - No timer for the left click (the basic attack).
