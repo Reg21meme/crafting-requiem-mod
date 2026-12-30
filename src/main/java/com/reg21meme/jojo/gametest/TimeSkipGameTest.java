@@ -168,7 +168,9 @@ public class TimeSkipGameTest {
                 && loaded.cooldownReadyAt(AbilitySlot.ULTIMATE) == 4L, "old slot names were not read");
         helper.assertTrue(ModStands.KING_CRIMSON.getId().equals(loaded.standId()), "the Stand was lost");
         Tag resaved = StandData.CODEC.encodeStart(NbtOps.INSTANCE, loaded).getOrThrow();
-        helper.assertTrue(resaved instanceof CompoundTag tag && tag.getCompound("cooldowns").contains("ultimate"),
+        // now saved per Stand (StandData: each Stand keeps its own cooldowns)
+        helper.assertTrue(resaved instanceof CompoundTag tag
+                        && tag.getCompound("stand_cooldowns").getCompound(ModStands.KING_CRIMSON.getId().toString()).contains("ultimate"),
                 "not saved under the new names: " + resaved);
         helper.succeed();
     }

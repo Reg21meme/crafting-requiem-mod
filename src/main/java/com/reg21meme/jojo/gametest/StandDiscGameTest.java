@@ -10,6 +10,7 @@ import com.reg21meme.jojo.registry.ModStands;
 import com.reg21meme.jojo.stand.AbilityInput;
 import com.reg21meme.jojo.stand.AbilitySlot;
 import com.reg21meme.jojo.stand.StandAbilities;
+import com.reg21meme.jojo.stand.StandData;
 import com.reg21meme.jojo.stand.StandDiscs;
 import com.reg21meme.jojo.stand.StandManager;
 import com.reg21meme.jojo.stand.StandTier;
@@ -31,6 +32,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.trading.MerchantOffer;
 import net.minecraft.world.level.GameType;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtOps;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -113,31 +116,57 @@ public class StandDiscGameTest {
         helper.succeed();
     }
 
-    /** Switching Stands, with a disc or the Empty Disc and back, never gets an ability off its cooldown. */
+    /**
+     * Each Stand keeps its own cooldowns (the user's ask): a V used on Made in Heaven leaves King Crimson's V free, and
+     * switching back (a disc, or the Empty Disc and a disc) finds Made in Heaven's V still cooling down.
+     */
     @GameTest(template = "empty_3x3x3")
-    public static void cooldownsCarryOverToTheNextStand(GameTestHelper helper) {
+    public static void eachStandKeepsItsOwnCooldowns(GameTestHelper helper) {
         ServerPlayer player = survivalPlayer(helper);
         StandType kingCrimson = ModStands.KING_CRIMSON.get();
         StandType madeInHeaven = ModStands.MADE_IN_HEAVEN.get();
-        StandManager.giveStand(player, kingCrimson);
+        long now = helper.getLevel().getGameTime();
+        StandManager.giveStand(player, madeInHeaven);
+        StandAbilities.startCooldown(player, AbilitySlot.ULTIMATE); // Universe Reset, 60 s
+        long ready = StandManager.data(player).cooldownReadyAt(AbilitySlot.ULTIMATE);
+        helper.assertTrue(ready > now, "Universe Reset should be cooling down");
+        use(player, StandDiscs.disc(kingCrimson));
+        helper.assertTrue(StandManager.getStand(player).orElse(null) == kingCrimson, "they should have King Crimson");
+        helper.assertTrue(StandManager.data(player).cooldownReadyAt(AbilitySlot.ULTIMATE) <= now,
+                "King Crimson's V should be free: Made in Heaven used its own");
         StandAbilities.startCooldown(player, AbilitySlot.ABILITY_1); // Donut Punch, 12 s
-        long ready = StandManager.data(player).cooldownReadyAt(AbilitySlot.ABILITY_1);
-        helper.assertTrue(ready > helper.getLevel().getGameTime(), "Donut Punch should be cooling down");
+        long kingCrimsonReady = StandManager.data(player).cooldownReadyAt(AbilitySlot.ABILITY_1);
+        // back to Made in Heaven: its V still cooling down, its Z free
         use(player, StandDiscs.disc(madeInHeaven));
-        helper.assertTrue(StandManager.getStand(player).orElse(null) == madeInHeaven, "they should have Made in Heaven");
-        helper.assertTrue(StandManager.data(player).cooldownReadyAt(AbilitySlot.ABILITY_1) == ready, "Z's cooldown should carry over");
+        helper.assertTrue(StandManager.data(player).cooldownReadyAt(AbilitySlot.ULTIMATE) == ready,
+                "Made in Heaven's V should still be cooling down from its first use");
+        helper.assertTrue(StandManager.data(player).cooldownReadyAt(AbilitySlot.ABILITY_1) <= now,
+                "Made in Heaven's Z should be free: King Crimson used its own");
         StandManager.toggleSummon(player);
-        helper.assertTrue(StandAbilities.use(player, AbilitySlot.ABILITY_1, AbilityInput.NONE) == StandAbilities.Result.ON_COOLDOWN,
-                "Accelerated Rush should still be on Donut Punch's cooldown");
-        helper.assertTrue(StandManager.data(player).cooldownReadyAt(AbilitySlot.ABILITY_2) <= helper.getLevel().getGameTime(),
-                "X wasn't on cooldown, so it shouldn't be now");
-        // stored in the Empty Disc and back: still cooling down
+        helper.assertTrue(StandAbilities.use(player, AbilitySlot.ULTIMATE, AbilityInput.NONE) == StandAbilities.Result.ON_COOLDOWN,
+                "Universe Reset should be refused");
+        // stored in the Empty Disc and back to King Crimson: its Z still cooling down
         use(player, new ItemStack(ModItems.EMPTY_STAND_DISC.get()));
         use(player, StandDiscs.disc(kingCrimson));
-        helper.assertTrue(StandManager.data(player).cooldownReadyAt(AbilitySlot.ABILITY_1) == ready,
-                "Z's cooldown should survive the Empty Disc");
+        helper.assertTrue(StandManager.data(player).cooldownReadyAt(AbilitySlot.ABILITY_1) == kingCrimsonReady,
+                "King Crimson's Z should still be cooling down");
+        // a player saved before each Stand had its own: those were the Stand they had then
+        StandData old = StandData.CODEC.parse(NbtOps.INSTANCE, oldSave(kingCrimson, 12345L)).getOrThrow();
+        helper.assertTrue(old.cooldownReadyAt(AbilitySlot.ABILITY_1) == 12345L, "an old save's cooldown should load");
+        StandData again = StandData.CODEC.parse(NbtOps.INSTANCE, StandData.CODEC.encodeStart(NbtOps.INSTANCE, old).getOrThrow())
+                .getOrThrow();
+        helper.assertTrue(again.cooldownReadyAt(AbilitySlot.ABILITY_1) == 12345L, "and be saved the new way");
         removePlayer(helper, player);
         helper.succeed();
+    }
+
+    private static CompoundTag oldSave(StandType stand, long readyAt) {
+        CompoundTag cooldowns = new CompoundTag();
+        cooldowns.putLong(AbilitySlot.ABILITY_1.getSerializedName(), readyAt);
+        CompoundTag tag = new CompoundTag();
+        tag.putString("stand", stand.id().toString());
+        tag.put("cooldowns", cooldowns);
+        return tag;
     }
 
     @GameTest(template = "empty_3x3x3")
