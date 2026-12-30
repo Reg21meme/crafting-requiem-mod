@@ -2,7 +2,7 @@
 
 A JoJo's Bizarre Adventure inspired mod: get a Stand and fight with its powers.
 
-> **This mod is in beta.** Expect bugs. If you find one, or have ideas or advice, please leave it in the comments!
+> **This mod is in beta.** Expect bugs. If you find one(or have ideas/advice) please leave it in the comments!
 
 ## Stands so far
 
@@ -32,7 +32,7 @@ More are on the way.
 - C: Accelerated World
 - V: Universe Reset
 
-You can change any key in Controls, under *Crafting Requiem*.
+You can change keys in Controls, under *Crafting Requiem*.
 
 ## Getting a Stand
 
@@ -44,4 +44,4 @@ Minecraft 1.21.1, NeoForge and GeckoLib.
 
 ---
 
-*Unofficial fan-made mod, not affiliated with JoJo's Bizarre Adventure, Mojang or Microsoft.*
+*Unofficial fan-made mod, not affiliated with JoJo's Bizarre Adventure. *
