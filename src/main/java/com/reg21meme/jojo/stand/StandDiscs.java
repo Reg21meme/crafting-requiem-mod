@@ -43,7 +43,7 @@ public final class StandDiscs {
      */
     private static final Map<String, Integer> LINES = Map.of("king_crimson", 3, "made_in_heaven", 3);
     /** "trader.craftingrequiem.stand_disc.N": for a Stand he has no lines of its own for. */
-    private static final int GENERIC_LINES = 3;
+    private static final int GENERIC_LINES = 2;
     /** "trader.craftingrequiem.empty_stand_disc.N". */
     private static final int EMPTY_LINES = 2;
 
