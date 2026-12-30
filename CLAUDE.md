@@ -77,6 +77,7 @@ Wandering Traders sell Stand Discs (`stand/StandDiscs`, `item/StandDiscItem`, `i
 
 ## Commands (Windows, from the repo root)
 - Build: `.\gradlew.bat build --console=plain`
+- **Release jar:** the build writes `build/libs/craftingrequiem-<minecraft version>-<mod version>.jar` (e.g. `craftingrequiem-1.21.1-0.1.0.jar`; the user's naming: lowercase, set by the `jar` task's `archiveVersion`). The version is `mod_version` in `gradle.properties` (0.1.0 the first release; 0.1.x fixes, 0.x.0 new features such as a Stand, 1.0.0 when complete).
 - Play: `.\gradlew.bat runClient --console=plain`
 - Headless tests: `.\gradlew.bat runGameTestServer --console=plain`. **With the game open**, add `"-PtestDir=run-gametest"` (quoted in PowerShell): the test server then runs in `run-gametest/` (git-ignored) with a fresh config of defaults, so it never touches `run/config`. Look for the line **`All N required tests passed`**. A mod load failure can still exit 0, so don't trust the exit code alone.
 - Log: `run/logs/latest.log`. Crash reports: `run/crash-reports/`.
