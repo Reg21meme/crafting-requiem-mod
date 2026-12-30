@@ -5,8 +5,9 @@ the game draws them, glowing parts and all), the Stand Disc's chrome, Epitaph's 
 Nothing is copied from the anime or the manga: the symbols are the mod's.
 
 Run from the repo root:  python tools/logo/make_logo.py [keys, e.g. AC or 135]
-Writes curseforge/icon_candidates/icon_<key>_<name>.png, and compare.png (A-F) and compare_arrow.png (1-5, the Stand
-Arrow between a C and an R): each candidate at the sizes CurseForge shows it, on dark and light pages. The picked one is copied to curseforge/icon.png by hand.
+Writes previews/logo/icon_<key>_<name>.png, and compare.png (A-F) and compare_arrow.png (1-5, the Stand Arrow between
+a C and an R): each candidate at the sizes CurseForge shows it, on dark and light pages. The user's pick (PICKED) is
+also written to curseforge/icon.png, the only icon kept in the repo.
 Needs Pillow + numpy, and the Windows fonts (Yu Gothic Bold for the menacing ゴ).
 """
 import json
@@ -27,7 +28,9 @@ import make_racing_clock as clock  # noqa: E402
 import make_stand_disc as disc_art  # noqa: E402
 
 ASSETS = os.path.join(ROOT, "src", "main", "resources", "assets", "craftingrequiem")
-OUT = os.path.join(ROOT, "curseforge", "icon_candidates")
+OUT = os.path.join(ROOT, "previews", "logo")
+ICON = os.path.join(ROOT, "curseforge", "icon.png")
+PICKED = "3"  # the user's pick: the Stand Arrow in an inventory slot, with gold letters
 S = 512  # the icon's size (CurseForge wants a square of at least 400)
 SS = 2  # the Stands are rendered this many times bigger and averaged down
 KEY = (255, 0, 255)
@@ -921,6 +924,9 @@ def main():
         img = to_image(make())
         img.save(os.path.join(OUT, f"icon_{letter}_{name}.png"), optimize=True)
         print("wrote", f"icon_{letter}_{name}.png")
+        if letter == PICKED:
+            img.save(ICON, optimize=True)
+            print("wrote", os.path.relpath(ICON, ROOT))
     for sheet, keys in SHEETS.items():
         if not any(k in only for k in keys):
             continue
