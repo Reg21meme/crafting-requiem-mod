@@ -108,6 +108,66 @@ Okuyasu's Stand (Part 4). Its right hand erases whatever it swipes through, and 
 
 ---
 
+## Wonder of U (S-tier)
+
+Satoru Akefu's Stand (JoJolion). Theme: **you can't chase it.** Anyone who goes after its user is hit by bad luck from whatever is around them, so it looks like an accident, not an attack.
+
+**Who counts as chasing you** (the passive and the abilities only work on them):
+- **Players:** looking at you (their crosshair within ~20° of you, a clear line of sight, within 32 blocks; a look is remembered for ~3 s), or they hit you in the last ~5 s.
+- **Mobs:** you're their target, or they hit you in the last ~5 s. Not their look: cows and villagers turn to look at players all the time.
+- Never: your own pets, scoreboard teammates, and anyone with your Omamori (below).
+- Chasers trail a faint dark stream that only the Wonder of U user sees, so you know who your abilities will work on.
+
+| Key | Ability | Tier | Cooldown | What it does |
+|---|---|---|---|---|
+| Passive | **Calamity** | - | - | Bad luck strikes anyone chasing you, out or put away (table below) |
+| Left-click | **Cane** | C | Sword speed | A 3-hit combo: two quick taps with a walking stick, then a hook that trips them. ~1 heart a hit; each hit fills their misfortune meter by a quarter. Works on anyone |
+| Right-click | **Block** | C | None | The same Block every Stand has |
+| Z | **Akefu Step** | A | ~12s | Teleport behind the chaser you're looking at (up to ~16 blocks), with a puff of particles and a quiet cane tap. Then for ~4 s, you're invisible to anyone who isn't chasing you, so nothing new can start chasing you. Hitting something makes it chase you, so it sees you again |
+| X | **Object Strike** | B | ~6s | **Press once:** the block you're looking at (up to ~8 blocks), or one right beside you (never the one under your feet), is torn out for real and floats next to you. **Press again:** it hurls itself at the chaser you're aiming at, curving a little toward them. Unthrown for ~5 s, it drops |
+| C | **Rainfall** | B | ~30s | It rains within 32 blocks of you for 15 s (local, like Accelerated World's weather; the real weather doesn't change). The passive's bullet raindrops hit every chaser under the open sky, and their meters fill twice as fast. Free to start. Not in the Nether or the End |
+| V | **Flow of Calamity** | S | ~60s | For 12 s, bad luck hits everyone within 32 blocks who has chased you, faster every second, and nothing can make you its target. It ends with one big disaster each (a dripstone storm, lightning, an anvil, the ground giving way). Needs at least one chaser in range |
+
+- **The misfortune meter:** each chaser fills a hidden meter, faster the closer they get. When it's full, bad luck strikes and it empties. If they stop chasing, it drains.
+- **Bad luck has no attacker** (nobody did it), so Block doesn't stop it and Epitaph can't dodge it. The kill still goes to the Wonder of U user, like Bleeding.
+- **Z, X and V only work on chasers.** Pressed at anyone else, they're refused ("*<name>* isn't chasing you.") and start no cooldown.
+- **Object Strike** leaves a hole where the block was, and the block drops as an item where it smashes. It's a projectile, handled like an arrow: Block halves it, Epitaph sidesteps it, Afterimages let it fly through. It can't take bedrock, water or lava, or blocks that hold items. Damage by block: to decide.
+
+| Where the chaser is | Bad luck |
+|---|---|
+| Out in the rain | The raindrops go through them like bullets |
+| In a thunderstorm | Lightning hits them |
+| Under a cave ceiling | Pointed dripstone breaks off and falls on them |
+| Under open sky | An anvil falls out of nowhere |
+| Near trees | A branch snaps off and falls on them |
+| Near a ledge, water or lava | They trip toward it |
+| Holding an item (players) | It slips out of their hand |
+| Near rails | A minecart comes out of nowhere and slams into them |
+| Anywhere | They trip and fall flat (slowed), or something sharp cuts them (a Bleeding stack) |
+
+### Omamori (the item that keeps a friend safe)
+- **While you hold it,** the mob or player you look at is outlined **green** if it's protected from your Wonder of U, **red** if not. **Right-click switches it**, and the action bar says "Protected" (green) or "Not protected" (red).
+- Protected = they never count as chasing you, so none of the above hits them. Your Cane still hits them if you swing at them.
+- It only works against the Wonder of U of whoever marked them, so it's a friend mark, not a counter item.
+- Not used up: one charm marks as many as you like. Saved with them, through relogs and deaths.
+- A faint gold glint on whoever has one. A cheap craft (e.g. red wool + string + a gold nugget).
+- Look: a pouch with a red umbrella the rain doesn't get through on the front, 厄除御守 (*yakuyoke omamori*, "wards off misfortune") on the back. Concepts for other Stands' charms (not in the game): `python tools/omamori/make_omamori_concepts.py` → `previews/omamori/concepts.png`.
+
+### Matchups
+- **King Crimson's Time Erase is the counter:** an erased user can't be seen, so they don't count as chasing. (In the manga Wonder of U was only beaten by something that didn't exist: Soft & Wet's Go Beyond.)
+- **Epitaph** can't dodge bad luck, but it can sidestep Object Strike.
+
+### Still undecided
+- Does everyone see Wonder of U (the manga: it walks around as the hospital director), or only Stand users?
+- Do the disasters change the world (dripstone really breaking off, the ground caving in)?
+- Does an Omamori snap if a protected player hits you?
+- Object Strike's damage by block.
+
+### Look
+The old man in the long coat and hat (Satoru Akefu), from the user's reference pictures. The walking stick is an addition, for the basic attack.
+
+---
+
 ## How these Stands interact
 - **Gold Experience's Life Repair** (and Life Giver) are the only things that cure King Crimson's **Bleeding**.
 - **Epitaph** can dodge the first punch of the **7-Page Muda**, so the whole barrage misses.
