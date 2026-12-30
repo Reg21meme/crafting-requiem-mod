@@ -1,5 +1,6 @@
 package com.reg21meme.jojo.network;
 
+import com.reg21meme.jojo.item.Omamori;
 import com.reg21meme.jojo.stand.StandAbilities;
 import com.reg21meme.jojo.stand.StandCombat;
 import com.reg21meme.jojo.stand.StandManager;
@@ -33,7 +34,14 @@ public final class ModNetwork {
                 StandAbilities.use(player, payload.slot(), payload.input());
             }
         });
+        registrar.playToServer(OmamoriTogglePayload.TYPE, OmamoriTogglePayload.STREAM_CODEC, (payload, context) -> {
+            if (context.player() instanceof ServerPlayer player) {
+                Omamori.handleToggle(player, payload.entityId());
+            }
+        });
         // context.player() is the local player here, so no client-only classes are touched
+        registrar.playToClient(SyncOmamoriPayload.TYPE, SyncOmamoriPayload.STREAM_CODEC, (payload, context) ->
+                Omamori.setOnClient(context.player(), payload.ids()));
         registrar.playToClient(SyncStandDataPayload.TYPE, SyncStandDataPayload.STREAM_CODEC, (payload, context) ->
                 StandManager.data(context.player()).setStandId(payload.standId().orElse(null)));
         registrar.playToClient(TimeEraseStatePayload.TYPE, TimeEraseStatePayload.STREAM_CODEC, (payload, context) ->

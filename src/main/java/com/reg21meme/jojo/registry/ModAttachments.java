@@ -2,6 +2,7 @@ package com.reg21meme.jojo.registry;
 
 import com.reg21meme.jojo.CraftingRequiem;
 import com.reg21meme.jojo.effect.BleedData;
+import com.reg21meme.jojo.item.OmamoriData;
 import com.reg21meme.jojo.stand.StandCombat;
 import com.reg21meme.jojo.stand.StandData;
 import java.util.function.Supplier;
@@ -26,6 +27,10 @@ public final class ModAttachments {
     /** Bleeding stacks on any mob or player (server side). Never saved: a stack only lasts a few seconds. */
     public static final Supplier<AttachmentType<BleedData>> BLEED = ATTACHMENT_TYPES.register("bleed",
             () -> AttachmentType.builder(() -> new BleedData()).build());
+
+    /** Whom a player protects with an Omamori (UUIDs). Saved, and kept through death; synced to the player's client. */
+    public static final Supplier<AttachmentType<OmamoriData>> OMAMORI = ATTACHMENT_TYPES.register("omamori",
+            () -> AttachmentType.builder(() -> new OmamoriData()).serialize(OmamoriData.CODEC).copyOnDeath().build());
 
     public static void register(IEventBus modEventBus) {
         ATTACHMENT_TYPES.register(modEventBus);

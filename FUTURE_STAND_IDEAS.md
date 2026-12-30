@@ -146,6 +146,7 @@ Satoru Akefu's Stand (JoJolion). Theme: **you can't chase it.** Anyone who goes 
 | Anywhere | They trip and fall flat (slowed), or something sharp cuts them (a Bleeding stack) |
 
 ### Omamori (the item that keeps a friend safe)
+- **Built** (the marking: every in-game omamori does it, see CLAUDE.md's Omamori section). Waiting for Wonder of U to read it; the glint and the craft aren't in yet.
 - **While you hold it,** the mob or player you look at is outlined **green** if it's protected from your Wonder of U, **red** if not. **Right-click switches it**, and the action bar says "Protected" (green) or "Not protected" (red).
 - Protected = they never count as chasing you, so none of the above hits them. Your Cane still hits them if you swing at them.
 - It only works against the Wonder of U of whoever marked them, so it's a friend mark, not a counter item.

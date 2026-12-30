@@ -312,6 +312,12 @@ public final class StandCombat {
      */
     @Nullable
     public static Entity findTarget(Player player, double reach) {
+        return findTarget(player, reach, StandCombat::canBeHit);
+    }
+
+    /** {@link #findTarget(Player, double)}, among the things {@code canTarget} takes (the Omamori: whom it can mark). */
+    @Nullable
+    public static Entity findTarget(Player player, double reach, java.util.function.Predicate<Entity> canTarget) {
         Vec3 eye = player.getEyePosition();
         Vec3 end = eye.add(player.getViewVector(1f).scale(reach));
         HitResult wall = player.level().clip(new ClipContext(eye, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
@@ -321,7 +327,7 @@ public final class StandCombat {
         Entity best = null;
         double bestDistance = Double.MAX_VALUE;
         AABB area = new AABB(eye, end).inflate(1.0);
-        for (Entity entity : player.level().getEntities(player, area, StandCombat::canBeHit)) {
+        for (Entity entity : player.level().getEntities(player, area, canTarget)) {
             AABB box = entity.getBoundingBox().inflate(entity.getPickRadius());
             Vec3 at = box.contains(eye) ? eye : box.clip(eye, end).orElse(null);
             if (at != null && eye.distanceToSqr(at) < bestDistance) {

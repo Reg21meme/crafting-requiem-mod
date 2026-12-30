@@ -232,5 +232,10 @@
   "item.craftingrequiem.sticky_fingers_omamori.meaning": "For tying bonds",
   "item.craftingrequiem.star_platinum_omamori": "Star Platinum Omamori",
   "item.craftingrequiem.star_platinum_omamori.blessing": "必勝祈願 (hisshō kigan)",
-  "item.craftingrequiem.star_platinum_omamori.meaning": "For certain victory"
+  "item.craftingrequiem.star_platinum_omamori.meaning": "For certain victory",
+  "tooltip.craftingrequiem.omamori.use": "Look at a mob or player and right-click: green = protected, red = not",
+  "message.craftingrequiem.omamori.protected": "%s is protected",
+  "message.craftingrequiem.omamori.not_protected": "%s is not protected",
+  "message.craftingrequiem.omamori.no_target": "Look at a mob or player to protect them.",
+  "craftingrequiem.configuration.omamoriReach": "Omamori Reach"
 }

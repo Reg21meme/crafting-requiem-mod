@@ -351,6 +351,11 @@ public final class ModCommonConfig {
             .comment("What a Wandering Trader asks for an Empty Disc (stores your Stand), in emerald blocks.")
             .defineInRange("emptyStandDiscPrice", 4, 1, 64);
 
+    // Omamori: whoever its holder looks at is outlined green (protected) or red (not); right click switches it
+    public static final ModConfigSpec.DoubleValue OMAMORI_REACH = BUILDER
+            .comment("How far away (blocks) an Omamori picks out the mob or player its holder looks at, to protect them or not.")
+            .defineInRange("omamoriReach", 16.0, 1.0, 64.0);
+
     private static ModConfigSpec.IntValue discPrice(String tier, int blocks) {
         return BUILDER
                 .comment("What a Wandering Trader asks for the disc of a " + tier + "-tier Stand, in emerald blocks.")

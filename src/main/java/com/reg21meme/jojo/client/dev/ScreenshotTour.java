@@ -6,6 +6,7 @@ import com.reg21meme.jojo.config.ModCommonConfig;
 import com.reg21meme.jojo.effect.Bleeding;
 import com.reg21meme.jojo.entity.TrainingDummy;
 import com.reg21meme.jojo.item.StandDiscItem;
+import com.reg21meme.jojo.item.Omamori;
 import com.reg21meme.jojo.registry.ModItems;
 import com.reg21meme.jojo.stand.StandDiscs;
 import com.reg21meme.jojo.stand.StandType;
@@ -28,6 +29,7 @@ import java.util.function.Consumer;
 import java.util.stream.Collectors;
 import com.reg21meme.jojo.client.AcceleratedSkyClient;
 import com.reg21meme.jojo.client.ModKeyMappings;
+import com.reg21meme.jojo.client.OmamoriClient;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -48,6 +50,7 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.animal.Pig;
 import net.minecraft.world.entity.npc.WanderingTrader;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -71,7 +74,7 @@ import org.slf4j.Logger;
  * eyes, from in front; the Basic Attack key held down like a player would), then Accelerated World's racing sky and
  * Universe Reset's racing day (with a Rapid Strikes combo on the husk to show its cracks, runs to show the light blue
  * trail, and its racing weather: rain coming and going, a storm the reset clears), flash and sunrise, then the Training
- * Dummy, the Stand Discs and the omamori (in hand, and a tooltip), in a copy of a saved world, saves screenshots of each stage
+ * Dummy, the Stand Discs and the omamori (in hand, a tooltip, and a pig outlined red, then green once a right click protects it), in a copy of a saved world, saves screenshots of each stage
  * to {@code run/screenshots/tour_*.png}, then quits. For checking the visuals without playing.
  */
 @EventBusSubscriber(modid = CraftingRequiem.MODID, value = Dist.CLIENT)
@@ -96,7 +99,7 @@ final class ScreenshotTour {
             new Stage("reset", 448, 742),
             new Stage("dummy", 742, 820),
             new Stage("discs", 820, 880),
-            new Stage("omamori", 880, 940));
+            new Stage("omamori", 880, 972));
     private static final Set<String> CHOSEN = chosenStages();
 
     private static int tick = -1;
@@ -114,6 +117,8 @@ final class ScreenshotTour {
      * a mouse moved over the game window turned it away from the husk mid-combo, so the later strikes missed.
      */
     private static boolean holdView;
+    /** The pitch {@link #holdView} holds (Rapid Strikes' unless a stage says otherwise). */
+    private static float heldPitch = STRIKE_PITCH;
 
     private ScreenshotTour() {}
 
@@ -123,7 +128,7 @@ final class ScreenshotTour {
         Minecraft mc = Minecraft.getInstance();
         if (ENABLED && holdView && mc.player != null) {
             mc.player.setYRot(startYaw);
-            mc.player.setXRot(STRIKE_PITCH);
+            mc.player.setXRot(heldPitch);
         }
     }
 
@@ -391,13 +396,28 @@ final class ScreenshotTour {
                 tooltipSlot = -1;
                 mc.setScreen(null);
             }
-            case 940 -> {
+            // its job: a pig ahead outlined red (not protected), a real right click (the use key) turns it green, and
+            // another turns it back red
+            case 936 -> omamoriTarget(mc);
+            case 946 -> shot(mc, "84_omamori_not_protected");
+            case 948, 958 -> KeyMapping.click(mc.options.keyUse.getKey());
+            case 956 -> {
+                shot(mc, "85_omamori_protected");
+                logOmamoriPig(mc);
+            }
+            case 966 -> {
+                shot(mc, "86_omamori_not_protected_again");
+                logOmamoriPig(mc);
+                holdView = false;
+                heldPitch = STRIKE_PITCH;
+            }
+            case 970 -> {
                 onServer(mc, ScreenshotTour::logMobs);
                 onServer(mc, player -> forEachDummy(player, dummy -> log("dummy", dummy.getTotal() + " total, health "
                         + dummy.getHealth() + ", armor " + dummy.getArmorValue())));
                 LOGGER.info("Screenshot tour: done");
             }
-            case 942 -> mc.stop();
+            case 972 -> mc.stop();
             default -> {}
         }
     }
@@ -727,6 +747,52 @@ final class ScreenshotTour {
             player.getInventory().selected = 0;
         });
         mc.player.getInventory().selected = 0;
+    }
+
+    /** The pig the omamori picks out. */
+    private static UUID omamoriPig;
+    /** Looking down at the pig 3 blocks ahead: its middle, from the user's eyes. */
+    private static final float OMAMORI_PITCH = (float) Math.toDegrees(Math.atan2(1.62 - 0.45, 3.0));
+
+    /** A still pig 3 blocks ahead on the flat floor, the view held down at it, King Crimson's omamori in hand. */
+    private static void omamoriTarget(Minecraft mc) {
+        mc.options.setCameraType(CameraType.FIRST_PERSON);
+        mc.player.getInventory().selected = 0;
+        heldPitch = OMAMORI_PITCH;
+        holdView = true;
+        onServer(mc, player -> {
+            ServerLevel level = player.serverLevel();
+            player.getInventory().selected = 0;
+            int floor = flatFloor(player);
+            player.connection.teleport(start.x, floor, start.z, startYaw, OMAMORI_PITCH);
+            Vec3 at = new Vec3(start.x, floor, start.z).add(Vec3.directionFromRotation(0f, startYaw).scale(3.0));
+            Pig pig = EntityType.PIG.create(level);
+            if (pig != null) {
+                pig.moveTo(at.x, at.y, at.z, startYaw + 90f, 0f);
+                pig.setYHeadRot(startYaw + 90f);
+                pig.setYBodyRot(startYaw + 90f);
+                pig.setNoAi(true);
+                level.addFreshEntity(pig);
+                omamoriPig = pig.getUUID();
+            }
+        });
+    }
+
+    /** Whether the server has the pig protected, and whether this client outlines it and protects it. */
+    private static void logOmamoriPig(Minecraft mc) {
+        Entity seen = null;
+        if (mc.level != null) {
+            for (Entity entity : mc.level.entitiesForRendering()) {
+                if (entity.getUUID().equals(omamoriPig)) {
+                    seen = entity;
+                }
+            }
+        }
+        String client = seen == null ? "client: no pig" : "client: outlined " + OmamoriClient.isOutlined(seen)
+                + ", protected " + Omamori.protects(mc.player, seen);
+        onServer(mc, player -> log("omamori", "server: pig protected " + (omamoriPig != null
+                && player.serverLevel().getEntity(omamoriPig) instanceof Pig pig && Omamori.protects(player, pig))
+                + "; " + client));
     }
 
     private static void withTrader(ServerPlayer player, Consumer<WanderingTrader> action) {
