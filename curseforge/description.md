@@ -14,8 +14,9 @@ A JoJo's Bizarre Adventure inspired mod: get a Stand and fight with its powers.
 - **Wonder of U**
 - **CR7**
 - **D4C**
-- **To Be Continued**
+- **Goku**
 - **King Crimson Requiem**
+- **Freddy Fazbear**
 - ...and many more!
 
 ## Controls
