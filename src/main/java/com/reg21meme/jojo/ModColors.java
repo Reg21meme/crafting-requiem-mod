@@ -111,7 +111,6 @@ public final class ModColors {
 
     /** Each Stand tier's colour: a Stand Disc's name and the tier in its tooltip (S gold, A red, down to F grey). */
     public static final int TIER_F = 0xFF9A9A9A;
-    public static final int TIER_E = 0xFF7FC27F;
     public static final int TIER_D = 0xFF5FC8C8;
     public static final int TIER_C = 0xFF5F9BFF;
     public static final int TIER_B = 0xFFB27CFF;

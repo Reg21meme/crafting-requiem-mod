@@ -203,7 +203,6 @@
   "message.craftingrequiem.disc.stored": "%s went into the disc.",
   "message.craftingrequiem.disc.nothing_to_store": "You have no Stand to store.",
   "craftingrequiem.configuration.standDiscPriceF": "Stand Disc Price (F Tier)",
-  "craftingrequiem.configuration.standDiscPriceE": "Stand Disc Price (E Tier)",
   "craftingrequiem.configuration.standDiscPriceD": "Stand Disc Price (D Tier)",
   "craftingrequiem.configuration.standDiscPriceC": "Stand Disc Price (C Tier)",
   "craftingrequiem.configuration.standDiscPriceB": "Stand Disc Price (B Tier)",

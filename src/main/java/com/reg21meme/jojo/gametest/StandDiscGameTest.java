@@ -223,7 +223,7 @@ public class StandDiscGameTest {
                         && empty.get(0).getBaseCostA().getCount() == ModCommonConfig.EMPTY_STAND_DISC_PRICE.get(),
                 "Empty Discs should be for sale for " + ModCommonConfig.EMPTY_STAND_DISC_PRICE.get() + " emerald blocks");
         helper.assertTrue(offers.size() > 2, "his own offers should still be there");
-        // the user's prices: 32 emerald blocks for S, 16 for A, halving down to 2 for D, and 1 for E and F
+        // the user's prices: 32 emerald blocks for S, 16 for A, halving down to 2 for D, and 1 for F
         helper.assertTrue(ModCommonConfig.STAND_DISC_PRICE_S.getDefault() == 32 && ModCommonConfig.STAND_DISC_PRICE_A.getDefault() == 16
                         && ModCommonConfig.STAND_DISC_PRICE_B.getDefault() == 8 && ModCommonConfig.STAND_DISC_PRICE_C.getDefault() == 4
                         && ModCommonConfig.STAND_DISC_PRICE_D.getDefault() == 2 && ModCommonConfig.STAND_DISC_PRICE_F.getDefault() == 1

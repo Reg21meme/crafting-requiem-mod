@@ -339,7 +339,6 @@ public final class ModCommonConfig {
 
     // Stand Discs: every Wandering Trader sells one random Stand's disc and Empty Discs, for emerald blocks
     public static final ModConfigSpec.IntValue STAND_DISC_PRICE_F = discPrice("F", 1);
-    public static final ModConfigSpec.IntValue STAND_DISC_PRICE_E = discPrice("E", 1);
     public static final ModConfigSpec.IntValue STAND_DISC_PRICE_D = discPrice("D", 2);
     public static final ModConfigSpec.IntValue STAND_DISC_PRICE_C = discPrice("C", 4);
     public static final ModConfigSpec.IntValue STAND_DISC_PRICE_B = discPrice("B", 8);

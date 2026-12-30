@@ -71,7 +71,6 @@ public final class StandDiscs {
     public static int tierColour(StandTier tier) {
         return switch (tier) {
             case F -> ModColors.TIER_F;
-            case E -> ModColors.TIER_E;
             case D -> ModColors.TIER_D;
             case C -> ModColors.TIER_C;
             case B -> ModColors.TIER_B;
@@ -85,7 +84,6 @@ public final class StandDiscs {
     public static int price(StandTier tier) {
         return switch (tier) {
             case F -> ModCommonConfig.STAND_DISC_PRICE_F.get();
-            case E -> ModCommonConfig.STAND_DISC_PRICE_E.get();
             case D -> ModCommonConfig.STAND_DISC_PRICE_D.get();
             case C -> ModCommonConfig.STAND_DISC_PRICE_C.get();
             case B -> ModCommonConfig.STAND_DISC_PRICE_B.get();

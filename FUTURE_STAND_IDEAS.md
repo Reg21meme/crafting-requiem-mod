@@ -5,7 +5,7 @@ Ideas only. None of this is in the game or in the build plan yet.
 Every Stand uses the same controls: left-click = basic attack, right-click (hold) = Block (the same for every Stand), Z = Ability 1, X = Ability 2, C = Ability 3, V = Ultimate (the S-tier ability).
 
 ## Tiers
-*Not applied to CLAUDE.md or the code yet; both still have E and ∞.*
+*E is gone from CLAUDE.md and the code too. ∞ is still in both.*
 - Stands and abilities use the same six tiers: **F, D, C, B, A, S**. ∞ and E are gone. **S is the top, for Requiem-level Stands.**
 - **S:** King Crimson Requiem, Gold Experience Requiem.
 - **A:** King Crimson, Gold Experience, Star Platinum.

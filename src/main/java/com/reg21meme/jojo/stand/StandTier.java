@@ -5,7 +5,7 @@ package com.reg21meme.jojo.stand;
  * {@link #INFINITY} is for Requiem-level Stands.
  */
 public enum StandTier {
-    F, E, D, C, B, A, S, INFINITY;
+    F, D, C, B, A, S, INFINITY;
 
     public boolean canHaveSTierAbilities() {
         return this.compareTo(A) >= 0;
