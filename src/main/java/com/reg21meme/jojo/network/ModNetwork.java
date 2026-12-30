@@ -19,7 +19,7 @@ public final class ModNetwork {
         PayloadRegistrar registrar = event.registrar(VERSION);
         registrar.playToServer(SummonStandPayload.TYPE, SummonStandPayload.STREAM_CODEC, (payload, context) -> {
             if (context.player() instanceof ServerPlayer player) {
-                StandManager.toggleSummon(player);
+                StandManager.pressSummonKey(player); // G: not again for a moment
             }
         });
         registrar.playToServer(StandInputPayload.TYPE, StandInputPayload.STREAM_CODEC, (payload, context) -> {

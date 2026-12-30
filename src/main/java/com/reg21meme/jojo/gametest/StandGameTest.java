@@ -3,6 +3,7 @@ package com.reg21meme.jojo.gametest;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.reg21meme.jojo.CraftingRequiem;
+import com.reg21meme.jojo.config.ModCommonConfig;
 import com.reg21meme.jojo.entity.StandEntity;
 import com.reg21meme.jojo.registry.ModStands;
 import com.reg21meme.jojo.stand.StandAbility;
@@ -121,6 +122,34 @@ public class StandGameTest {
             helper.runAfterDelay(StandEntity.RETRACT_TICKS + 2, () -> {
                 helper.assertTrue(stand.isRemoved(), "Stand was not put away");
                 helper.assertTrue(StandManager.getSummoned(player) == null, "player still has a summoned Stand");
+                removePlayer(helper, player);
+                helper.succeed();
+            });
+        });
+    }
+
+    /** G does nothing for a moment after it summons or puts away the Stand, so it can't be spammed. */
+    @GameTest(template = "empty_3x3x3", timeoutTicks = 100)
+    public static void theSummonKeyCantBeSpammed(GameTestHelper helper) {
+        ServerPlayer player = playerInTest(helper);
+        StandManager.giveStand(player, ModStands.MADE_IN_HEAVEN.get());
+        int wait = ModCommonConfig.STAND_SUMMON_KEY_COOLDOWN_TICKS.get();
+        helper.assertTrue(wait > 0, "the summon key has no cooldown");
+
+        helper.assertTrue(StandManager.pressSummonKey(player), "G didn't summon");
+        StandEntity stand = StandManager.getSummoned(player);
+        helper.assertTrue(stand != null, "no Stand entity after summoning");
+        helper.assertFalse(StandManager.pressSummonKey(player), "G worked again straight away");
+        helper.assertFalse(stand.isRetracting(), "a refused G put the Stand away");
+
+        helper.runAfterDelay(wait - 1, () -> {
+            helper.assertFalse(StandManager.pressSummonKey(player), "G worked again a tick early");
+            helper.assertFalse(stand.isRetracting(), "a refused G put the Stand away");
+            helper.runAfterDelay(1, () -> {
+                helper.assertTrue(StandManager.pressSummonKey(player), "G didn't work after its cooldown");
+                helper.assertTrue(stand.isRetracting(), "G didn't put the Stand away");
+                helper.assertFalse(StandManager.pressSummonKey(player), "G worked again straight after putting it away");
+                helper.assertTrue(StandManager.getSummoned(player) == stand, "a refused G brought a new Stand out");
                 removePlayer(helper, player);
                 helper.succeed();
             });

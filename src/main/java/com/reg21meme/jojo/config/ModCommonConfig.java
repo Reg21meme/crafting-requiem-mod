@@ -22,6 +22,11 @@ public final class ModCommonConfig {
             .comment("Play the Stand's sound effect when it is put away (only Stand users hear it).")
             .define("standUnsummonEffect", true);
 
+    public static final ModConfigSpec.IntValue STAND_SUMMON_KEY_COOLDOWN_TICKS = BUILDER
+            .comment("After the summon key (G) brings a Stand out or puts it away, it does nothing for this many ticks",
+                    "(20 = 1 second), so it can't be spammed. Whatever the last press still plays is cut off by the next.")
+            .defineInRange("standSummonKeyCooldownTicks", 20, 0, 200);
+
     // Every Stand's melee reach
     public static final ModConfigSpec.DoubleValue STAND_EXTRA_REACH = BUILDER
             .comment("A Stand fights about a block in front of its user, so its basic attack reaches this many blocks",

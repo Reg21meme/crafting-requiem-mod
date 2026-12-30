@@ -19,6 +19,13 @@ public final class StandEvents {
     }
 
     @SubscribeEvent
+    static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            StandManager.forget(player);
+        }
+    }
+
+    @SubscribeEvent
     static void onRespawn(PlayerEvent.PlayerRespawnEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
             StandManager.sync(player);

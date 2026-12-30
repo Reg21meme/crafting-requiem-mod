@@ -6,6 +6,7 @@
   "craftingrequiem.configuration.standSummonVoice": "Stand Summon Voice",
   "craftingrequiem.configuration.standSummonEffect": "Stand Summon Effect",
   "craftingrequiem.configuration.standUnsummonEffect": "Stand Unsummon Effect",
+  "craftingrequiem.configuration.standSummonKeyCooldownTicks": "Summon Key Cooldown (ticks)",
   "entity.craftingrequiem.king_crimson": "King Crimson",
   "stand.craftingrequiem.king_crimson": "King Crimson",
   "entity.craftingrequiem.made_in_heaven": "Made in Heaven",
