@@ -65,7 +65,7 @@ A white centaur covered in clocks. It makes time go faster for you than for ever
 
 ## Getting a Stand
 
-**Wandering Traders sell Stand Discs.** Each trader has one Stand's disc on offer, priced in emerald blocks by the Stand's tier (16 for King Crimson, 32 for Made in Heaven). Right click the disc to take the Stand in. If you already have a Stand, they swap and your old Stand comes back as a disc.
+**Wandering Traders sell Stand Discs.** Every trader has every Stand's disc on offer, priced in emerald blocks by the Stand's tier (16 for King Crimson, 32 for Made in Heaven). Right click the disc to take the Stand in. If you already have a Stand, they swap: your old Stand goes into the disc you used.
 
 Traders also sell **Empty Discs**: right click one to store your current Stand in it.
 
