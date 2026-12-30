@@ -300,7 +300,7 @@ def mih_post(img, s, front):
 
 # --- Star Platinum: a starry night, a gold label with a star at each corner --------------------------
 
-SP_STARS = scattered(STAR, 9, 9, hexc("#f2c94c"), seed=4)
+SP_STARS = scattered(STAR, 11, 11, hexc("#f6d35c"), seed=4)
 
 
 def sp_fabric(x, y):
@@ -309,8 +309,8 @@ def sp_fabric(x, y):
         return spot
     dx, dy = x - MID, y - 58
     if int((math.atan2(dy, dx) + math.pi) / (2 * math.pi) * 48) % 3 == 0:
-        return hexc("#3d2c7c")
-    return hexc("#33246a")
+        return hexc("#906ad6")      # the rush's speed lines
+    return hexc("#7d55c7")
 
 
 def sp_label(layer, box, s, front):
@@ -324,22 +324,30 @@ def sp_label(layer, box, s, front):
     return inset(box, 2)
 
 
-# --- The World: hearts, and the right half stopped in time (its colours turned inside out) ----------
+# --- The World: gold with its green hearts, and time stopped in a bubble spreading from the middle ---
 
-TW_HEARTS = scattered(HEART, 10, 10, hexc("#e8c547"), seed=7, jitter=0)
+TW_HEARTS = scattered(HEART, 10, 10, hexc("#2f8a4e"), seed=7, jitter=0)
 
 
 def tw_fabric(x, y):
-    return TW_HEARTS.get((mirrored(x), y), hexc("#1f4a32"))
+    i = mirrored(x)
+    return TW_HEARTS.get((i, y)) or (hexc("#f0cc55") if (i + y) % 4 == 0 else hexc("#e8c040"))
 
 
 def tw_post(img, s, front):
-    a = np.array(img)
-    stopped = np.zeros((H, W), bool)
-    stopped[:, 32:] = True
-    stopped &= a[:, :, 3] > 0
-    a[stopped, :3] = 255 - a[stopped, :3]
-    img.paste(Image.fromarray(a))
+    """Time stopping: on the front a bubble starts to spread from the middle, a bright ring at its edge;
+    on the back it has taken everything. Inside it the world is a black-and-white negative, tinted cold."""
+    a = np.array(img).astype(float)
+    yy, xx = np.mgrid[0:H, 0:W]
+    r = np.hypot(xx - MID, (yy - 58) * 0.8) / 15 if front else np.zeros((H, W))
+    solid = a[:, :, 3] > 0
+    inside = solid & (r < 1)
+    lum = 255 - (0.3 * a[:, :, 0] + 0.59 * a[:, :, 1] + 0.11 * a[:, :, 2])
+    for ch, tint in enumerate((0.88, 0.92, 1.0)):
+        a[:, :, ch] = np.where(inside, np.clip(lum * tint + 12, 0, 255), a[:, :, ch])
+    ring = solid & MASK & (r >= 1) & (r < 1 + 1.2 / 15)
+    a[ring, :3] = (240, 236, 255)
+    img.paste(Image.fromarray(a.astype(np.uint8)))
 
 
 # --- Gold Experience: a vine growing up both sides, flowering ---------------------------------------
@@ -356,12 +364,22 @@ for _y in range(TOP + 9, BOTTOM - 2):
         for _dx, _dy in ((0, -1), (-1, 0), (1, 0), (0, 1)):
             GE_VINE[(_x + _dx, _y + _dy)] = hexc("#fff4f8")
         GE_VINE[(_x, _y)] = hexc("#f2c94c")
-GE_DOTS = scattered([(0, 0), (2, 0)], 7, 7, hexc("#f2c94c"), seed=13)
+_R, _D = hexc("#c8322a"), hexc("#2a140c")
+LADYBUG = {(1, 0): _D, (2, 0): _D, (3, 0): _D,
+           (0, 1): _R, (1, 1): _R, (2, 1): _D, (3, 1): _R, (4, 1): _R,
+           (0, 2): _R, (1, 2): _D, (2, 2): _D, (3, 2): _D, (4, 2): _R,
+           (0, 3): _R, (1, 3): _R, (2, 3): _D, (3, 3): _R, (4, 3): _R,
+           (1, 4): _R, (2, 4): _R, (3, 4): _R}
+GE_BUGS = {}
+for _ax, _ay in [(15, _y) for _y in range(24, 88, 12)] + [(22, 21)]:
+    for (_dx, _dy), _c in LADYBUG.items():
+        GE_BUGS[(_ax + _dx - 2, _ay + _dy - 2)] = _c
 
 
 def ge_fabric(x, y):
     i = mirrored(x)
-    return GE_VINE.get((i, y)) or GE_DOTS.get((i, y)) or hexc("#d65a92")
+    return (GE_VINE.get((i, y)) or GE_BUGS.get((i, y))
+            or (hexc("#f0c656") if (i + y) % 4 == 0 else hexc("#e8b53a")))
 
 
 # --- The Hand: stripes, and a strip of everything scraped clean away --------------------------------
@@ -421,11 +439,11 @@ def sf_label(layer, box, s, front):
 
 # --- D4C: stars, a flag for a frame, and another one of it just beside it ----------------------------
 
-D4C_STARS = scattered(STAR, 9, 9, hexc("#2b4f9e"), seed=21)
+D4C_STARS = scattered(STAR, 9, 9, hexc("#f7f7f7"), seed=21)
 
 
 def d4c_fabric(x, y):
-    return D4C_STARS.get((mirrored(x), y), hexc("#f0b8cc"))
+    return D4C_STARS.get((mirrored(x), y), hexc("#1f3a7a"))
 
 
 def d4c_label(layer, box, s, front):
@@ -514,13 +532,13 @@ CHARMS = [
           mih_fabric, "#d6b04c", "#5e4a1c", "#6fd6b5", "#fdfcff", "#b0307a",
           label=mih_label, post=mih_post),
     Charm("star_platinum", "Star Platinum", "必勝祈願", "hisshō kigan", "certain victory",
-          sp_fabric, "#e0b43e", "#1a1038", "#f2c94c", "#f2c94c", "#33246a",
+          sp_fabric, "#e0b43e", "#2a1650", "#c0392b", "#f2c94c", "#4a2a8a",
           frame="#fff0b8", label=sp_label),
     Charm("the_world", "The World", "世界制覇", "sekai seiha", "ruling the world",
-          tw_fabric, "#c9a227", "#0f2418", "#2f7d4a", "#f2c230", "#1f4a32",
-          frame="#fff2b0", post=tw_post),
+          tw_fabric, "#2a6e44", "#0f2418", "#2f8a4e", "#fbf3d6", "#1f4a32",
+          post=tw_post),
     Charm("gold_experience", "Gold Experience", "大願成就", "taigan jōju", "a great dream come true",
-          ge_fabric, "#e9b93a", "#5a1636", "#5fae5b", "#f7e3a0", "#7a1f4f"),
+          ge_fabric, "#b5821c", "#4a2a08", "#3f8f45", "#fff6dc", "#7a3a10"),
     Charm("the_hand", "The Hand", "縁切祈願", "enkiri kigan", "cutting ties",
           hand_fabric, "#a8dadc", "#0b1526", "#457b9d", "#e4f2f6", "#1d3557",
           post=hand_post, gap=(1, 10)),
@@ -528,7 +546,7 @@ CHARMS = [
           sf_fabric, "#e3bd4a", "#0d1530", "#e3bd4a", "#f4f4f6", "#1f2d52",
           frame="#1f2d52", label=sf_label),
     Charm("d4c", "D4C", "国家安泰", "kokka antai", "a nation at peace",
-          d4c_fabric, "#23408e", "#0e1a3c", "#c8283c", "#fbfbfd", "#23408e", label=d4c_label),
+          d4c_fabric, "#e9e9ef", "#0e1a3c", "#c8283c", "#fbfbfd", "#23408e", label=d4c_label),
     Charm("purple_haze", "Purple Haze", "無病息災", "mubyō sokusai", "good health (it's Purple Haze)",
           ph_fabric, "#9bd34a", "#1e0b30", "#9bd34a", "#dff5c0", "#4a2373",
           label=ph_label, post=ph_post),
