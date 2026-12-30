@@ -116,7 +116,6 @@ public final class ModColors {
     public static final int TIER_B = 0xFFB27CFF;
     public static final int TIER_A = 0xFFFF5A6E;
     public static final int TIER_S = 0xFFFFC83C;
-    public static final int TIER_INFINITY = 0xFFFF8CF0;
 
     // ---- Omamori: the outline of whoever its holder looks at (vanilla's glow outline; its alpha is unused)
     /** Protected from its holder's Wonder of U. */

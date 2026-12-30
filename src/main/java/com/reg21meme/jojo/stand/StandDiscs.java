@@ -76,7 +76,6 @@ public final class StandDiscs {
             case B -> ModColors.TIER_B;
             case A -> ModColors.TIER_A;
             case S -> ModColors.TIER_S;
-            case INFINITY -> ModColors.TIER_INFINITY;
         };
     }
 
@@ -89,7 +88,6 @@ public final class StandDiscs {
             case B -> ModCommonConfig.STAND_DISC_PRICE_B.get();
             case A -> ModCommonConfig.STAND_DISC_PRICE_A.get();
             case S -> ModCommonConfig.STAND_DISC_PRICE_S.get();
-            case INFINITY -> ModCommonConfig.STAND_DISC_PRICE_INFINITY.get();
         };
     }
 

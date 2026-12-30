@@ -344,7 +344,6 @@ public final class ModCommonConfig {
     public static final ModConfigSpec.IntValue STAND_DISC_PRICE_B = discPrice("B", 8);
     public static final ModConfigSpec.IntValue STAND_DISC_PRICE_A = discPrice("A", 16);
     public static final ModConfigSpec.IntValue STAND_DISC_PRICE_S = discPrice("S", 32);
-    public static final ModConfigSpec.IntValue STAND_DISC_PRICE_INFINITY = discPrice("Infinity", 64);
 
     public static final ModConfigSpec.IntValue EMPTY_STAND_DISC_PRICE = BUILDER
             .comment("What a Wandering Trader asks for an Empty Disc (stores your Stand), in emerald blocks.")

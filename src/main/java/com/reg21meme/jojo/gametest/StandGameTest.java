@@ -81,7 +81,7 @@ public class StandGameTest {
         helper.succeed();
     }
 
-    /** S-tier (and ∞) Stands glow (StandGlowLayer), so each needs a glow map beside its texture; others don't. */
+    /** S-tier Stands glow (StandGlowLayer), so each needs a glow map beside its texture; others don't. */
     @GameTest(template = "empty_3x3x3")
     public static void everyGlowingStandHasAGlowMap(GameTestHelper helper) {
         for (StandType type : ModStands.REGISTRY) {
