@@ -1,6 +1,6 @@
 {
   "name": "Stands",
-  "description": "Every Stand, by tier.$(br2)Stand tiers go $(#2F6BE0)$(l)F$(), $(#2E9A3A)$(l)D$(), $(#C49300)$(l)C$(), $(#E06A00)$(l)B$(), $(#D4202F)$(l)A$() and $(#8C8CB4)$(l)S$() at the top. An S-tier Stand can have any number of S-tier abilities, an A-tier Stand one, and the rest none.",
+  "description": "Every Stand, by tier.$(br2)Stand tiers go $(#2F6BE0)$(l)F$(), $(#2E9A3A)$(l)D$(), $(#C49300)$(l)C$(), $(#E06A00)$(l)B$(), $(#D4202F)$(l)A$() and $(#8C8CB4)$(l)S$() at the top. An S-tier Stand can have any number of S-tier abilities, an A-tier Stand one, and the rest none. S-tier Stands also have a passive.",
   "icon": "craftingrequiem:empty_stand_disc",
   "sortnum": 1
 }

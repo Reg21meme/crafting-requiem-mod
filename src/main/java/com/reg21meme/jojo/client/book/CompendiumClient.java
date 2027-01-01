@@ -25,6 +25,7 @@ import net.neoforged.neoforge.registries.DeferredHolder;
 import vazkii.patchouli.api.IStyleStack;
 import vazkii.patchouli.api.PatchouliAPI;
 import vazkii.patchouli.client.book.ClientBookRegistry;
+import vazkii.patchouli.client.book.gui.GuiBook;
 import vazkii.patchouli.client.book.gui.GuiBookLanding;
 import vazkii.patchouli.client.book.gui.button.GuiButtonCategory;
 import vazkii.patchouli.common.book.Book;
@@ -106,17 +107,24 @@ public final class CompendiumClient {
         book.reloadLocks(true);
     }
 
+    /** The category holding every Stand's own pages, which the gallery's cards open; it has no button of its own. */
+    private static final ResourceLocation EVERY_STAND = CraftingRequiem.id("stands_by_number");
+
     /**
-     * The book's landing page without Patchouli's Entry Index button (the user's ask). Patchouli has no setting for it:
-     * it is the category button with no category, added after the real ones, so it is taken away once the page is built.
+     * Buttons the book doesn't show (the user's ask; Patchouli has no setting for either, so they are taken away once a
+     * page is built): the landing page's Entry Index (the category button with no category) and, on the Stands page, the
+     * button into the category of every Stand's pages (it stays, for the gallery's cards to open).
      */
     @SubscribeEvent
     static void onScreenInit(ScreenEvent.Init.Post event) {
-        if (event.getScreen() instanceof GuiBookLanding landing && StandCompendium.BOOK_ID.equals(landing.book.id)) {
-            for (GuiEventListener listener : List.copyOf(event.getListenersList())) {
-                if (listener instanceof GuiButtonCategory button && button.getCategory() == null) {
-                    event.removeListener(listener);
-                }
+        if (!(event.getScreen() instanceof GuiBook screen) || !StandCompendium.BOOK_ID.equals(screen.book.id)) {
+            return;
+        }
+        for (GuiEventListener listener : List.copyOf(event.getListenersList())) {
+            if (listener instanceof GuiButtonCategory button
+                    && (button.getCategory() == null ? screen instanceof GuiBookLanding
+                    : EVERY_STAND.equals(button.getCategory().getId()))) {
+                event.removeListener(listener);
             }
         }
     }

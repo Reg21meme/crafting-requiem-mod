@@ -390,7 +390,7 @@ def write_book():
         # what the tiers are (the user's ask, here rather than in a chapter of its own)
         "description": "Every Stand, by tier.$(br2)Stand tiers go " + ", ".join(tier_letter(t) for t in "FDCBA")
                        + " and " + tier_letter("S") + " at the top. An S-tier Stand can have any number of S-tier "
-                       "abilities, an A-tier Stand one, and the rest none.",
+                       "abilities, an A-tier Stand one, and the rest none. S-tier Stands also have a passive.",
         "icon": MOD + ":empty_stand_disc",
         "sortnum": 1,
     })
