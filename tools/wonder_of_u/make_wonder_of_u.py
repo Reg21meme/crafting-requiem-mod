@@ -72,6 +72,7 @@ GEO_OUT = os.path.join(ASSETS, "geo", "entity", NAME + ".geo.json")
 TEX_OUT = os.path.join(ASSETS, "textures", "entity", NAME + ".png")
 GLOW_OUT = os.path.join(ASSETS, "textures", "entity", NAME + "_glowmask.png")
 PREVIEW_DIR = os.path.join(ROOT, "previews", NAME)
+ANIM_OUT = os.path.join(ASSETS, "animations", "entity", NAME + ".animation.json")
 DENSITY = 2   # texels per model pixel
 HD = 4        # faces with fine detail
 TEX_SIZES = ((256, 256), (512, 256), (512, 512))  # the smallest that fits is used
@@ -1490,6 +1491,285 @@ def plant_cane(bones, pose, target=(8.2, 0.0, -0.8)):
     return dict(pose, cane={"rotation": [rx, 0, rz]})
 
 
+# ------------------------------------------------------------------ animations
+# The four the game needs (StandEntity): summon (0.4 s, EMERGE_TICKS, ending on the idle's first frame), idle (loop),
+# unsummon (0.3 s, RETRACT_TICKS, held) and block (loop). It has no basic attack or abilities yet. Every animation
+# moves the same bones and channels (MOVING). Values are offsets from the geo's own rotations, as GeckoLib adds them.
+# Rotation signs (as King Crimson's): -x swings an arm or leg forward/up, a forearm -x bends up, a shin +x bends the
+# knee; +z lifts the right arm outward (-z the left); +x tips the head (and the hat) forward.
+ANIM_STEP = 0.025
+IDLE_STEP = 0.05
+BREATH = 3.0                  # one bob and breath
+EVENT_EVERY = 6.0             # one idle event every 6 s, in turn: the hat tip, the cane taps
+IDLE_LENGTH = 2 * EVENT_EVERY
+HAT_TIP_AT = 1.5
+CANE_TAP_AT = EVENT_EVERY + 1.5
+SUMMON_LENGTH = 0.4
+UNSUMMON_LENGTH = 0.3
+MOVING = {
+    "root": ("rotation", "position"),
+    "body": ("rotation",), "head": ("rotation",), "hat": ("rotation", "position"),
+    "right_arm": ("rotation",), "right_forearm": ("rotation",), "right_hand": ("rotation",),
+    "left_arm": ("rotation",), "left_forearm": ("rotation",), "left_hand": ("rotation",), "cane": ("rotation",),
+    "right_leg": ("rotation",), "right_shin": ("rotation",), "left_leg": ("rotation",), "left_shin": ("rotation",),
+    "right_coat": ("rotation",), "left_coat": ("rotation",), "coat_back": ("rotation",),
+    "scarf_end_right": ("rotation",), "scarf_end_left": ("rotation",),
+}
+FINGERS = {"right": (-6.0, 12.4, -0.8), "left": (6.0, 12.4, -0.8)}   # the fingertips, in the hand's own frame
+BRIM_FRONT = (-4.9, BRIM_Y + 0.4, -3.9)                              # where the right hand takes the brim (its front-right edge)
+
+
+def rest_pose():
+    return {bone: {ch: [0.0, 0.0, 0.0] for ch in channels} for bone, channels in MOVING.items()}
+
+
+def posed(changes, base=None):
+    """The rest pose (or `base`) with some bones changed."""
+    pose = {b: {c: list(v) for c, v in ch.items()} for b, ch in (base or rest_pose()).items()}
+    for bone, channels in changes.items():
+        pose[bone].update({c: list(v) for c, v in channels.items()})
+    return pose
+
+
+def offset(base, changes):
+    """`base` with each change added to it."""
+    pose = posed({}, base)
+    for bone, channels in changes.items():
+        for ch, v in channels.items():
+            pose[bone][ch] = [a + b for a, b in zip(pose[bone][ch], v)]
+    return pose
+
+
+def blend_pose(a, b, w):
+    return {bone: {ch: [x + (y - x) * w for x, y in zip(a[bone][ch], b[bone][ch])] for ch in a[bone]} for bone in a}
+
+
+def added(base, *poses):
+    """`base` plus every pose's change from it."""
+    return {b: {c: [v + sum(p[b][c][i] - v for p in poses) for i, v in enumerate(vals)] for c, vals in ch.items()}
+            for b, ch in base.items()}
+
+
+def timeline(keys):
+    """A pose function through (time, pose) keys, eased in and out between them."""
+    def pose_at(t):
+        for (t0, a), (t1, b) in zip(keys, keys[1:]):
+            if t <= t1:
+                w = (t - t0) / (t1 - t0)
+                return blend_pose(a, b, w * w * (3 - 2 * w))
+        return keys[-1][1]
+    return pose_at
+
+
+def solve(bones, base, variables, goals, reg=0.0005):
+    """`base` with the rotation axes in `variables` ((bone, axis) pairs) turned so each goal's point (bone, local
+    point, target, weight) lands on its target; a small pull toward where they started keeps the joints natural."""
+    from scipy.optimize import minimize
+    start = [base[b]["rotation"][i] for b, i in variables]
+
+    def pose_of(v):
+        pose = posed({}, base)
+        for (b, i), a in zip(variables, v):
+            pose[b]["rotation"][i] = float(a)
+        return pose
+
+    def cost(v):
+        mats = geo_preview._bone_matrices(bones, pose_of(v))
+        err = 0.0
+        for bone, local, target, weight in goals:
+            m = mats[bone] @ np.array([-local[0] / 16.0, local[1] / 16.0, local[2] / 16.0, 1.0])
+            got = np.array([-m[0] * 16.0, m[1] * 16.0, m[2] * 16.0])
+            err += weight * float(np.sum((got - np.asarray(target)) ** 2))
+        return err + reg * sum((a - s) ** 2 for a, s in zip(v, start))
+    result = minimize(cost, start, method="Powell", options={"xtol": 1e-3, "ftol": 1e-7, "maxfev": 20000})
+    pose = pose_of(result.x)
+    for bone, local, target, _ in goals:
+        miss = float(np.linalg.norm(world_point(bones, bone, local, pose) - np.asarray(target)))
+        assert miss < 0.6, ("a pose can't reach its goal", bone, target, miss)
+    return pose
+
+
+def build_poses(bones):
+    """Every pose function, built on the stance: the reference's lean on the cane (its tip where it would stand on
+    the ground, though the Stand floats)."""
+    stance = posed(plant_cane(bones, lean_pose()))
+
+    # ---- idle: it floats with a slow bob and breathes (the chest lifting, the arms with it), the head looks slowly
+    # round, the scarf's ends and the coat's tails sway a beat behind. On top of that, one event every EVENT_EVERY
+    # seconds, in turn: it tips its hat with the right hand (the hand solved onto the brim, then following it as the
+    # hat tips forward), then lifts the cane and taps it down twice, looking down at it.
+    nod = offset(stance, {"head": {"rotation": [4, -6, 0]}})
+    grab = solve(bones, offset(nod, {"right_arm": {"rotation": [-150, 0, 25]}, "right_forearm": {"rotation": [-30, 0, 0]}}),
+                 [("right_arm", 0), ("right_arm", 1), ("right_arm", 2), ("right_forearm", 0), ("right_hand", 0)],
+                 [("right_hand", FINGERS["right"], world_point(bones, "hat", BRIM_FRONT, nod), 1.0)])
+    tipped_hat = offset(grab, {"head": {"rotation": [5, 0, 0]}, "hat": {"rotation": [14, 0, 5], "position": [0, 0.5, 0]}})
+    tip = solve(bones, tipped_hat, [("right_arm", 0), ("right_arm", 1), ("right_arm", 2), ("right_forearm", 0)],
+                [("right_hand", FINGERS["right"], world_point(bones, "hat", BRIM_FRONT, tipped_hat), 1.0)])
+    hat_tip = timeline([(0.0, stance), (HAT_TIP_AT, stance), (HAT_TIP_AT + 0.45, grab), (HAT_TIP_AT + 0.7, tip),
+                        (HAT_TIP_AT + 1.15, tip), (HAT_TIP_AT + 1.4, grab), (HAT_TIP_AT + 1.9, stance),
+                        (IDLE_LENGTH, stance)])
+    looking = offset(stance, {"head": {"rotation": [8, 4, 0]}})
+    lifted = offset(looking, {"left_arm": {"rotation": [-8, 0, 0]}, "left_forearm": {"rotation": [-26, 0, 0]},
+                              "cane": {"rotation": [-16, 0, 0]}})
+    half = blend_pose(looking, lifted, 0.5)
+    cane_tap = timeline([(0.0, stance), (CANE_TAP_AT, stance), (CANE_TAP_AT + 0.4, lifted), (CANE_TAP_AT + 0.55, looking),
+                         (CANE_TAP_AT + 0.72, half), (CANE_TAP_AT + 0.87, looking), (CANE_TAP_AT + 1.4, stance),
+                         (IDLE_LENGTH, stance)])
+
+    def idle(t):
+        a = 2 * math.pi * t / BREATH
+        s1, c1, s2 = math.sin(a), (1 - math.cos(a)) / 2, math.sin(2 * a)
+        slow = math.sin(2 * math.pi * t / IDLE_LENGTH)
+        sway = math.sin(a - 0.9)
+        breathing = offset(stance, {
+            "root": {"rotation": [0, 0, 0.6 * s2], "position": [0, 0.7 * s1, 0]},
+            "body": {"rotation": [-1.2 * s1, 1.2 * slow, 0]},
+            "head": {"rotation": [-1.5 * s1, 6 * slow, 1.5 * slow]},
+            "right_arm": {"rotation": [-1.5 * s1, 0, 1.2 * c1]},
+            "right_forearm": {"rotation": [-2 * s1, 0, 0]},
+            "left_arm": {"rotation": [-1 * s1, 0, -0.5 * c1]},
+            "right_leg": {"rotation": [1.5 * sway, 0, 0]},
+            "left_leg": {"rotation": [-1.2 * sway, 0, 0]},
+            "right_coat": {"rotation": [1.5 * sway, 0, 0]},
+            "left_coat": {"rotation": [1.5 * sway, 0, 0]},
+            "coat_back": {"rotation": [-1.5 * sway, 0, 0]},
+            "scarf_end_right": {"rotation": [3 * sway, 0, 1.5 * math.sin(a - 1.6)]},
+            "scarf_end_left": {"rotation": [3 * math.sin(a - 1.2), 0, -1.5 * math.sin(a - 1.9)]},
+        })
+        return added(stance, breathing, hat_tip(t), cane_tap(t))
+
+    # ---- summon: it rises out of its user bowed low, the hat pulled down, knees drawn up and the coat's tails
+    # lifted; it straightens past the stance, chin up, and settles into the idle's first frame.
+    rising = offset(stance, {
+        "root": {"rotation": [16, 0, 0], "position": [0, -5, 1.5]},
+        "body": {"rotation": [14, 0, 0]}, "head": {"rotation": [12, 0, 0]}, "hat": {"rotation": [5, 0, 0]},
+        "right_arm": {"rotation": [10, 0, -6]}, "left_arm": {"rotation": [8, 0, 6]},
+        "right_forearm": {"rotation": [-20, 0, 0]}, "left_forearm": {"rotation": [-10, 0, 0]},
+        "right_leg": {"rotation": [-24, 0, 0]}, "right_shin": {"rotation": [34, 0, 0]},
+        "left_leg": {"rotation": [-18, 0, 0]}, "left_shin": {"rotation": [28, 0, 0]},
+        "right_coat": {"rotation": [-14, 0, 0]}, "left_coat": {"rotation": [-14, 0, 0]},
+        "coat_back": {"rotation": [14, 0, 0]},
+        "scarf_end_right": {"rotation": [-12, 0, 0]}, "scarf_end_left": {"rotation": [-12, 0, 0]},
+    })
+    straight = offset(stance, {
+        "root": {"rotation": [-4, 0, 0], "position": [0, 0.6, 0]},
+        "body": {"rotation": [-5, 0, 0]}, "head": {"rotation": [-9, 0, 0]}, "hat": {"position": [0, 0.4, 0]},
+        "right_coat": {"rotation": [4, 0, 0]}, "left_coat": {"rotation": [4, 0, 0]},
+        "scarf_end_right": {"rotation": [6, 0, 0]}, "scarf_end_left": {"rotation": [6, 0, 0]},
+    })
+    summon = timeline([(0.0, rising), (0.22, straight), (SUMMON_LENGTH, idle(0.0))])
+
+    # ---- unsummon (held at the end): it bows, the right hand across its chest, the hat tipped, and sinks back in.
+    bowed = offset(stance, {
+        "root": {"rotation": [18, 0, 0], "position": [0, -4.5, -1]},
+        "body": {"rotation": [16, 0, 0]}, "head": {"rotation": [10, 0, 0]},
+        "hat": {"rotation": [6, 0, 0], "position": [0, 0.3, 0]},
+        "right_arm": {"rotation": [-42, 18, -28]}, "right_forearm": {"rotation": [-55, 0, 0]},
+        "left_arm": {"rotation": [6, 0, 4]},
+        "right_leg": {"rotation": [-14, 0, 0]}, "right_shin": {"rotation": [22, 0, 0]},
+        "left_leg": {"rotation": [-10, 0, 0]}, "left_shin": {"rotation": [18, 0, 0]},
+        "right_coat": {"rotation": [-8, 0, 0]}, "left_coat": {"rotation": [-8, 0, 0]},
+        "scarf_end_right": {"rotation": [-10, 0, 0]}, "scarf_end_left": {"rotation": [-10, 0, 0]},
+    })
+
+    def unsummon(t):
+        x = min(1.0, t / UNSUMMON_LENGTH)
+        return blend_pose(stance, bowed, x * x * (3 - 2 * x))
+
+    # ---- block: the cane held across its front at the neck in both fists, the left at the grip, the right on the
+    # shaft; leaning into it a little, the head down behind it, feet apart. The fists and the cane are solved.
+    guard_base = offset(stance, {"body": {"rotation": [1, -4, -2]}, "head": {"rotation": [-4, 8, 3]},
+                                 "right_leg": {"rotation": [-4, 0, 3]}, "left_leg": {"rotation": [4, 8, 1]},
+                                 "left_shin": {"rotation": [-6, 0, 0]}})
+    grip = np.array([3.2, 21.6, -8.0])
+    shaft = CANE_GRIP[1] + 0.2                      # grip to tip
+    guard = solve(bones, posed({"left_arm": {"rotation": [-80, 0, 10]}, "left_forearm": {"rotation": [-40, 0, 0]},
+                                "left_hand": {"rotation": [0, 0, 0]}}, guard_base),
+                  [("left_arm", 0), ("left_arm", 1), ("left_arm", 2), ("left_forearm", 0), ("left_hand", 0),
+                   ("left_hand", 1), ("left_hand", 2)],
+                  [("cane", CANE_GRIP, grip, 1.0)])
+    guard = solve(bones, posed({"cane": {"rotation": [0, 0, 0]}}, guard),
+                  [("cane", 0), ("cane", 1), ("cane", 2)],
+                  [("cane", (CANE_GRIP[0], -0.2, CANE_GRIP[2]), grip + [-shaft, -0.4, 0.3], 1.0)])
+    on_shaft = grip + np.array([-shaft * 0.72, -0.3, 0.2])
+    guard = solve(bones, posed({"right_arm": {"rotation": [-80, 0, -10]}, "right_forearm": {"rotation": [-40, 0, 0]}},
+                               guard),
+                  [("right_arm", 0), ("right_arm", 1), ("right_arm", 2), ("right_forearm", 0), ("right_hand", 0)],
+                  [("right_hand", (-6.0, 13.5, 0.0), on_shaft, 1.0)])
+    return {"stance": stance, "idle": idle, "summon": summon, "unsummon": unsummon, "block": guard}
+
+
+def time_key(t):
+    """Keyframe time as written in the file: "0.05", "0.0125", "1.0"."""
+    text = f"{t:.4f}".rstrip("0")
+    return text + "0" if text.endswith(".") else text
+
+
+# how far (degrees, pixels) a keyframe may be off the straight line between its neighbours and still be dropped:
+# GeckoLib draws straight lines between keyframes, so the motion is the same, and the file is a lot smaller
+THIN = {"rotation": 0.05, "position": 0.01}
+
+
+def thinned(frames, tolerance):
+    """The keyframes without the ones a straight line between the kept ones on either side gives back."""
+    times = list(frames)
+    ts = [float(t) for t in times]
+    vs = [frames[t] for t in times]
+
+    def on_line(a, m, b):
+        w = (ts[m] - ts[a]) / (ts[b] - ts[a])
+        return all(abs(vs[m][c] - (vs[a][c] + (vs[b][c] - vs[a][c]) * w)) <= tolerance for c in range(len(vs[m])))
+
+    keep = [0]
+    a = 0
+    while a < len(times) - 1:
+        b = a + 2
+        while b < len(times) and all(on_line(a, m, b) for m in range(a + 1, b)):
+            b += 1
+        a = b - 1
+        keep.append(a)
+    return {times[k]: vs[k] for k in keep}
+
+
+def keyframes(pose_fn, length, step=ANIM_STEP):
+    bones = {}
+    steps = max(1, round(length / step))
+    for k in range(steps + 1):
+        t = length * k / steps
+        for bone, channels in pose_fn(t).items():
+            for channel, value in channels.items():
+                bones.setdefault(bone, {}).setdefault(channel, {})[time_key(t)] = [round(v, 3) for v in value]
+    for channels in bones.values():   # a channel that never moves is one keyframe
+        for channel, frames in channels.items():
+            values = list(frames.values())
+            channels[channel] = {"0.0": values[0]} if all(v == values[0] for v in values) \
+                else thinned(frames, THIN[channel])
+    return bones
+
+
+def build_animation(poses):
+    def same(a, b, what):
+        worst = max(abs(x - y) for bone in a for ch in a[bone] for x, y in zip(a[bone][ch], b[bone][ch]))
+        assert worst < 1e-6, (what, worst)
+    same(poses["summon"](SUMMON_LENGTH), poses["idle"](0.0), "the summon doesn't end on the idle's first frame")
+    same(poses["idle"](IDLE_LENGTH), poses["idle"](0.0), "the idle doesn't loop")
+    same(poses["unsummon"](0.0), poses["stance"], "the unsummon doesn't start from the stance")
+    block = poses["block"]
+    return {
+        "format_version": "1.8.0",
+        "animations": {
+            "animation." + NAME + ".summon": {"loop": False, "animation_length": SUMMON_LENGTH,
+                                             "bones": keyframes(poses["summon"], SUMMON_LENGTH)},
+            "animation." + NAME + ".idle": {"loop": True, "animation_length": IDLE_LENGTH,
+                                           "bones": keyframes(poses["idle"], IDLE_LENGTH, IDLE_STEP)},
+            "animation." + NAME + ".unsummon": {"loop": "hold_on_last_frame", "animation_length": UNSUMMON_LENGTH,
+                                               "bones": keyframes(poses["unsummon"], UNSUMMON_LENGTH)},
+            "animation." + NAME + ".block": {"loop": True, "animation_length": 1.0,
+                                            "bones": keyframes(lambda t: block, 1.0, 1.0)},
+        },
+    }
+
+
 # ------------------------------------------------------------------ main
 def write_json(path, data):
     os.makedirs(os.path.dirname(path), exist_ok=True)
@@ -1562,6 +1842,29 @@ def main():
         geo_preview.contact_sheet(pair, ["King Crimson", "Wonder of U"]).save(os.path.join(PREVIEW_DIR, "compare.png"))
 
     tex.resize((tex.width * 3, tex.height * 3), Image.NEAREST).save(os.path.join(PREVIEW_DIR, "texture.png"))
+
+    poses = build_poses(bones)
+    write_json(ANIM_OUT, build_animation(poses))
+
+    def sheet(frames, yaws):
+        rows = []
+        for yaw in yaws:
+            images = [render(GEO_OUT, TEX_OUT, yaw, pose=pose, px_per_block=150, size=(260, 400)) for pose, _ in frames]
+            rows.append(geo_preview.contact_sheet(images, [f"{label} ({yaw})" for _, label in frames]))
+        return stack(rows)
+    idle = poses["idle"]
+    sheet([(idle(0.0), "idle 0 s"), (idle(0.75), "breathing in"), (idle(HAT_TIP_AT + 0.45), "takes the brim"),
+           (idle(HAT_TIP_AT + 0.9), "tips the hat"), (idle(CANE_TAP_AT + 0.4), "lifts the cane"),
+           (idle(CANE_TAP_AT + 0.55), "taps it")], (25, -40)).save(os.path.join(PREVIEW_DIR, "idle.png"))
+    summon, unsummon = poses["summon"], poses["unsummon"]
+    sheet([(summon(t), f"summon {t:.2f} s") for t in (0.0, 0.1, 0.2, 0.3, 0.4)], (25,)).save(
+        os.path.join(PREVIEW_DIR, "summon.png"))
+    sheet([(unsummon(t), f"unsummon {t:.2f} s") for t in (0.0, 0.1, 0.2, 0.3)], (25,)).save(
+        os.path.join(PREVIEW_DIR, "unsummon.png"))
+    block = [render(GEO_OUT, TEX_OUT, yaw, pose=poses["block"], px_per_block=150, size=(260, 400))
+             for yaw in (0, 35, -40, 90)]
+    geo_preview.contact_sheet(block, ["block front", "3/4", "its right 3/4", "side"]).save(
+        os.path.join(PREVIEW_DIR, "block.png"))
     print("wrote previews to", os.path.relpath(PREVIEW_DIR, ROOT))
 
 

@@ -8,10 +8,10 @@ A JoJo's Bizarre Adventure inspired mod: get a Stand and fight with its powers.
 
 - **King Crimson** (Tier A)
 - **Made in Heaven** (Tier S)
+- **Wonder of U** (Tier S): in the game, but only Block for now; its moves are coming soon
 
 ## Coming soon
 
-- **Wonder of U**
 - **CR7**
 - **D4C**
 - **Goku**

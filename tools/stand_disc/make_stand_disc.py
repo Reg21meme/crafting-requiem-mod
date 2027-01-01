@@ -57,6 +57,8 @@ INK = (16, 16, 26)
 STANDS = {
     "king_crimson": dict(anim="idle", t=0.0, yaw=22, head=0.56, up=0.24, across=0.46, cut=0.40),
     "made_in_heaven": dict(anim="idle", t=0.0, yaw=18, head=0.54, up=0.24, across=0.46, cut=0.40),
+    # its head bone is the column under the bowler (the hat is its own bone above it), so it is drawn smaller and lower
+    "wonder_of_u": dict(anim="idle", t=0.0, yaw=20, head=0.46, up=0.10, across=0.44, cut=0.34),
 }
 CUT_FADE = 0.22
 FADE_FROM, FADE_TO = 0.02, 0.38  # across the disc (shares of its radius right of the middle): the picture fades in

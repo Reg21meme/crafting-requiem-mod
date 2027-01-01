@@ -268,8 +268,9 @@ public class StandDiscGameTest {
         for (String key : StandDiscs.allLineKeys()) {
             helper.assertTrue(lang.has(key), "en_us.json has no " + key);
         }
-        helper.assertTrue(StandDiscs.number(ModStands.KING_CRIMSON.get()) == 1 && StandDiscs.number(ModStands.MADE_IN_HEAVEN.get()) == 2,
-                "King Crimson should be No. 1 and Made in Heaven No. 2");
+        helper.assertTrue(StandDiscs.number(ModStands.KING_CRIMSON.get()) == 1 && StandDiscs.number(ModStands.MADE_IN_HEAVEN.get()) == 2
+                        && StandDiscs.number(ModStands.WONDER_OF_U.get()) == 3,
+                "King Crimson should be No. 1, Made in Heaven No. 2 and Wonder of U No. 3");
         helper.assertTrue(StandDiscs.price(StandTier.S) > 0, "a price should be set");
         helper.succeed();
     }

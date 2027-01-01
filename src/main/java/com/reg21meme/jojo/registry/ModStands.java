@@ -79,6 +79,14 @@ public final class ModStands {
                                     ModCommonConfig.UNIVERSE_RESET_COOLDOWN::get, false, UniverseReset::use, UniverseReset.TOGGLE)),
                     List.of(AcceleratedTime.PASSIVE, Afterimages.PASSIVE), MADE_IN_HEAVEN_GUARD));
 
+    /**
+     * Wonder of U, an S-tier Stand: Satoru Akefu's, in a suit and bowler with a cane. For now only its model and
+     * animations (summon, idle, unsummon, block): no sounds, basic attack, abilities or passive yet, so it has Block
+     * and nothing else (its kit is an idea in FUTURE_STAND_IDEAS.md).
+     */
+    public static final DeferredHolder<StandType, StandType> WONDER_OF_U = STANDS.register("wonder_of_u",
+            () -> new StandType(StandTier.S, ModEntities.WONDER_OF_U));
+
     public static void register(IEventBus modEventBus) {
         STANDS.register(modEventBus);
     }

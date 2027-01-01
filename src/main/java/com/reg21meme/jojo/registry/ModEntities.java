@@ -18,6 +18,7 @@ public final class ModEntities {
 
     public static final DeferredHolder<EntityType<?>, EntityType<StandEntity>> KING_CRIMSON = registerStand("king_crimson");
     public static final DeferredHolder<EntityType<?>, EntityType<StandEntity>> MADE_IN_HEAVEN = registerStand("made_in_heaven");
+    public static final DeferredHolder<EntityType<?>, EntityType<StandEntity>> WONDER_OF_U = registerStand("wonder_of_u");
 
     /**
      * Made in Heaven's thrown knife: arrow sized and tracked like one, but never saved, and its position sent every tick

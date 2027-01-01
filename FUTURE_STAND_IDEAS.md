@@ -167,7 +167,7 @@ Satoru Akefu's Stand (JoJolion). Theme: **you can't chase it.** Anyone who goes 
 ### Look
 The old man in the long coat and hat (Satoru Akefu), from the user's reference pictures. The walking stick is in the references too (in his left hand); the basic attack uses it.
 
-**The model is built** (not a Stand in the game yet): `python tools/wonder_of_u/make_wonder_of_u.py`, previews in `previews/wonder_of_u/`. See CLAUDE.md, "Wonder of U: the model".
+**It is in the game** with its model and animations (summon, idle, unsummon, block), but none of the kit above yet: `python tools/wonder_of_u/make_wonder_of_u.py`, previews in `previews/wonder_of_u/`. See CLAUDE.md, "Wonder of U".
 
 ---
 
