@@ -23,6 +23,7 @@ book shrinks a page that overflows.
 """
 import json
 import os
+import re
 import shutil
 
 from PIL import Image
@@ -34,6 +35,14 @@ BOOK_JSON = os.path.join(RESOURCES, "data", "craftingrequiem", "patchouli_books"
 CONTENT = os.path.join(ASSETS, "patchouli_books", "stand_compendium", "en_us")
 ICON_OUT = os.path.join(ASSETS, "textures", "item", "stand_compendium.png")
 TIER_ICON = "textures/gui/stand_compendium/tier_%s.png"  # the gallery's entries' icons
+MOD_COLORS = os.path.join(ROOT, "src", "main", "java", "com", "reg21meme", "jojo", "ModColors.java")
+
+
+def tier_letter(tier):
+    """A tier's letter, bold in the colour the book writes that tier in (ModColors.BOOK_TIER_<tier>, read from there)."""
+    with open(MOD_COLORS, encoding="utf-8") as f:
+        colour = re.search(r"BOOK_TIER_%s = 0x[0-9A-Fa-f]{2}([0-9A-Fa-f]{6});" % tier, f.read()).group(1)
+    return "$(#%s)$(l)%s$()" % (colour.upper(), tier)
 ITEM_MODEL_OUT = os.path.join(ASSETS, "models", "item", "stand_compendium.json")
 PREVIEW_DIR = os.path.join(ROOT, "previews", "stand_compendium")
 
@@ -378,7 +387,10 @@ def write_book():
     })
     write_json(os.path.join(CONTENT, "categories", "stands.json"), {
         "name": "Stands",
-        "description": "Every Stand, by tier.",
+        # what the tiers are (the user's ask, here rather than in a chapter of its own)
+        "description": "Every Stand, by tier.$(br2)Stand tiers go " + ", ".join(tier_letter(t) for t in "FDCBA")
+                       + " and " + tier_letter("S") + " at the top. An S-tier Stand can have any number of S-tier "
+                       "abilities, an A-tier Stand one, and the rest none.",
         "icon": MOD + ":empty_stand_disc",
         "sortnum": 1,
     })
