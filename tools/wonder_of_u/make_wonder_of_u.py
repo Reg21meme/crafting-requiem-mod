@@ -1499,11 +1499,10 @@ def plant_cane(bones, pose, target=(8.2, 0.0, -0.8)):
 # knee; +z lifts the right arm outward (-z the left); +x tips the head (and the hat) forward.
 ANIM_STEP = 0.025
 IDLE_STEP = 0.05
-BREATH = 3.0                  # one bob and breath
-EVENT_EVERY = 6.0             # one idle event every 6 s, in turn: the hat tip, the cane taps
-IDLE_LENGTH = 2 * EVENT_EVERY
-HAT_TIP_AT = 1.5
-CANE_TAP_AT = EVENT_EVERY + 1.5
+EVENT_EVERY = 10.0            # one idle event every 10 s, in turn: the hat tip, the cane taps (the user's ask: 6 was
+IDLE_LENGTH = 2 * EVENT_EVERY  # too often)
+BREATH = IDLE_LENGTH / 7      # one bob and breath, a whole number of them in the loop
+CANE_TAP_AT = EVENT_EVERY - 0.7  # the cane taps, halfway round; the hat tip is at the loop's ends (the summon's too)
 SUMMON_LENGTH = 0.4
 UNSUMMON_LENGTH = 0.3
 MOVING = {
@@ -1515,8 +1514,20 @@ MOVING = {
     "right_coat": ("rotation",), "left_coat": ("rotation",), "coat_back": ("rotation",),
     "scarf_end_right": ("rotation",), "scarf_end_left": ("rotation",),
 }
-FINGERS = {"right": (-6.0, 12.4, -0.8), "left": (6.0, 12.4, -0.8)}   # the fingertips, in the hand's own frame
-BRIM_FRONT = (-4.9, BRIM_Y + 0.4, -3.9)                              # where the right hand takes the brim (its front-right edge)
+BRIM_R = 6.25                                  # the brim, painted round
+BRIM_GRIP = (-4.85, BRIM_Y - 0.1, -2.8)         # where the right hand takes it: from underneath, near its edge, 60
+                                               # degrees round from the front (hat's frame). The shoulder is under
+                                               # the 12.5 px brim, so the arm can't come round it to pinch its edge
+PINCH = 0.45                                   # how far the hand may close over the brim's edge
+# what must stay out of the hat, as boxes (x0, x1, y0, y1, z0, z1) in their bone's own frame: the right hand (with
+# its cuff and thumb) and forearm (with its cuff)
+ARM_BOXES = {"right_hand": [(-8.15, -3.85, 12.0, 15.1, -2.15, 2.15), (-4.7, -3.75, 12.7, 14.05, -2.55, -1.75)],
+             "right_forearm": [(-8.25, -3.75, 15.0, 18.0, -2.25, 2.25)]}
+# and what they must stay out of: the crown and its dome (hat's frame), the head with its plates, eyes and side pieces
+# (head's frame); the brim is a round plate they may only pinch
+CROWN_BOXES = [(-4.4, 4.4, BRIM_Y + 0.75, BRIM_Y + 3.75, -4.4, 4.4), (-3.95, 3.95, BRIM_Y + 3.75, BRIM_Y + 4.45, -3.95, 3.95),
+               (-3.2, 3.2, BRIM_Y + 4.45, BRIM_Y + 4.95, -3.2, 3.2), (-2.1, 2.1, BRIM_Y + 4.95, BRIM_Y + 5.25, -2.1, 2.1)]
+HEAD_BOXES = [(-4.6, 4.6, 24.8, BRIM_Y, -4.75, 3.95)]
 
 
 def rest_pose():
@@ -1589,6 +1600,97 @@ def solve(bones, base, variables, goals, reg=0.0005):
     return pose
 
 
+def box_points(box, n=5):
+    """Points over a box's surface (n per edge), as an (N, 3) array."""
+    x0, x1, y0, y1, z0, z1 = box
+    g = np.linspace(0.0, 1.0, n)
+    pts = [(x, y, z) for x in np.linspace(x0, x1, n) for y in np.linspace(y0, y1, n) for z in np.linspace(z0, z1, n)
+           if min(abs(x - x0), abs(x - x1)) < 1e-9 or min(abs(y - y0), abs(y - y1)) < 1e-9
+           or min(abs(z - z0), abs(z - z1)) < 1e-9]
+    del g
+    return np.array(pts)
+
+
+ARM_POINTS = {bone: np.vstack([box_points(b) for b in boxes]) for bone, boxes in ARM_BOXES.items()}
+
+
+def to_frame(mats, bone, points, frame):
+    """Points given in one bone's own frame (Bedrock px), in another bone's own frame."""
+    g = np.c_[-points[:, 0] / 16.0, points[:, 1] / 16.0, points[:, 2] / 16.0, np.ones(len(points))]
+    local = (np.linalg.inv(mats[frame]) @ mats[bone] @ g.T).T
+    return np.c_[-local[:, 0] * 16.0, local[:, 1] * 16.0, local[:, 2] * 16.0]
+
+
+def depth_in_box(pts, box):
+    """How deep each point is inside the box (0 outside)."""
+    x0, x1, y0, y1, z0, z1 = box
+    d = np.min(np.c_[pts[:, 0] - x0, x1 - pts[:, 0], pts[:, 1] - y0, y1 - pts[:, 1], pts[:, 2] - z0, z1 - pts[:, 2]],
+               axis=1)
+    return np.maximum(d, 0.0)
+
+
+def hat_overlap(mats):
+    """How deep the right hand and forearm are in the crown or the head, and past a pinch into the brim: the worst
+    point's depth and the sum of the squares."""
+    worst, total = 0.0, 0.0
+    for bone, pts in ARM_POINTS.items():
+        in_hat = to_frame(mats, bone, pts, "hat")
+        in_head = to_frame(mats, bone, pts, "head")
+        depths = [depth_in_box(in_hat, box) for box in CROWN_BOXES] + [depth_in_box(in_head, box) for box in HEAD_BOXES]
+        r = np.hypot(in_hat[:, 0], in_hat[:, 2])
+        brim = np.minimum(np.minimum(BRIM_R - r, in_hat[:, 1] - BRIM_Y), BRIM_Y + 0.75 - in_hat[:, 1])
+        depths.append(np.maximum(brim - PINCH, 0.0))
+        for d in depths:
+            worst = max(worst, float(d.max()))
+            total += float(np.sum(d ** 2))
+    return worst, total
+
+
+def solve_hat(bones, base, target, starts=((-100, 20, 25, -50), (-115, 30, 15, -40), (-90, 35, 45, -55),
+                                           (-80, 45, 60, -30))):
+    """`base` with the right arm turned so the hand touches `target` (hat's frame) without going into the hat or the
+    head (hat_overlap), the head leaning in a little. Tried from a few natural arm poses (upper arm x, y, z and the
+    elbow, as offsets from base; the hand starts straight), keeping the best: the joints pulled lightly toward the
+    first, so it stays natural."""
+    from scipy.optimize import minimize
+    variables = [("right_arm", 0), ("right_arm", 1), ("right_arm", 2), ("right_forearm", 0),
+                 ("right_hand", 0), ("right_hand", 1), ("right_hand", 2), ("head", 0), ("head", 2)]  # the head leans in
+    here = [base[b]["rotation"][i] for b, i in variables]
+    guesses = [[h + o for h, o in zip(here, list(s) + [0, 0, 0, 0, 0])] for s in starts] if starts else [here]
+    ref = guesses[0]
+
+    def pose_of(v):
+        pose = posed({}, base)
+        for (b, i), a in zip(variables, v):
+            pose[b]["rotation"][i] = float(a)
+        return pose
+
+    def parts(v):
+        mats = geo_preview._bone_matrices(bones, pose_of(v))
+        hand = to_frame(mats, "right_hand", ARM_POINTS["right_hand"], "hat")
+        return float(np.min(np.linalg.norm(hand - np.asarray(target), axis=1))), hat_overlap(mats)
+
+    def cost(v):
+        reach, (_, overlap) = parts(v)
+        natural = 2e-5 * sum((a - r) ** 2 for a, r in zip(v[:7], ref[:7]))
+        lean = 0.02 * ((v[7] - here[7]) ** 2 + (v[8] - here[8]) ** 2)    # the head only leans in a little
+        return reach ** 2 + 60.0 * overlap + natural + lean
+    best = None
+    for guess in guesses:
+        x = guess
+        for _ in range(3):                               # Powell again from where it stopped, until it settles
+            result = minimize(cost, x, method="Powell", options={"xtol": 1e-3, "ftol": 1e-9, "maxfev": 30000})
+            settled = abs(cost(x) - result.fun) < 1e-7
+            x = result.x
+            if settled:
+                break
+        if best is None or cost(x) < cost(best):
+            best = x
+    reach, (worst, _) = parts(best)
+    assert reach < 0.3 and worst < 0.1, ("the hand can't take the brim cleanly", target, reach, worst)
+    return pose_of(best)
+
+
 def build_poses(bones):
     """Every pose function, built on the stance: the reference's lean on the cane (its tip where it would stand on
     the ground, though the Stand floats)."""
@@ -1596,18 +1698,22 @@ def build_poses(bones):
 
     # ---- idle: it floats with a slow bob and breathes (the chest lifting, the arms with it), the head looks slowly
     # round, the scarf's ends and the coat's tails sway a beat behind. On top of that, one event every EVENT_EVERY
-    # seconds, in turn: it tips its hat with the right hand (the hand solved onto the brim, then following it as the
-    # hat tips forward), then lifts the cane and taps it down twice, looking down at it.
-    nod = offset(stance, {"head": {"rotation": [4, -6, 0]}})
-    grab = solve(bones, offset(nod, {"right_arm": {"rotation": [-150, 0, 25]}, "right_forearm": {"rotation": [-30, 0, 0]}}),
-                 [("right_arm", 0), ("right_arm", 1), ("right_arm", 2), ("right_forearm", 0), ("right_hand", 0)],
-                 [("right_hand", FINGERS["right"], world_point(bones, "hat", BRIM_FRONT, nod), 1.0)])
+    # seconds, in turn: it tips its hat with the right hand, then lifts the cane and taps it down twice, looking down
+    # at it. The hat tip spans the loop's ends: the summon ends tipping the hat (the user's ask: it comes out tipping
+    # its hat), so the idle starts holding it and lowers the hand, and the loop ends raising it for the next tip.
+    # The hand comes up outside the brim (approach), takes its front-right edge (grab) and follows it as the hat tips
+    # forward and lifts (tip), all solved so the hand and forearm stay out of the crown and the head, only pinching
+    # the brim (the user's ask: the hand went through the hat).
+    nod = offset(stance, {"head": {"rotation": [4, -6, -6]}})
+    grab = solve_hat(bones, nod, BRIM_GRIP)
     tipped_hat = offset(grab, {"head": {"rotation": [5, 0, 0]}, "hat": {"rotation": [14, 0, 5], "position": [0, 0.5, 0]}})
-    tip = solve(bones, tipped_hat, [("right_arm", 0), ("right_arm", 1), ("right_arm", 2), ("right_forearm", 0)],
-                [("right_hand", FINGERS["right"], world_point(bones, "hat", BRIM_FRONT, tipped_hat), 1.0)])
-    hat_tip = timeline([(0.0, stance), (HAT_TIP_AT, stance), (HAT_TIP_AT + 0.45, grab), (HAT_TIP_AT + 0.7, tip),
-                        (HAT_TIP_AT + 1.15, tip), (HAT_TIP_AT + 1.4, grab), (HAT_TIP_AT + 1.9, stance),
-                        (IDLE_LENGTH, stance)])
+    tip = solve_hat(bones, tipped_hat, BRIM_GRIP, starts=None)
+    out = np.array([BRIM_GRIP[0], 0.0, BRIM_GRIP[2]]) / math.hypot(BRIM_GRIP[0], BRIM_GRIP[2])
+    approach = solve_hat(bones, blend_pose(stance, grab, 0.7), np.asarray(BRIM_GRIP) + 2.2 * out + [0, -2.6, 0],
+                         starts=None)
+    end = IDLE_LENGTH
+    hat_tip = timeline([(0.0, tip), (0.45, tip), (0.7, grab), (1.0, approach), (1.55, stance),
+                        (end - 1.5, stance), (end - 0.95, approach), (end - 0.55, grab), (end, tip)])
     looking = offset(stance, {"head": {"rotation": [8, 4, 0]}})
     lifted = offset(looking, {"left_arm": {"rotation": [-8, 0, 0]}, "left_forearm": {"rotation": [-26, 0, 0]},
                               "cane": {"rotation": [-16, 0, 0]}})
@@ -1616,17 +1722,26 @@ def build_poses(bones):
                          (CANE_TAP_AT + 0.72, half), (CANE_TAP_AT + 0.87, looking), (CANE_TAP_AT + 1.4, stance),
                          (IDLE_LENGTH, stance)])
 
+    def free(t):
+        """How much the head and the right arm breathe and look round: not while the hand is up at the hat (they
+        would move the fist into it)."""
+        def ease(x):
+            x = max(0.0, min(1.0, x))
+            return x * x * (3 - 2 * x)
+        return ease((t - 1.0) / 0.55) * ease((end - 0.95 - t) / 0.55)
+
     def idle(t):
         a = 2 * math.pi * t / BREATH
         s1, c1, s2 = math.sin(a), (1 - math.cos(a)) / 2, math.sin(2 * a)
         slow = math.sin(2 * math.pi * t / IDLE_LENGTH)
         sway = math.sin(a - 0.9)
+        f = free(t)
         breathing = offset(stance, {
             "root": {"rotation": [0, 0, 0.6 * s2], "position": [0, 0.7 * s1, 0]},
             "body": {"rotation": [-1.2 * s1, 1.2 * slow, 0]},
-            "head": {"rotation": [-1.5 * s1, 6 * slow, 1.5 * slow]},
-            "right_arm": {"rotation": [-1.5 * s1, 0, 1.2 * c1]},
-            "right_forearm": {"rotation": [-2 * s1, 0, 0]},
+            "head": {"rotation": [-1.5 * s1 * f, 6 * slow * f, 1.5 * slow * f]},
+            "right_arm": {"rotation": [-1.5 * s1 * f, 0, 1.2 * c1 * f]},
+            "right_forearm": {"rotation": [-2 * s1 * f, 0, 0]},
             "left_arm": {"rotation": [-1 * s1, 0, -0.5 * c1]},
             "right_leg": {"rotation": [1.5 * sway, 0, 0]},
             "left_leg": {"rotation": [-1.2 * sway, 0, 0]},
@@ -1638,26 +1753,9 @@ def build_poses(bones):
         })
         return added(stance, breathing, hat_tip(t), cane_tap(t))
 
-    # ---- summon: it rises out of its user bowed low, the hat pulled down, knees drawn up and the coat's tails
-    # lifted; it straightens past the stance, chin up, and settles into the idle's first frame.
-    rising = offset(stance, {
-        "root": {"rotation": [16, 0, 0], "position": [0, -5, 1.5]},
-        "body": {"rotation": [14, 0, 0]}, "head": {"rotation": [12, 0, 0]}, "hat": {"rotation": [5, 0, 0]},
-        "right_arm": {"rotation": [10, 0, -6]}, "left_arm": {"rotation": [8, 0, 6]},
-        "right_forearm": {"rotation": [-20, 0, 0]}, "left_forearm": {"rotation": [-10, 0, 0]},
-        "right_leg": {"rotation": [-24, 0, 0]}, "right_shin": {"rotation": [34, 0, 0]},
-        "left_leg": {"rotation": [-18, 0, 0]}, "left_shin": {"rotation": [28, 0, 0]},
-        "right_coat": {"rotation": [-14, 0, 0]}, "left_coat": {"rotation": [-14, 0, 0]},
-        "coat_back": {"rotation": [14, 0, 0]},
-        "scarf_end_right": {"rotation": [-12, 0, 0]}, "scarf_end_left": {"rotation": [-12, 0, 0]},
-    })
-    straight = offset(stance, {
-        "root": {"rotation": [-4, 0, 0], "position": [0, 0.6, 0]},
-        "body": {"rotation": [-5, 0, 0]}, "head": {"rotation": [-9, 0, 0]}, "hat": {"position": [0, 0.4, 0]},
-        "right_coat": {"rotation": [4, 0, 0]}, "left_coat": {"rotation": [4, 0, 0]},
-        "scarf_end_right": {"rotation": [6, 0, 0]}, "scarf_end_left": {"rotation": [6, 0, 0]},
-    })
-    summon = timeline([(0.0, rising), (0.22, straight), (SUMMON_LENGTH, idle(0.0))])
+    # ---- summon: it comes out like any Stand, standing as it always does (the user's ask: nothing special, no
+    # bending down), and raises its right hand to tip its hat, which the idle's first frame holds.
+    summon = timeline([(0.0, stance), (0.14, approach), (0.27, grab), (SUMMON_LENGTH, idle(0.0))])
 
     # ---- unsummon (held at the end): it bows, the right hand across its chest, the hat tipped, and sinks back in.
     bowed = offset(stance, {
@@ -1696,6 +1794,16 @@ def build_poses(bones):
                                guard),
                   [("right_arm", 0), ("right_arm", 1), ("right_arm", 2), ("right_forearm", 0), ("right_hand", 0)],
                   [("right_hand", (-6.0, 13.5, 0.0), on_shaft, 1.0)])
+    # the hand stays out of the hat all through the tip (between the solved keys too)
+    worst = (0.0, None)
+    for when in [k * 0.025 for k in range(round(1.6 / 0.025) + 1)] + \
+                [IDLE_LENGTH - 1.6 + k * 0.025 for k in range(round(1.6 / 0.025) + 1)]:
+        worst = max(worst, (hat_overlap(geo_preview._bone_matrices(bones, idle(when)))[0], f"idle {when:.3f} s"))
+    for k in range(17):
+        when = SUMMON_LENGTH * k / 16
+        worst = max(worst, (hat_overlap(geo_preview._bone_matrices(bones, summon(when)))[0], f"summon {when:.3f} s"))
+    assert worst[0] < 0.15, ("the hand goes into the hat during the tip", worst)
+    print(f"hat tip: the hand stays out of the hat (deepest {worst[0]:.2f} px, {worst[1]})")
     return {"stance": stance, "idle": idle, "summon": summon, "unsummon": unsummon, "block": guard}
 
 
@@ -1853,9 +1961,17 @@ def main():
             rows.append(geo_preview.contact_sheet(images, [f"{label} ({yaw})" for _, label in frames]))
         return stack(rows)
     idle = poses["idle"]
-    sheet([(idle(0.0), "idle 0 s"), (idle(0.75), "breathing in"), (idle(HAT_TIP_AT + 0.45), "takes the brim"),
-           (idle(HAT_TIP_AT + 0.9), "tips the hat"), (idle(CANE_TAP_AT + 0.4), "lifts the cane"),
-           (idle(CANE_TAP_AT + 0.55), "taps it")], (25, -40)).save(os.path.join(PREVIEW_DIR, "idle.png"))
+    sheet([(idle(0.0), "idle 0 s: tipping"), (idle(0.85), "lets go"), (idle(3.0), "standing"),
+           (idle(CANE_TAP_AT + 0.4), "lifts the cane"), (idle(CANE_TAP_AT + 0.55), "taps it"),
+           (idle(IDLE_LENGTH - 0.95), "hand coming up")], (25, -40)).save(os.path.join(PREVIEW_DIR, "idle.png"))
+    tip_frames = [(idle(IDLE_LENGTH - 0.95), "coming up"), (idle(IDLE_LENGTH - 0.55), "takes the brim"),
+                  (idle(0.0), "tips it"), (idle(0.85), "lets go")]
+    rows = []
+    for yaw in (0, -45, -90, -150):
+        images = [render(GEO_OUT, TEX_OUT, yaw, pose=pose, px_per_block=380, size=(300, 300), focus_y=1.75)
+                  for pose, _ in tip_frames]
+        rows.append(geo_preview.contact_sheet(images, [f"{label} ({yaw})" for _, label in tip_frames]))
+    stack(rows).save(os.path.join(PREVIEW_DIR, "hat_tip.png"))
     summon, unsummon = poses["summon"], poses["unsummon"]
     sheet([(summon(t), f"summon {t:.2f} s") for t in (0.0, 0.1, 0.2, 0.3, 0.4)], (25,)).save(
         os.path.join(PREVIEW_DIR, "summon.png"))
