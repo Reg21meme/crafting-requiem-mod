@@ -16,6 +16,7 @@ import com.reg21meme.jojo.stand.SoundTakes;
 import com.reg21meme.jojo.stand.StandAbilities;
 import com.reg21meme.jojo.stand.StandCombat;
 import com.reg21meme.jojo.stand.StandManager;
+import com.reg21meme.jojo.stand.StandSounds;
 import com.reg21meme.jojo.stand.StandType;
 import com.reg21meme.jojo.stand.Stun;
 import com.reg21meme.jojo.stand.kingcrimson.Epitaph;
@@ -1216,6 +1217,36 @@ public class MadeInHeavenGameTest {
     }
 
     /** G (putting the Stand away) cancels it: no reset, so the stored hits never land; the cooldown runs from then. */
+    /**
+     * Universe Reset's lines have the floor (the user's ask: no Z line over V's): from V until its start's sounds end,
+     * and from the reset until the reset's end, its user's other lines are skipped; then they play again.
+     */
+    @GameTest(template = "empty_3x3x3", batch = "universe_reset", timeoutTicks = 220)
+    public static void universeResetsLinesHoldOffTheUsersOthers(GameTestHelper helper) {
+        ServerPlayer player = standUser(helper, new Vec3(1.5, 1, 1.5), 0f, ModStands.MADE_IN_HEAVEN.get());
+        int start = UniverseReset.START_LINE_TICKS;
+        int reset = 2 + start + 3;
+        int end = UniverseReset.END_LINE_TICKS;
+        helper.runAfterDelay(1, () -> helper.assertFalse(StandSounds.isHeldOff(player), "held off before V"));
+        helper.runAfterDelay(2, () -> {
+            universeReset(helper, player, 300);
+            helper.assertTrue(StandSounds.isHeldOff(player), "V's line doesn't hold the user's others off");
+        });
+        helper.runAfterDelay(2 + start - 1, () -> helper.assertTrue(StandSounds.isHeldOff(player), "let go before V's line ends"));
+        helper.runAfterDelay(2 + start, () -> helper.assertFalse(StandSounds.isHeldOff(player), "still held off after V's line"));
+        helper.runAfterDelay(reset, () -> {
+            StandAbilities.Result result = StandAbilities.use(player, UniverseReset.SLOT, AbilityInput.NONE);
+            helper.assertTrue(result == StandAbilities.Result.STOPPED, "V again gave " + result);
+            helper.assertTrue(StandSounds.isHeldOff(player), "the reset's line doesn't hold the user's others off");
+        });
+        helper.runAfterDelay(reset + end - 1, () -> helper.assertTrue(StandSounds.isHeldOff(player), "let go before the reset's line ends"));
+        helper.runAfterDelay(reset + end, () -> {
+            helper.assertFalse(StandSounds.isHeldOff(player), "still held off after the reset's line");
+            removePlayer(helper, player);
+            helper.succeed();
+        });
+    }
+
     @GameTest(template = "empty_3x3x3", batch = "universe_reset", timeoutTicks = 40)
     public static void gCancelsTheUniverseReset(GameTestHelper helper) {
         ServerPlayer player = standUser(helper, new Vec3(1.5, 1, 1.5), 0f, ModStands.MADE_IN_HEAVEN.get());

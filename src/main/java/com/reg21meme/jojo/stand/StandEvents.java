@@ -22,6 +22,7 @@ public final class StandEvents {
     static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
             StandManager.forget(player);
+            StandSounds.forget(player);
         }
     }
 

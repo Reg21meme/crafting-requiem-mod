@@ -10,9 +10,12 @@ import com.reg21meme.jojo.stand.SoundTakes;
 import com.reg21meme.jojo.stand.StandManager;
 import com.reg21meme.jojo.stand.StandSounds;
 import com.reg21meme.jojo.stand.StandType;
+import com.reg21meme.jojo.stand.madeinheaven.UniverseReset;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.List;
@@ -73,6 +76,59 @@ public class SoundGameTest {
             }
         }
         helper.succeed();
+    }
+
+    /**
+     * Universe Reset's lines hold the floor as long as they play: from V, as long as the longest of its start's sounds;
+     * from the reset, the longest of the reset's. Not much longer either (a tick's rounding), or the user's other lines
+     * would wait for nothing. Re-cut a line, and this says what to set.
+     */
+    @GameTest(template = "empty_3x3x3")
+    public static void universeResetsLinesHoldTheFloorAsLongAsTheyPlay(GameTestHelper helper) {
+        JsonObject sounds = readJson(helper, "/assets/" + CraftingRequiem.MODID + "/sounds.json");
+        checkLasts(helper, sounds, "the start", UniverseReset.START_LINE_TICKS,
+                ModSounds.MADE_IN_HEAVEN_RESET_START, ModSounds.MADE_IN_HEAVEN_RESET_VOICE);
+        checkLasts(helper, sounds, "the reset", UniverseReset.END_LINE_TICKS, ModSounds.MADE_IN_HEAVEN_RESET_END_VOICE,
+                ModSounds.MADE_IN_HEAVEN_RESET, ModSounds.MADE_IN_HEAVEN_CLOCK_SHATTER);
+        helper.succeed();
+    }
+
+    private static void checkLasts(GameTestHelper helper, JsonObject sounds, String what, int ticks, SoundTakes... groups) {
+        double longest = 0;
+        for (SoundTakes group : groups) {
+            for (int i = 0; i < group.size(); i++) {
+                JsonObject entry = sounds.getAsJsonObject(group.take(i).getLocation().getPath());
+                for (JsonElement sound : entry.getAsJsonArray("sounds")) {
+                    String name = sound.isJsonObject() ? sound.getAsJsonObject().get("name").getAsString() : sound.getAsString();
+                    ResourceLocation id = ResourceLocation.parse(name);
+                    longest = Math.max(longest, oggSeconds(helper, "/assets/" + id.getNamespace() + "/sounds/" + id.getPath() + ".ogg"));
+                }
+            }
+        }
+        int wanted = (int) Math.ceil(longest * 20);
+        helper.assertTrue(ticks == wanted, "Universe Reset's sounds at " + what + " play " + longest + " s: hold the floor "
+                + wanted + " ticks, not " + ticks);
+    }
+
+    /** An Ogg Vorbis file's length: its last page's sample position over its sample rate. */
+    private static double oggSeconds(GameTestHelper helper, String file) {
+        byte[] bytes;
+        try (InputStream in = CraftingRequiem.class.getResourceAsStream(file)) {
+            helper.assertTrue(in != null, "missing " + file);
+            bytes = in.readAllBytes();
+        } catch (IOException e) {
+            throw new IllegalStateException("could not read " + file, e);
+        }
+        ByteBuffer buffer = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN);
+        // the identification header, in the first page: 0x01, "vorbis", version (4), channels (1), sample rate (4)
+        int rate = buffer.getInt(27 + (bytes[26] & 0xff) + 12);
+        for (int at = bytes.length - 27; at >= 0; at--) {
+            boolean page = bytes[at] == 'O' && bytes[at + 1] == 'g' && bytes[at + 2] == 'g' && bytes[at + 3] == 'S';
+            if (page && (bytes[at + 5] & 0x04) != 0) { // the end of the stream
+                return buffer.getLong(at + 6) / (double) rate;
+            }
+        }
+        throw new IllegalStateException(file + " has no last page");
     }
 
     /** Takes never play twice in a row (1, 1 can't happen; 1, 2, 1 can), and over time each is equally likely. */

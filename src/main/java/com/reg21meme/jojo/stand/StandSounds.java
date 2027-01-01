@@ -1,6 +1,10 @@
 package com.reg21meme.jojo.stand;
 
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -24,11 +28,78 @@ import net.minecraft.world.phys.Vec3;
  * ({@link SoundTakes}: never the same one twice in a row), so every listener hears the same take.
  */
 public final class StandSounds {
+    /** What each player last said ({@link #playVoice}, {@link #playWithTheFloor}), by UUID. */
+    private static final Map<UUID, Said> SAID = new HashMap<>();
+    /** How long after a line it may still be playing, so saying one with the floor cuts it (past any line's length). */
+    private static final int LINE_MAX_TICKS = 200;
+    /** How far from the speaker a line that is cut off is stopped (past any line's range). */
+    private static final double CUT_RANGE = 48;
+
+    /** Sounds a player said at a game time, and until when they have the floor (the time they said them for none). */
+    private record Said(List<SoundEvent> sounds, long at, long floorUntil) {}
+
     private StandSounds() {}
 
-    /** The player's own voice: everyone in range hears it, Stand user or not. Does nothing for null. */
+    /**
+     * The player's own voice: everyone in range hears it, Stand user or not. Does nothing for null, or while a line of
+     * theirs has the floor ({@link #isHeldOff}).
+     */
     public static void playVoice(ServerPlayer speaker, @Nullable SoundTakes voice) {
-        playForEveryone(speaker, voice);
+        if (voice == null || isHeldOff(speaker)) {
+            return;
+        }
+        SoundEvent take = voice.next(speaker.getRandom());
+        playForEveryone(speaker, take);
+        long now = speaker.serverLevel().getGameTime();
+        SAID.put(speaker.getUUID(), new Said(List.of(take), now, now));
+    }
+
+    /**
+     * Sounds that have the floor (Universe Reset's lines, the user's ask: nothing of theirs plays over them): everyone in
+     * range hears them, and for {@code ticks} (as long as they play) the speaker's other lines are skipped. A line they
+     * are still saying is cut off first, for everyone near.
+     */
+    public static void playWithTheFloor(ServerPlayer speaker, int ticks, SoundTakes... sounds) {
+        cutLastLine(speaker);
+        List<SoundEvent> takes = new ArrayList<>();
+        for (SoundTakes sound : sounds) {
+            SoundEvent take = sound.next(speaker.getRandom());
+            playForEveryone(speaker, take);
+            takes.add(take);
+        }
+        long now = speaker.serverLevel().getGameTime();
+        SAID.put(speaker.getUUID(), new Said(List.copyOf(takes), now, now + ticks));
+    }
+
+    /**
+     * Whether a line of the speaker's has the floor ({@link #playWithTheFloor}) and is still playing: their other lines
+     * (and the sounds that go with one) wait it out, skipped.
+     */
+    public static boolean isHeldOff(ServerPlayer speaker) {
+        Said said = SAID.get(speaker.getUUID());
+        return said != null && said.floorUntil() > speaker.serverLevel().getGameTime();
+    }
+
+    /** Forgets a player who left. */
+    public static void forget(ServerPlayer player) {
+        SAID.remove(player.getUUID());
+    }
+
+    /**
+     * Stops what the speaker last said, if it may still be playing, for everyone who could hear it. A stop goes by the
+     * sound (the take), so the very same take said by someone else nearby is cut too.
+     */
+    private static void cutLastLine(ServerPlayer speaker) {
+        Said said = SAID.remove(speaker.getUUID());
+        ServerLevel level = speaker.serverLevel();
+        if (said == null || level.getGameTime() - said.at() > LINE_MAX_TICKS) {
+            return; // long over
+        }
+        for (ServerPlayer listener : level.players()) {
+            if (listener.distanceToSqr(speaker) <= CUT_RANGE * CUT_RANGE) {
+                said.sounds().forEach(sound -> stopFor(listener, sound));
+            }
+        }
     }
 
     /**

@@ -109,6 +109,13 @@ public final class UniverseReset {
             Attributes.FLYING_SPEED, Attributes.JUMP_STRENGTH, Attributes.GRAVITY, Attributes.ATTACK_SPEED,
             Attributes.BLOCK_BREAK_SPEED, NeoForgeMod.SWIM_SPEED);
     private static final long DAY = Level.TICKS_PER_DAY;
+    /**
+     * How long the sounds as it starts play (the line, 6.83 s, over reset_start's 2.5 s): the user's other lines wait
+     * that out (the user's ask: no Z line over V's). {@code SoundGameTest} checks it against the files.
+     */
+    public static final int START_LINE_TICKS = 137;
+    /** How long the sounds at the reset play (the line, 2.48 s; the reset's 2.31 s and the shatter's 1.92 s under it). */
+    public static final int END_LINE_TICKS = 50;
 
     private static final DustParticleOptions MARK = new DustParticleOptions(rgb(ModColors.UNIVERSE_RESET_MARK), 0.7f);
     private static final DustParticleOptions BURST = new DustParticleOptions(rgb(ModColors.UNIVERSE_RESET_BURST), 1.6f);
@@ -211,8 +218,9 @@ public final class UniverseReset {
         SERVER_FIELDS.put(session.userId, new Field(session.radius, session.rate));
         sendToAll(player.server, new UniverseResetFieldPayload(session.userId, (float) session.radius, (float) session.rate));
         send(player, RacingClockPayload.starting(session.duration, true)); // the racing clock, its glass cracking
-        StandSounds.playForEveryone(player, ModSounds.MADE_IN_HEAVEN_RESET_START);
-        StandSounds.playVoice(player, ModSounds.MADE_IN_HEAVEN_RESET_VOICE); // the user's line, over it
+        // the user's line over the effect; nothing else of theirs plays over them (a line still going is cut)
+        StandSounds.playWithTheFloor(player, START_LINE_TICKS, ModSounds.MADE_IN_HEAVEN_RESET_START,
+                ModSounds.MADE_IN_HEAVEN_RESET_VOICE);
         return true;
     }
 
@@ -309,7 +317,9 @@ public final class UniverseReset {
         sendToAll(server, UniverseResetFlashPayload.INSTANCE);
         SoundEvent resetSound = ModSounds.MADE_IN_HEAVEN_RESET.next(user.getRandom());
         server.getPlayerList().getPlayers().forEach(player -> StandSounds.playTo(player, resetSound)); // like the flash
-        StandSounds.playVoice(user, ModSounds.MADE_IN_HEAVEN_RESET_END_VOICE); // the user's line as the white comes
+        // the user's line as the white comes: it cuts the start's if that's still going (V again), and nothing else of
+        // theirs plays over it
+        StandSounds.playWithTheFloor(user, END_LINE_TICKS, ModSounds.MADE_IN_HEAVEN_RESET_END_VOICE);
 
         double radius = session.radius;
         for (ServerPlayer other : user.serverLevel().players()) {
