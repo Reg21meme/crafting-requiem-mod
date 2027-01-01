@@ -449,9 +449,9 @@ def paint_skirt(face, x, y, z, c):
             return mix(colour, COAT_LINE, 0.4)
     elif part == "back" and face == "back":
         if ax < 0.25 and y < SKIRT_TOP - 0.6:
-            return COAT_LINE                                          # the vent
+            return mix(colour, COAT_LINE, 0.4)                       # the vent: a seam, like the sides'
         if ax < 0.75 and y < SKIRT_TOP - 0.6:
-            colour = mix(colour, COAT_SHADE, 0.35)                   # its overlap's shadow
+            colour = mix(colour, COAT_SHADE, 0.15)                   # its overlap's shadow
         if abs((ax - 2.3) % 2.3 - 1.15) < 0.25 and y < SKIRT_TOP - 0.9:
             colour = mix(colour, COAT_SHADE, 0.4)
     return colour
