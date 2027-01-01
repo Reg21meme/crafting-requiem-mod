@@ -72,6 +72,5 @@ public class StandDiscItem extends Item {
         Component tier = Component.literal(type.tier().label()).withColor(StandDiscs.tierColour(type.tier()));
         tooltip.add(Component.translatable("item.craftingrequiem.stand_disc.info", StandDiscs.number(type), tier)
                 .withStyle(ChatFormatting.GRAY));
-        tooltip.add(Component.translatable("item.craftingrequiem.stand_disc.use").withStyle(ChatFormatting.DARK_GRAY));
     }
 }

@@ -23,6 +23,5 @@ public class OmamoriItem extends Item {
         tooltip.add(Component.translatable(getDescriptionId() + ".blessing").withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.translatable(getDescriptionId() + ".meaning")
                 .withStyle(ChatFormatting.DARK_GRAY, ChatFormatting.ITALIC));
-        tooltip.add(Component.translatable("tooltip.craftingrequiem.omamori.use").withStyle(ChatFormatting.GRAY));
     }
 }
