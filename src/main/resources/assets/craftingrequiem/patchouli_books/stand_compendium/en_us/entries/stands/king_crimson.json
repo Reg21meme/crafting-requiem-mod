@@ -30,7 +30,7 @@
     },
     {
       "type": "patchouli:text",
-      "text": "$(l)$(k:craftingrequiem.basic_attack)$() · Tier $(#C49300)$(l)C$()$(br2)King Crimson swipes at what you aim at for $(jojo:hearts:kingCrimsonChopDamage).$(br2)Click again, or hold, for a combo of three. It swipes with the right hand, then the left, then X-slashes with both.$(br2)Cooldown $(jojo:seconds:kingCrimsonChopCooldownTicks)$(br)Range $(jojo:blocks:reach+standExtraReach+kingCrimsonChopExtraReach)",
+      "text": "$(l)$(k:craftingrequiem.basic_attack)$() · Tier $(#C49300)$(l)C$()$(br2)King Crimson swipes at what you aim at for $(jojo:hearts:kingCrimsonChopDamage).$(br2)Click again, or hold, for a combo of three. It swipes with the right hand, then the left, then X-slashes with both for $(jojo:hearts:kingCrimsonChopFinisherDamage).$(br2)Cooldown $(jojo:seconds:kingCrimsonChopCooldownTicks)$(br)Range $(jojo:blocks:reach+standExtraReach+kingCrimsonChopExtraReach)",
       "title": "Chop"
     },
     {

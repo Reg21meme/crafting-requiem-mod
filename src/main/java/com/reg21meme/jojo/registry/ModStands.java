@@ -41,7 +41,13 @@ public final class ModStands {
                     new StandType.BasicAttack(List.of("chop1", "chop2", "chop3"), ModDamageTypes.KING_CRIMSON_CHOP,
                             ModCommonConfig.KING_CRIMSON_CHOP_DAMAGE::get, ModCommonConfig.KING_CRIMSON_CHOP_COOLDOWN::get,
                             owner -> StandCombat.standReach(owner) + ModCommonConfig.KING_CRIMSON_CHOP_EXTRA_REACH.get(),
-                            ModSounds.KING_CRIMSON_CHOP, ModSounds.KING_CRIMSON_CHOP_HIT),
+                            ModSounds.KING_CRIMSON_CHOP, ModSounds.KING_CRIMSON_CHOP_HIT)
+                            // the X-slash hits harder, in the same rhythm: it lands like the others and the next
+                            // combo comes a chop's cooldown after its swing
+                            .withFinisher(new StandType.Finisher(ModCommonConfig.KING_CRIMSON_CHOP_FINISHER_DAMAGE::get,
+                                    StandCombat.HIT_DELAY_TICKS,
+                                    () -> Math.max(0, ModCommonConfig.KING_CRIMSON_CHOP_COOLDOWN.get() - StandCombat.HIT_DELAY_TICKS),
+                                    null)),
                     Map.of(AbilitySlot.ABILITY_1, new StandAbility("donut_punch", AbilityTier.A,
                                     ModCommonConfig.DONUT_PUNCH_COOLDOWN::get, true, DonutPunch::use, DonutPunch.TOGGLE,
                                     DonutPunch.ANIMATION, DonutPunch::reach),

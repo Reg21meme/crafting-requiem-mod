@@ -7,6 +7,7 @@ import com.reg21meme.jojo.registry.ModDamageTypes;
 import com.reg21meme.jojo.registry.ModStands;
 import com.reg21meme.jojo.stand.StandCombat;
 import com.reg21meme.jojo.stand.StandManager;
+import com.reg21meme.jojo.stand.StandType;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.registries.Registries;
@@ -183,6 +184,44 @@ public class CombatGameTest {
                     long gap = swings.get(i)[0] - swings.get(i - 1)[0];
                     helper.assertTrue(gap == cooldown, "held chops " + gap + " ticks apart, not every " + cooldown);
                 }
+                removePlayer(helper, player);
+                helper.succeed();
+            }
+        });
+    }
+
+    /**
+     * The third chop, the X-slash, is a finisher: kingCrimsonChopFinisherDamage on top of two chops (20, a full health
+     * bar, by default), in the same rhythm as the rest (the next combo a cooldown after its swing).
+     */
+    @GameTest(template = "empty_3x3x3", timeoutTicks = 100)
+    public static void chopComboEndsInAnXSlash(GameTestHelper helper) {
+        ServerPlayer player = standUser(helper, new Vec3(1.5, 1, 0.5));
+        Villager target = helper.spawnWithNoFreeWill(EntityType.VILLAGER, new Vec3(1.5, 1, 2.5));
+        target.getAttribute(Attributes.MAX_HEALTH).setBaseValue(40); // a whole combo would kill a villager's 20
+        target.setHealth(40f);
+        StandType.BasicAttack attack = ModStands.KING_CRIMSON.get().basicAttack().orElseThrow();
+        helper.assertTrue(attack.isFinisher(2) && !attack.isFinisher(1), "the X-slash isn't the finisher");
+        int cooldown = ModCommonConfig.KING_CRIMSON_CHOP_COOLDOWN.get();
+        double finisher = ModCommonConfig.KING_CRIMSON_CHOP_FINISHER_DAMAGE.get();
+        List<long[]> swings = new ArrayList<>(); // {game time, combo step}
+        StandCombat.setInput(player, true, true, false, target.getId());
+        helper.onEachTick(() -> {
+            StandCombat.State state = StandCombat.state(player);
+            if (state.lastAttackAt() != Long.MIN_VALUE
+                    && (swings.isEmpty() || swings.get(swings.size() - 1)[0] != state.lastAttackAt())) {
+                swings.add(new long[] {state.lastAttackAt(), state.comboStep()});
+            }
+            if (swings.size() == 4) { // the X-slash has landed by the next combo's first swing
+                List<Long> steps = swings.stream().map(s -> s[1]).toList();
+                helper.assertTrue(steps.equals(List.of(0L, 1L, 2L, 0L)), "wrong combo steps " + steps);
+                for (int i = 1; i < 4; i++) {
+                    long gap = swings.get(i)[0] - swings.get(i - 1)[0];
+                    helper.assertTrue(gap == cooldown, "chops " + gap + " ticks apart, not every " + cooldown);
+                }
+                float expected = (float) (40 - 2 * chopDamage() - finisher);
+                helper.assertTrue(Math.abs(target.getHealth() - expected) < 1.0e-3,
+                        "the combo left " + target.getHealth() + " health, not " + expected);
                 removePlayer(helper, player);
                 helper.succeed();
             }

@@ -36,8 +36,13 @@ public final class ModCommonConfig {
 
     // King Crimson's chop (left click with an empty hand while it is out)
     public static final ModConfigSpec.DoubleValue KING_CRIMSON_CHOP_DAMAGE = BUILDER
-            .comment("Damage of each King Crimson chop, in half-hearts (5 = 2.5 hearts).")
-            .defineInRange("kingCrimsonChopDamage", 5.0, 0.0, 100.0);
+            .comment("Damage of King Crimson's first two chops, in half-hearts (6 = 3 hearts).")
+            .defineInRange("kingCrimsonChopDamage", 6.0, 0.0, 100.0);
+
+    public static final ModConfigSpec.DoubleValue KING_CRIMSON_CHOP_FINISHER_DAMAGE = BUILDER
+            .comment("Damage of the third chop, the X-slash that ends the combo, in half-hearts (8 = 4 hearts: the",
+                    "whole combo deals 20, a full health bar).")
+            .defineInRange("kingCrimsonChopFinisherDamage", 8.0, 0.0, 100.0);
 
     public static final ModConfigSpec.IntValue KING_CRIMSON_CHOP_COOLDOWN = BUILDER
             .comment("Ticks between King Crimson chops (20 ticks = 1 second; a sword is about 12).")
@@ -189,8 +194,8 @@ public final class ModCommonConfig {
 
     // Made in Heaven's Rapid Strikes (left click with an empty hand while it is out): a 5-hit combo
     public static final ModConfigSpec.DoubleValue MADE_IN_HEAVEN_STRIKE_DAMAGE = BUILDER
-            .comment("Damage of each of Made in Heaven's first four strikes, in half-hearts (2 = 1 heart). Armor lowers it.")
-            .defineInRange("madeInHeavenStrikeDamage", 2.0, 0.0, 100.0);
+            .comment("Damage of each of Made in Heaven's first four strikes, in half-hearts (3 = 1.5 hearts). Armor lowers it.")
+            .defineInRange("madeInHeavenStrikeDamage", 3.0, 0.0, 100.0);
 
     public static final ModConfigSpec.IntValue MADE_IN_HEAVEN_STRIKE_COOLDOWN = BUILDER
             .comment("Ticks between Made in Heaven's strikes (4 = 0.2 s; King Crimson's chops: 12).")

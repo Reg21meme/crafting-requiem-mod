@@ -109,7 +109,8 @@ STANDS = [
             text("Chop",
                  head("basic_attack", "C") + "King Crimson swipes at what you aim at for "
                  + cfg("hearts", "kingCrimsonChopDamage") + ".$(br2)Click again, or hold, for a combo of three. It "
-                 "swipes with the right hand, then the left, then X-slashes with both."
+                 "swipes with the right hand, then the left, then X-slashes with both for "
+                 + cfg("hearts", "kingCrimsonChopFinisherDamage") + "."
                  + footer(cfg("seconds", "kingCrimsonChopCooldownTicks"),
                           cfg("blocks", "reach", "standExtraReach", "kingCrimsonChopExtraReach"))),
             text("Donut Punch",
