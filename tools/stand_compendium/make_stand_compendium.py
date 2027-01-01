@@ -130,25 +130,21 @@ STANDS = [
             text("Epitaph",
                  head("C", "A") + "Epitaph, the face on King Crimson's forehead, sees the future for "
                  + cfg("seconds", "epitaphWindowTicks") + ". The first hit in that time never lands. You appear behind "
-                 "whoever swung, and they are slowed and dazed. From projectiles you step aside."),
-            text(None,
-                 "You can fight on while Epitaph watches. Press " + key("C") + " again to close it early."
+                 "whoever swung, and they are slowed and dazed. From projectiles you step aside. Press " + key("C")
+                 + " again to close it early."
                  + footer(cfg("seconds", "epitaphCooldownTicks"))),
             text("Time Erase",
-                 head("V", "S") + "King Crimson erases " + cfg("seconds", "timeEraseDurationTicks") + " of time. "
-                 "Everyone around you is marked where they stand, and only you move through the erased time."),
-            text(None,
-                 "When it ends, everyone snaps back to where they were marked, except you.$(br2)Attacking, or pressing "
-                 + key("V") + " again, ends it early."
+                 head("V", "S") + "King Crimson erases " + cfg("seconds", "timeEraseDurationTicks") + " of time, and "
+                 "only you move through it. When it ends, everyone around you snaps back to where they stood. "
+                 "Attacking, or pressing " + key("V") + " again, ends it early."
                  + footer(cfg("seconds", "timeEraseCooldownTicks"), cfg("blocks", "timeEraseRadius"))),
         ],
-        # two pages (the user's ask)
+        # one page (the user's ask)
         "facts": [
             "King Crimson is the Stand of $(l)Diavolo$(), the secret boss of the gang Passione, in $(o)Golden Wind$(). "
             "It is named after the English rock band King Crimson.$(br2)Its second face, $(l)Epitaph$(), is named "
-            "after a song on the band's first album. It lets Diavolo see a few seconds into the future.",
-            "His other self, $(l)Doppio$(), can use Epitaph too.$(br2)In the story, nobody but Diavolo perceives erased "
-            "time. Everyone else goes on through it as if on autopilot, and remembers none of it.",
+            "after a song on the band's first album. It lets Diavolo, and his other self $(l)Doppio$(), see a few "
+            "seconds into the future.",
         ],
     },
     {
