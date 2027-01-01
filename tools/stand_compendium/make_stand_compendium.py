@@ -256,7 +256,7 @@ STANDS = [
 # What a Stand is: the Stand Basics category's own page (the user's ask), not an entry.
 WHAT_IS_A_STAND = ("A $(thing)Stand$() is your spirit, given a shape. It fights for you, and only other Stand users can "
                    "see it.$(br2)Press " + key("summon_stand") + " to call it out. It only attacks while your hand is "
-                   "empty.")
+                   "empty or in Joseph's Glove.")
 
 BASICS = [
     {

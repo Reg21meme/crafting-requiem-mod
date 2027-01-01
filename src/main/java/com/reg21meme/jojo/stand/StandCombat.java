@@ -3,6 +3,7 @@ package com.reg21meme.jojo.stand;
 import com.reg21meme.jojo.CraftingRequiem;
 import com.reg21meme.jojo.config.ModCommonConfig;
 import com.reg21meme.jojo.entity.StandEntity;
+import com.reg21meme.jojo.item.JosephGlove;
 import com.reg21meme.jojo.registry.ModAttachments;
 import com.reg21meme.jojo.registry.ModDamageTypes;
 import com.reg21meme.jojo.registry.ModSounds;
@@ -152,7 +153,7 @@ public final class StandCombat {
             state.ignoreHeldAttack = false;
         }
         long left = state.blockReadyAt - player.level().getGameTime();
-        if (blockHeld && !state.blockHeld && left > 0 && player.getMainHandItem().isEmpty() && StandManager.getSummoned(player) != null) {
+        if (blockHeld && !state.blockHeld && left > 0 && JosephGlove.handFree(player) && StandManager.getSummoned(player) != null) {
             StandAbilities.showCooldown(player, BLOCK_NAME, left); // tried to block with the guard still broken
         }
         state.attackHeld = attackHeld;
@@ -192,7 +193,7 @@ public final class StandCombat {
         StandEntity stand = StandManager.getSummoned(player);
         StandType type = StandManager.getStand(player).orElse(null);
         boolean ready = stand != null && type != null && !stand.isRetracting() && !player.isSpectator()
-                && player.getMainHandItem().isEmpty();
+                && JosephGlove.handFree(player); // empty, or Joseph's Glove
 
         long now = player.level().getGameTime();
         // a toggle ability that refuses everything else (Time Erase, a Donut Punch wind-up) also stops Block

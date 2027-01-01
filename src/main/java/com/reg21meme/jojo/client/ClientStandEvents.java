@@ -3,6 +3,7 @@ package com.reg21meme.jojo.client;
 import com.reg21meme.jojo.CraftingRequiem;
 import com.reg21meme.jojo.entity.StandEntity;
 import com.reg21meme.jojo.entity.TrainingDummy;
+import com.reg21meme.jojo.item.JosephGlove;
 import com.reg21meme.jojo.network.StandAbilityPayload;
 import com.reg21meme.jojo.network.StandInputPayload;
 import com.reg21meme.jojo.stand.AbilityInput;
@@ -182,11 +183,14 @@ public final class ClientStandEvents {
         return mc.player != null && StandManager.getStand(mc.player).flatMap(StandType::basicAttack).isPresent();
     }
 
-    /** The Stand gets the mouse: it is out (not going back in), the hand is empty, and no screen is open. */
+    /**
+     * The Stand gets the mouse: it is out (not going back in), the hand is empty (or wears Joseph's Glove), and no
+     * screen is open.
+     */
     private static boolean standTakesClicks(Minecraft mc) {
         LocalPlayer player = mc.player;
         return player != null && mc.screen == null && !player.isSpectator()
-                && player.getMainHandItem().isEmpty() && ownStand(mc) != null;
+                && JosephGlove.handFree(player) && ownStand(mc) != null;
     }
 
     @Nullable

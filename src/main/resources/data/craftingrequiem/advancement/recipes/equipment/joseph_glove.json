@@ -1,0 +1,35 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_leather_or_rabbit_hide": {
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "minecraft:leather",
+              "minecraft:rabbit_hide"
+            ]
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipe": "craftingrequiem:joseph_glove"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_leather_or_rabbit_hide"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "craftingrequiem:joseph_glove"
+    ]
+  }
+}

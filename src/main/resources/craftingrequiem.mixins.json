@@ -10,6 +10,7 @@
     "CompositeStateAccessor",
     "EntityGlowColourMixin",
     "EntityShowSelfMixin",
+    "ItemInHandRendererMixin",
     "KeyMappingMixin",
     "LevelRendererMixin",
     "MinecraftMixin",

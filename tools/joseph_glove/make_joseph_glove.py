@@ -2,7 +2,11 @@
 and it is drawn worn on the hand (no item held) rather than held (the user's ask).
 
 Run from the repo root:  python tools/joseph_glove/make_joseph_glove.py
-Writes (previews only, for now):
+Writes:
+  textures/item/joseph_glove.png        the 16x16 icon
+  textures/entity/joseph_glove.png      the glove worn, in the player skin's layout (wide arms; _slim for slim ones),
+                                        drawn by client/JosephGloveClient as one more layer over the arm
+  models/item/joseph_glove.json         item/generated, but nothing in the hand: it is worn, not held
   previews/joseph_glove/preview.png   the 16x16 icon, the hand in first person (drawn like the game's empty hand),
                                       the arm close up, Steve and Alex wearing it
 Needs Pillow + numpy, and the game's resources jar (build/moddev/artifacts, made by any Gradle build) for Steve's and
@@ -27,6 +31,7 @@ sys.path.insert(0, os.path.join(ROOT, "tools", "common"))
 import geo_preview  # noqa: E402
 
 PREVIEW_DIR = os.path.join(ROOT, "previews", "joseph_glove")
+ASSETS = os.path.join(ROOT, "src", "main", "resources", "assets", "craftingrequiem")
 RESOURCES_JAR = os.path.join(ROOT, "build", "moddev", "artifacts",
                              "neoforge-21.1.268-client-extra-aka-minecraft-resources.jar")
 
@@ -145,7 +150,7 @@ def atlas(slim, variant):
     return image
 
 
-GLOVE_GROW = 0.35  # a sleeve is 0.25
+GLOVE_GROW = 0.35  # a sleeve is 0.25; client/JosephGloveClient.GROW must match
 
 
 def player_geo(slim):
@@ -385,5 +390,22 @@ def previews():
     print("wrote", os.path.relpath(os.path.join(PREVIEW_DIR, "preview.png"), ROOT))
 
 
+def write_assets():
+    icon("a").save(os.path.join(ASSETS, "textures", "item", "joseph_glove.png"))
+    glove_layer("a", False).save(os.path.join(ASSETS, "textures", "entity", "joseph_glove.png"))
+    glove_layer("a", True).save(os.path.join(ASSETS, "textures", "entity", "joseph_glove_slim.png"))
+    hidden = {"rotation": [0, 0, 0], "translation": [0, 0, 0], "scale": [0, 0, 0]}
+    model = {"parent": "minecraft:item/generated",
+             "textures": {"layer0": "craftingrequiem:item/joseph_glove"},
+             # worn, not held: nothing in the hand (the glove is drawn on the arm)
+             "display": {name: hidden for name in ("thirdperson_righthand", "thirdperson_lefthand",
+                                                   "firstperson_righthand", "firstperson_lefthand")}}
+    with open(os.path.join(ASSETS, "models", "item", "joseph_glove.json"), "w", newline="\n") as f:
+        json.dump(model, f, indent=2)
+        f.write("\n")
+    print("wrote the icon, the worn textures (wide and slim) and the item model")
+
+
 if __name__ == "__main__":
+    write_assets()
     previews()

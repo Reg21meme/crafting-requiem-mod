@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "H": [
+      {
+        "item": "minecraft:leather"
+      },
+      {
+        "item": "minecraft:rabbit_hide"
+      }
+    ]
+  },
+  "pattern": [
+    "H ",
+    "HH"
+  ],
+  "result": {
+    "count": 1,
+    "id": "craftingrequiem:joseph_glove"
+  }
+}

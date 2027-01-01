@@ -52,6 +52,7 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.entity.animal.Pig;
 import net.minecraft.world.entity.npc.WanderingTrader;
 import net.minecraft.world.item.ItemStack;
@@ -108,6 +109,9 @@ final class ScreenshotTour {
     private static final int BOOK_SPIN_AT = BOOK_PAGES_AT + 8 * 16;
     private static final int BOOK_SPIN_SHOTS = 11;
     private static final int BOOK_DONE = BOOK_SPIN_AT + 2 + 30 * BOOK_SPIN_SHOTS;
+    /** Joseph's Glove after the book: in first person, King Crimson chopping with it on, then in third person. */
+    private static final int GLOVE_AT = BOOK_DONE + 2;
+    private static final int GLOVE_DONE = GLOVE_AT + 44;
 
     private static final List<Stage> STAGES = List.of(
             new Stage("rush", 0, 106),
@@ -118,7 +122,8 @@ final class ScreenshotTour {
             new Stage("dummy", 742, 820),
             new Stage("discs", 820, 880),
             new Stage("omamori", 880, 972),
-            new Stage("book", 972, BOOK_DONE + 2));
+            new Stage("book", 972, BOOK_DONE + 2),
+            new Stage("glove", GLOVE_AT, GLOVE_DONE));
     private static final Set<String> CHOSEN = chosenStages();
 
     private static int tick = -1;
@@ -482,8 +487,37 @@ final class ScreenshotTour {
                 logCategoryButtons(mc);
             }
             case BOOK_DONE -> mc.setScreen(null);
-            case BOOK_DONE + 2 -> LOGGER.info("Screenshot tour: done");
-            case BOOK_DONE + 4 -> mc.stop();
+            // Joseph's Glove: worn on the hand in first person (8 ticks for the hand to rise), King Crimson chopping
+            // the husk with it on (the Basic Attack key held), then from in front and from behind
+            case GLOVE_AT -> glove(mc);
+            case GLOVE_AT + 10 -> shot(mc, "99e_glove_first_person");
+            case GLOVE_AT + 12 -> holdAttack(true);
+            case GLOVE_AT + 16 -> shot(mc, "99f_glove_chop");
+            case GLOVE_AT + 22 -> {
+                holdAttack(false);
+                holdView = false;
+                mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
+                // the husk out of the camera's way, and the Stand put away (it hid the arm from behind)
+                onServer(mc, player -> {
+                    logMobs(player);
+                    if (player.serverLevel().getEntity(husk) instanceof Mob mob) {
+                        Vec3 right = Vec3.directionFromRotation(0f, startYaw + 90f);
+                        mob.teleportTo(mob.getX() + right.x * 8, mob.getY(), mob.getZ() + right.z * 8);
+                    }
+                    if (StandManager.getSummoned(player) != null) {
+                        StandManager.toggleSummon(player);
+                    }
+                    player.connection.teleport(player.getX(), player.getY(), player.getZ(), startYaw, 0f);
+                });
+            }
+            case GLOVE_AT + 30 -> shot(mc, "99g_glove_front");
+            case GLOVE_AT + 32 -> mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+            case GLOVE_AT + 40 -> {
+                shot(mc, "99h_glove_back");
+                mc.options.setCameraType(CameraType.FIRST_PERSON);
+            }
+            case GLOVE_DONE -> LOGGER.info("Screenshot tour: done");
+            case GLOVE_DONE + 2 -> mc.stop();
             default -> bookPages(mc, tick - SETTLE);
         }
     }
@@ -559,6 +593,9 @@ final class ScreenshotTour {
         Mob mob = type.spawn(level, BlockPos.containing(at.x, y, at.z), MobSpawnType.COMMAND);
         if (mob != null && type == EntityType.HUSK) {
             husk = mob.getUUID();
+        }
+        if (mob instanceof Zombie zombie) {
+            zombie.setBaby(false); // a baby husk (spawned now and then) is under the strikes' line of sight
         }
         if (mob != null) {
             mob.setNoAi(true);
@@ -810,6 +847,27 @@ final class ScreenshotTour {
             for (int slot = 0; slot < ModItems.OMAMORI.size(); slot++) {
                 player.getInventory().setItem(slot, new ItemStack(ModItems.OMAMORI.get(slot).get()));
             }
+            player.getInventory().selected = 0;
+        });
+        mc.player.getInventory().selected = 0;
+    }
+
+    /**
+     * Joseph's Glove in the hand and King Crimson out, the husk 2 blocks ahead on a flat floor (spawned again if an
+     * earlier stage cleared the mobs away), healed.
+     */
+    private static void glove(Minecraft mc) {
+        strikesAgain(mc, CameraType.FIRST_PERSON);
+        onServer(mc, player -> {
+            ServerLevel level = player.serverLevel();
+            if (!(level.getEntity(husk) instanceof Mob)) {
+                Vec3 forward = Vec3.directionFromRotation(0f, startYaw);
+                spawn(level, EntityType.HUSK, new Vec3(start.x, BlockPos.containing(start).getY(), start.z).add(forward.scale(2.0)));
+            }
+            StandManager.giveStand(player, ModStands.KING_CRIMSON.get());
+            StandManager.toggleSummon(player);
+            player.getInventory().clearContent();
+            player.getInventory().setItem(0, new ItemStack(ModItems.JOSEPH_GLOVE.get()));
             player.getInventory().selected = 0;
         });
         mc.player.getInventory().selected = 0;

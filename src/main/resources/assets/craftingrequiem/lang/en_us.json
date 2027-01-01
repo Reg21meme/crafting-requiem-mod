@@ -242,6 +242,8 @@
   "craftingrequiem.configuration.omamoriReach": "Omamori Reach",
   "item.craftingrequiem.stand_compendium": "Stand Compendium",
   "item.craftingrequiem.stand_compendium.subtitle": "The Speedwagon Foundation's records of every Stand",
+  "item.craftingrequiem.joseph_glove": "Joseph's Glove",
+  "tag.item.craftingrequiem.counts_as_empty_hand": "Counts as an Empty Hand",
   "ability.craftingrequiem.chop": "Chop",
   "ability.craftingrequiem.rapid_strikes": "Rapid Strikes",
   "book.craftingrequiem.subtitle": "Speedwagon Foundation",

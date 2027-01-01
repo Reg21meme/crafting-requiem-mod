@@ -36,6 +36,8 @@ public class CraftingRequiemClient {
         modEventBus.addListener(KnifeThrowClient::addLayers); // the knives in a throwing player's hand
         modEventBus.addListener(KnifeThrowClient::registerModels); // the knife, loaded on its own (it is no item)
         modEventBus.addListener(CraftingRequiemClient::registerScreens);
+        modEventBus.addListener(JosephGloveClient::addLayers); // the glove, worn on the arm
+        modEventBus.addListener(JosephGloveClient::registerExtensions); // the arm hangs as if empty
         CompendiumClient.init(); // the Stand Compendium: every Stand "???" until the server says otherwise, $(jojo:...)
     }
 

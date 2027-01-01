@@ -53,6 +53,13 @@ public final class ModItems {
     public static final List<DeferredItem<OmamoriItem>> OMAMORI =
             List.of(KING_CRIMSON_OMAMORI, THE_HAND_OMAMORI, STICKY_FINGERS_OMAMORI, STAR_PLATINUM_OMAMORI);
 
+    /**
+     * Joseph's Glove: counts as an empty hand for the Stand, and is drawn worn on the arm (see {@code JosephGlove}).
+     * Its art: {@code tools/joseph_glove/make_joseph_glove.py}.
+     */
+    public static final DeferredItem<Item> JOSEPH_GLOVE =
+            ITEMS.registerSimpleItem("joseph_glove", new Item.Properties().stacksTo(1));
+
     private static DeferredItem<OmamoriItem> omamori(String stand) {
         return ITEMS.registerItem(stand + "_omamori", OmamoriItem::new, new Item.Properties().stacksTo(16));
     }
