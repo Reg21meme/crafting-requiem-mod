@@ -55,12 +55,8 @@
     },
     {
       "type": "patchouli:text",
-      "text": "$(l)$(k:craftingrequiem.ability_3)$() · Tier $(#D4202F)$(l)A$()$(br2)For $(jojo:seconds:acceleratedWorldDurationTicks) time races around you. You move $(jojo:times:acceleratedWorldSpeedBonus) as fast, your other cooldowns run $(jojo:x:acceleratedWorldCooldownRate) as fast, and the sky and the weather fly by.",
+      "text": "$(l)$(k:craftingrequiem.ability_3)$() · Tier $(#D4202F)$(l)A$()$(br2)For $(jojo:seconds:acceleratedWorldDurationTicks) you move $(jojo:times:acceleratedWorldSpeedBonus) as fast, your other cooldowns run $(jojo:x:acceleratedWorldCooldownRate) as fast, and the sky and weather fly by.$(br2)Life around you grows $(jojo:x:acceleratedWorldGrowthRate) as fast and machines work $(jojo:x:acceleratedWorldFurnaceRate) as fast. Press $(k:craftingrequiem.ability_3) again to end it.$(br2)Cooldown $(jojo:seconds:acceleratedWorldCooldownTicks)$(br)Range $(jojo:blocks:acceleratedWorldRadius)",
       "title": "Accelerated World"
-    },
-    {
-      "type": "patchouli:text",
-      "text": "Life around you grows $(jojo:x:acceleratedWorldGrowthRate) as fast, and machines work $(jojo:x:acceleratedWorldFurnaceRate) as fast.$(br2)Press $(k:craftingrequiem.ability_3) again to end it.$(br2)Cooldown $(jojo:seconds:acceleratedWorldCooldownTicks)$(br)Range $(jojo:blocks:acceleratedWorldRadius)"
     },
     {
       "type": "patchouli:text",

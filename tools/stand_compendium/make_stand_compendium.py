@@ -189,13 +189,13 @@ STANDS = [
                  + " and bleeds for " + cfg("seconds", "knifeBleedDurationTicks") + "."
                  # how far they aim (KnifeThrow.AIM_RANGE); they fly on further
                  + footer(cfg("seconds", "knifeThrowCooldownTicks"), "64 blocks")),
+            # one page (the user's ask)
             text("Accelerated World",
-                 head("C", "A") + "For " + cfg("seconds", "acceleratedWorldDurationTicks") + " time races around you. "
-                 "You move " + cfg("times", "acceleratedWorldSpeedBonus") + " as fast, your other cooldowns run "
-                 + cfg("x", "acceleratedWorldCooldownRate") + " as fast, and the sky and the weather fly by."),
-            text(None,
-                 "Life around you grows " + cfg("x", "acceleratedWorldGrowthRate") + " as fast, and machines work "
-                 + cfg("x", "acceleratedWorldFurnaceRate") + " as fast.$(br2)Press " + key("C") + " again to end it."
+                 head("C", "A") + "For " + cfg("seconds", "acceleratedWorldDurationTicks") + " you move "
+                 + cfg("times", "acceleratedWorldSpeedBonus") + " as fast, your other cooldowns run "
+                 + cfg("x", "acceleratedWorldCooldownRate") + " as fast, and the sky and weather fly by.$(br2)Life "
+                 "around you grows " + cfg("x", "acceleratedWorldGrowthRate") + " as fast and machines work "
+                 + cfg("x", "acceleratedWorldFurnaceRate") + " as fast. Press " + key("C") + " again to end it."
                  + footer(cfg("seconds", "acceleratedWorldCooldownTicks"), cfg("blocks", "acceleratedWorldRadius"))),
             text("Universe Reset",
                  head("V", "S") + "For " + cfg("seconds", "universeResetDurationTicks") + " the days race by, faster and "
