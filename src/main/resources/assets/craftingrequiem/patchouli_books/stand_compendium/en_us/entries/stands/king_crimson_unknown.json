@@ -1,0 +1,26 @@
+{
+  "name": "???",
+  "icon": "craftingrequiem:empty_stand_disc",
+  "category": "craftingrequiem:stands",
+  "sortnum": 1,
+  "read_by_default": true,
+  "flag": "!craftingrequiem:had_king_crimson",
+  "pages": [
+    {
+      "type": "craftingrequiem:stand_profile",
+      "stand": "craftingrequiem:king_crimson",
+      "user": "?",
+      "part": "?",
+      "silhouette": "true",
+      "model_scale": "46",
+      "model_lift": "0.08",
+      "model_pivot": "0.0"
+    },
+    {
+      "type": "craftingrequiem:stand_stats",
+      "stand": "craftingrequiem:king_crimson",
+      "stats": "?,?,?,?,?,?",
+      "silhouette": "true"
+    }
+  ]
+}

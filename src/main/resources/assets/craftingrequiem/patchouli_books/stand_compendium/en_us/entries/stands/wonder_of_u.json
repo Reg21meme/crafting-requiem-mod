@@ -1,0 +1,50 @@
+{
+  "name": "Wonder of U",
+  "icon": "craftingrequiem:wonder_of_u_disc",
+  "category": "craftingrequiem:stands",
+  "sortnum": 3,
+  "read_by_default": true,
+  "flag": "craftingrequiem:had_wonder_of_u",
+  "pages": [
+    {
+      "type": "craftingrequiem:stand_profile",
+      "stand": "craftingrequiem:wonder_of_u",
+      "user": "Toru",
+      "part": "Part 8: JoJolion",
+      "silhouette": "false",
+      "model_scale": "44",
+      "model_lift": "0.08",
+      "model_pivot": "0.0"
+    },
+    {
+      "type": "craftingrequiem:stand_stats",
+      "stand": "craftingrequiem:wonder_of_u",
+      "stats": "?,?,A,A,?,?",
+      "silhouette": "false"
+    },
+    {
+      "type": "craftingrequiem:stand_moves",
+      "stand": "craftingrequiem:wonder_of_u",
+      "basic_attack": "",
+      "basic_attack_tier": "C"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "Wonder of U's powers aren't in the game yet.$(br2)For now it comes out when you call it, stands beside you leaning on its cane, and guards you with $(k:craftingrequiem.block) like any Stand. Its left click stays yours.",
+      "title": "In the Game"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "Wonder of U is the Stand of $(l)Toru$(), in $(o)JoJolion$(), Part 8 of JoJo's Bizarre Adventure.$(br2)It walks around as an old man in a bowler hat, $(l)Satoru Akefu$(), head of the TG University Hospital: a name and a face stolen from a real doctor.",
+      "title": "Did You Know?"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "Its power is $(l)calamity$(). Whoever pursues it, or even means to, meets misfortune from anything nearby: a raindrop, a kerb, a pencil can kill. It works on its own, from far away.$(br2)The only way to face it is not to chase it at all."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "Its name points to $(o)The Wonder of You$(), the song Elvis Presley made famous; the \"U\" is likely from Prince's $(o)I Wonder U$().$(br2)It never got an official stat card. Its range and its staying power are plain to see; the rest, nobody knows."
+    }
+  ]
+}

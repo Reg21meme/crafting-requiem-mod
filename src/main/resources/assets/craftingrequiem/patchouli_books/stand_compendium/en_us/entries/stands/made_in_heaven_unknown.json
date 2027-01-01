@@ -1,0 +1,26 @@
+{
+  "name": "???",
+  "icon": "craftingrequiem:empty_stand_disc",
+  "category": "craftingrequiem:stands",
+  "sortnum": 2,
+  "read_by_default": true,
+  "flag": "!craftingrequiem:had_made_in_heaven",
+  "pages": [
+    {
+      "type": "craftingrequiem:stand_profile",
+      "stand": "craftingrequiem:made_in_heaven",
+      "user": "?",
+      "part": "?",
+      "silhouette": "true",
+      "model_scale": "38",
+      "model_lift": "0.08",
+      "model_pivot": "0.47"
+    },
+    {
+      "type": "craftingrequiem:stand_stats",
+      "stand": "craftingrequiem:made_in_heaven",
+      "stats": "?,?,?,?,?,?",
+      "silhouette": "true"
+    }
+  ]
+}

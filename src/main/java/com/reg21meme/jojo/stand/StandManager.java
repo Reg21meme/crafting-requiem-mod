@@ -172,9 +172,14 @@ public final class StandManager {
         data(player).setSummonedEntityId(-1);
     }
 
-    /** Sends the player's Stand data to their own client (which uses it to decide who can see Stands). */
+    /**
+     * Sends the player's Stand data to their own client (which uses it to decide who can see Stands, and the Stand
+     * Compendium to show the Stands they have had).
+     */
     public static void sync(ServerPlayer player) {
-        SyncStandDataPayload payload = new SyncStandDataPayload(Optional.ofNullable(data(player).standId()));
+        StandData data = data(player);
+        SyncStandDataPayload payload = new SyncStandDataPayload(Optional.ofNullable(data.standId()),
+                List.copyOf(data.knownStands()));
         if (player.connection != null && player.connection.hasChannel(payload)) {
             PacketDistributor.sendToPlayer(player, payload);
         }

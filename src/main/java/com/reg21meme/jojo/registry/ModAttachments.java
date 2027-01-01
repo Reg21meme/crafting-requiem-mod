@@ -1,5 +1,6 @@
 package com.reg21meme.jojo.registry;
 
+import com.mojang.serialization.Codec;
 import com.reg21meme.jojo.CraftingRequiem;
 import com.reg21meme.jojo.effect.BleedData;
 import com.reg21meme.jojo.item.OmamoriData;
@@ -31,6 +32,10 @@ public final class ModAttachments {
     /** Whom a player protects with an Omamori (UUIDs). Saved, and kept through death; synced to the player's client. */
     public static final Supplier<AttachmentType<OmamoriData>> OMAMORI = ATTACHMENT_TYPES.register("omamori",
             () -> AttachmentType.builder(() -> new OmamoriData()).serialize(OmamoriData.CODEC).copyOnDeath().build());
+
+    /** Whether the player was given their Stand Compendium on joining (only once). Saved, and kept through death. */
+    public static final Supplier<AttachmentType<Boolean>> GOT_STAND_COMPENDIUM = ATTACHMENT_TYPES.register("got_stand_compendium",
+            () -> AttachmentType.builder(() -> false).serialize(Codec.BOOL).copyOnDeath().build());
 
     public static void register(IEventBus modEventBus) {
         ATTACHMENT_TYPES.register(modEventBus);

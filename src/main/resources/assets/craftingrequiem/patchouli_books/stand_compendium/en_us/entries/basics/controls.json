@@ -1,0 +1,17 @@
+{
+  "name": "Controls",
+  "icon": "minecraft:lever",
+  "category": "craftingrequiem:basics",
+  "sortnum": 1,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "$(li)$(k:craftingrequiem.summon_stand): summon or put away your Stand$(li)$(k:craftingrequiem.basic_attack): its basic attack$(li)$(k:craftingrequiem.block) (hold): block$(li)$(k:craftingrequiem.ability_1), $(k:craftingrequiem.ability_2), $(k:craftingrequiem.ability_3): its abilities$(li)$(k:craftingrequiem.ultimate): its ultimate$(br2)The mouse only works for your Stand while it is out and your main hand is empty. Abilities work whatever you hold.",
+      "title": "Controls"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "Each ability has its own cooldown: pressing it too soon tells you how long it has left.$(br2)You can change every key under $(l)Crafting Requiem$() in Controls, and this book will show the new ones."
+    }
+  ]
+}

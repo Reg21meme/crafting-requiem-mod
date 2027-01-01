@@ -1,0 +1,17 @@
+{
+  "name": "Blocking",
+  "icon": "minecraft:shield",
+  "category": "craftingrequiem:basics",
+  "sortnum": 3,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "Hold $(k:craftingrequiem.block) and your Stand stands guard in front of you. You move slower, and can't sprint or attack.$(br2)Block only stops hits from in front of you. From there, other Stands' attacks are stopped completely, and everything else does $(jojo:percent:blockDamageMultiplier) of its damage.",
+      "title": "Blocking"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "$(thing)Block breakers$() go straight through a guard and break it: you are slowed, and can't block again for $(jojo:seconds:guardBreakBlockCooldownTicks).$(br2)Hits from behind, falls, fire and bleeding aren't blocked at all."
+    }
+  ]
+}

@@ -354,6 +354,11 @@ public final class ModCommonConfig {
             .comment("How far away (blocks) an Omamori picks out the mob or player its holder looks at, to protect them or not.")
             .defineInRange("omamoriReach", 16.0, 1.0, 64.0);
 
+    // The Stand Compendium (a guide book to every Stand)
+    public static final ModConfigSpec.BooleanValue GIVE_STAND_COMPENDIUM = BUILDER
+            .comment("Give every player a Stand Compendium the first time they join a world (it can also be crafted from a book and an Empty Disc).")
+            .define("giveStandCompendium", true);
+
     private static ModConfigSpec.IntValue discPrice(String tier, int blocks) {
         return BUILDER
                 .comment("What a Wandering Trader asks for the disc of a " + tier + "-tier Stand, in emerald blocks.")

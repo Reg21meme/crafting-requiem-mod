@@ -1,0 +1,17 @@
+{
+  "name": "Training Dummy",
+  "icon": "craftingrequiem:training_dummy",
+  "category": "craftingrequiem:basics",
+  "sortnum": 5,
+  "pages": [
+    {
+      "type": "patchouli:spotlight",
+      "item": "craftingrequiem:training_dummy",
+      "text": "A hay dummy to try your moves on. It never dies: over its head it counts all the damage it took, and beside it, every recent hit."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "Right click it with armor to dress it, and see how much the armor takes.$(br2)Crouch and right click it for its menu: how long hits stay on show, reset, or pick it back up."
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "components": [
+    {
+      "type": "patchouli:custom",
+      "class": "com.reg21meme.jojo.client.book.StandStatsComponent",
+      "x": 0,
+      "y": 0,
+      "stand": "#stand",
+      "stats": "#stats",
+      "silhouette": "#silhouette"
+    }
+  ]
+}

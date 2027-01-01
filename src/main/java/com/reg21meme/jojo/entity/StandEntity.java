@@ -404,6 +404,16 @@ public class StandEntity extends Entity implements GeoEntity {
         return Mth.lerp(partialTick, emergeO, emerge);
     }
 
+    /**
+     * Client: a Stand drawn on a page of the Stand Compendium, never in the world and never ticked: fully out (solid),
+     * with no owner, {@code ticks} old (its animations go by its age: the summon for its first
+     * {@link #SUMMON_TICKS}, then the idle).
+     */
+    public void showInBook(int ticks) {
+        emerge = emergeO = 1f;
+        tickCount = ticks;
+    }
+
     @Override
     public void tick() {
         super.tick();

@@ -123,5 +123,31 @@ public final class ModColors {
     /** Not protected. */
     public static final int OMAMORI_NOT_PROTECTED = 0xFFFF5555;
 
+    // ---- The Stand Compendium (a Patchouli book: dark ink on cream paper)
+    /** Each tier's colour on the book's paper: the {@code TIER_*} colours, darkened so they read on cream. */
+    public static final int BOOK_TIER_F = 0xFF6E6E6E;
+    public static final int BOOK_TIER_D = 0xFF2A8A8A;
+    public static final int BOOK_TIER_C = 0xFF2F5FC4;
+    public static final int BOOK_TIER_B = 0xFF7440C2;
+    public static final int BOOK_TIER_A = 0xFFC42A40;
+    public static final int BOOK_TIER_S = 0xFFB07800;
+    /** Small print: a Stand's number, its user, the stat names. */
+    public static final int BOOK_SOFT_TEXT = 0xFF6B5B4B;
+    /** A Stand you never had: its "???", and its stat card's shape. */
+    public static final int BOOK_SILHOUETTE = 0xFF1E1A22;
+    /**
+     * What a Stand the player never had is drawn in: its model's every colour multiplied by this, glow too, so black
+     * makes a flat shadow (anything lighter let its details and glowing parts show through).
+     */
+    public static final int BOOK_SILHOUETTE_MODEL = 0xFF000000;
+    /** The stat card: its rings and spokes, and the Stand's shape on it (filled see-through, then outlined). */
+    public static final int BOOK_STAT_GRID = 0x55705A46;
+    public static final int BOOK_STAT_FILL_ALPHA = 0x70000000;
+    /** A key's little box on the moves page. */
+    public static final int BOOK_KEY_BOX = 0xFFE8DCC0;
+    public static final int BOOK_KEY_EDGE = 0xFF8A7558;
+    /** A moves page row under the mouse. */
+    public static final int BOOK_ROW_HOVER = 0x22000000;
+
     private ModColors() {}
 }

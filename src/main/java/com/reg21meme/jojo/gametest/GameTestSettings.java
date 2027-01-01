@@ -14,7 +14,8 @@ import net.neoforged.neoforge.event.server.ServerStartingEvent;
  *
  * <p>It also allows PvP, as single player and a default server do (the test server has it off), so mock players
  * can hurt each other, and sets Afterimages' chances to 0, so a Made in Heaven user's hits land every time unless a
- * test about Afterimages sets them (a random dodge would make other tests fail now and then).
+ * test about Afterimages sets them (a random dodge would make other tests fail now and then). Mock players join like
+ * real ones, so it also stops the Stand Compendium being handed to them (only its own test turns that on).
  */
 @EventBusSubscriber(modid = CraftingRequiem.MODID)
 public final class GameTestSettings {
@@ -32,6 +33,7 @@ public final class GameTestSettings {
         if (event.getServer() instanceof GameTestServer) {
             ModCommonConfig.ABILITY_COOLDOWNS.set(true);
             setAfterimagesChance(0);
+            ModCommonConfig.GIVE_STAND_COMPENDIUM.set(false);
             event.getServer().setPvpAllowed(true);
         }
     }

@@ -3,6 +3,7 @@ package com.reg21meme.jojo.network;
 import com.reg21meme.jojo.item.Omamori;
 import com.reg21meme.jojo.stand.StandAbilities;
 import com.reg21meme.jojo.stand.StandCombat;
+import com.reg21meme.jojo.stand.StandData;
 import com.reg21meme.jojo.stand.StandManager;
 import com.reg21meme.jojo.stand.kingcrimson.ErasedPlayers;
 import com.reg21meme.jojo.stand.madeinheaven.UniverseReset;
@@ -42,8 +43,13 @@ public final class ModNetwork {
         // context.player() is the local player here, so no client-only classes are touched
         registrar.playToClient(SyncOmamoriPayload.TYPE, SyncOmamoriPayload.STREAM_CODEC, (payload, context) ->
                 Omamori.setOnClient(context.player(), payload.ids()));
-        registrar.playToClient(SyncStandDataPayload.TYPE, SyncStandDataPayload.STREAM_CODEC, (payload, context) ->
-                StandManager.data(context.player()).setStandId(payload.standId().orElse(null)));
+        registrar.playToClient(SyncStandDataPayload.TYPE, SyncStandDataPayload.STREAM_CODEC, (payload, context) -> {
+            StandData data = StandManager.data(context.player());
+            data.setStandId(payload.standId().orElse(null));
+            data.setKnownStands(payload.knownStands());
+            // client-only, loaded the first time this arrives: the Stand Compendium unlocks the Stands they have had
+            com.reg21meme.jojo.client.book.CompendiumClient.onKnownStands(data.knownStands());
+        });
         registrar.playToClient(TimeEraseStatePayload.TYPE, TimeEraseStatePayload.STREAM_CODEC, (payload, context) ->
                 ErasedPlayers.setOnClient(payload.player(), payload.erased()));
         // these only run on a client; their handler class is client-only and is loaded the first time one arrives

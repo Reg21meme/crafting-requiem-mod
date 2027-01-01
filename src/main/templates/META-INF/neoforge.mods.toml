@@ -32,6 +32,14 @@ description='''${mod_description}'''
     ordering="AFTER"
     side="BOTH"
 
+# Patchouli: the Stand Compendium, a guide book to every Stand.
+[[dependencies.${mod_id}]]
+    modId="patchouli"
+    type="required"
+    versionRange="${patchouli_version_range}"
+    ordering="NONE"
+    side="BOTH"
+
 # Mixins (client only: lets Stand Attack/Block share the mouse buttons without showing as conflicts)
 [[mixins]]
 config="craftingrequiem.mixins.json"

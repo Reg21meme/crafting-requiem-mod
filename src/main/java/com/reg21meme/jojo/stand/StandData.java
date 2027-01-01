@@ -3,10 +3,15 @@ package com.reg21meme.jojo.stand;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.reg21meme.jojo.registry.ModStands;
+import java.util.Collection;
+import java.util.Collections;
 import java.util.EnumMap;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import javax.annotation.Nullable;
 import net.minecraft.resources.ResourceLocation;
 
@@ -18,6 +23,9 @@ import net.minecraft.resources.ResourceLocation;
  * while the player is dead or offline. <b>Each Stand keeps its own</b> (the user's ask): switching Stands with a disc
  * neither clears them nor hands them to the next Stand, so a V used on Made in Heaven leaves King Crimson's V free, and
  * Made in Heaven's is still cooling down when they switch back. The slot accessors work on the current Stand's.
+ *
+ * <p>It also remembers every Stand the player has ever had ({@link #knownStands}): the Stand Compendium shows a Stand
+ * they never had as a dark silhouette marked "???".
  */
 public final class StandData {
     private static final Codec<Map<AbilitySlot, Long>> SLOTS = Codec.unboundedMap(AbilitySlot.CODEC, Codec.LONG);
@@ -26,13 +34,17 @@ public final class StandData {
             Codec.unboundedMap(ResourceLocation.CODEC, SLOTS).optionalFieldOf("stand_cooldowns", Map.of())
                     .forGetter(data -> data.cooldowns),
             // saved before each Stand had its own: the current Stand's (read, never written)
-            SLOTS.optionalFieldOf("cooldowns", Map.of()).forGetter(data -> Map.of())
-    ).apply(instance, (stand, perStand, old) -> {
+            SLOTS.optionalFieldOf("cooldowns", Map.of()).forGetter(data -> Map.of()),
+            // saved before it was kept: just the current Stand (the constructor adds it)
+            ResourceLocation.CODEC.listOf().optionalFieldOf("known_stands", List.of())
+                    .forGetter(data -> List.copyOf(data.knownStands))
+    ).apply(instance, (stand, perStand, old, known) -> {
         StandData data = new StandData(stand.orElse(null));
         perStand.forEach((id, slots) -> data.slots(id).putAll(slots));
         if (data.standId != null) {
             old.forEach(data.slots(data.standId)::putIfAbsent);
         }
+        data.knownStands.addAll(known);
         return data;
     }));
 
@@ -42,13 +54,15 @@ public final class StandData {
     private int summonedEntityId = -1;
     /** Server: per Stand, the game time from which each ability slot can be used again (missing = ready). */
     private final Map<ResourceLocation, Map<AbilitySlot, Long>> cooldowns = new HashMap<>();
+    /** Every Stand the player has ever had (the current one too), in the order they got them. Kept when it goes. */
+    private final Set<ResourceLocation> knownStands = new LinkedHashSet<>();
 
     public StandData() {
         this(null);
     }
 
     public StandData(@Nullable ResourceLocation standId) {
-        this.standId = standId;
+        setStandId(standId);
     }
 
     @Nullable
@@ -56,8 +70,31 @@ public final class StandData {
         return standId;
     }
 
+    /** Sets the player's Stand; a Stand they get is known from then on ({@link #knowsStand}). */
     public void setStandId(@Nullable ResourceLocation standId) {
         this.standId = standId;
+        if (standId != null) {
+            knownStands.add(standId);
+        }
+    }
+
+    /** Whether the player has ever had this Stand (now or before). */
+    public boolean knowsStand(ResourceLocation stand) {
+        return knownStands.contains(stand);
+    }
+
+    /** Every Stand the player has ever had (read-only). */
+    public Set<ResourceLocation> knownStands() {
+        return Collections.unmodifiableSet(knownStands);
+    }
+
+    /** Client: the Stands the server says the player has had. */
+    public void setKnownStands(Collection<ResourceLocation> known) {
+        knownStands.clear();
+        knownStands.addAll(known);
+        if (standId != null) {
+            knownStands.add(standId);
+        }
     }
 
     public boolean hasStand() {

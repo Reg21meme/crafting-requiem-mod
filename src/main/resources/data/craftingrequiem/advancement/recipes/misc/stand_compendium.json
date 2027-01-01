@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_empty_stand_disc": {
+      "conditions": {
+        "items": [
+          {
+            "items": "craftingrequiem:empty_stand_disc"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipe": "craftingrequiem:stand_compendium"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_empty_stand_disc"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "craftingrequiem:stand_compendium"
+    ]
+  }
+}

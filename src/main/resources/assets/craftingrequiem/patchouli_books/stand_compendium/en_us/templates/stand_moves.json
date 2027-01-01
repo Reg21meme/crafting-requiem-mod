@@ -1,0 +1,13 @@
+{
+  "components": [
+    {
+      "type": "patchouli:custom",
+      "class": "com.reg21meme.jojo.client.book.StandMovesComponent",
+      "x": 0,
+      "y": 0,
+      "stand": "#stand",
+      "basic_attack": "#basic_attack",
+      "basic_attack_tier": "#basic_attack_tier"
+    }
+  ]
+}

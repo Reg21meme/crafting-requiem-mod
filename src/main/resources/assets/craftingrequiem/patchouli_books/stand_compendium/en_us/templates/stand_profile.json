@@ -1,0 +1,17 @@
+{
+  "components": [
+    {
+      "type": "patchouli:custom",
+      "class": "com.reg21meme.jojo.client.book.StandProfileComponent",
+      "x": 0,
+      "y": 0,
+      "stand": "#stand",
+      "user": "#user",
+      "part": "#part",
+      "silhouette": "#silhouette",
+      "model_scale": "#model_scale",
+      "model_lift": "#model_lift",
+      "model_pivot": "#model_pivot"
+    }
+  ]
+}

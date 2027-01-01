@@ -1,6 +1,7 @@
 package com.reg21meme.jojo.client;
 
 import com.reg21meme.jojo.CraftingRequiem;
+import com.reg21meme.jojo.client.book.CompendiumClient;
 import com.reg21meme.jojo.registry.ModEntities;
 import com.reg21meme.jojo.registry.ModMenus;
 import com.reg21meme.jojo.registry.ModParticles;
@@ -35,6 +36,7 @@ public class CraftingRequiemClient {
         modEventBus.addListener(KnifeThrowClient::addLayers); // the knives in a throwing player's hand
         modEventBus.addListener(KnifeThrowClient::registerModels); // the knife, loaded on its own (it is no item)
         modEventBus.addListener(CraftingRequiemClient::registerScreens);
+        CompendiumClient.init(); // the Stand Compendium: every Stand "???" until the server says otherwise, $(jojo:...)
     }
 
     private static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {

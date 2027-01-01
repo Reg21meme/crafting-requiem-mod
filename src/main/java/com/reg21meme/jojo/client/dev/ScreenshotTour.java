@@ -7,6 +7,7 @@ import com.reg21meme.jojo.effect.Bleeding;
 import com.reg21meme.jojo.entity.TrainingDummy;
 import com.reg21meme.jojo.item.StandDiscItem;
 import com.reg21meme.jojo.item.Omamori;
+import com.reg21meme.jojo.item.StandCompendium;
 import com.reg21meme.jojo.registry.ModItems;
 import com.reg21meme.jojo.stand.StandDiscs;
 import com.reg21meme.jojo.stand.StandType;
@@ -65,6 +66,11 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RenderFrameEvent;
 import net.neoforged.neoforge.client.event.ScreenEvent;
 import org.slf4j.Logger;
+import vazkii.patchouli.api.PatchouliAPI;
+import vazkii.patchouli.client.book.BookCategory;
+import vazkii.patchouli.client.book.gui.GuiBookCategory;
+import vazkii.patchouli.common.book.Book;
+import vazkii.patchouli.common.book.BookRegistry;
 
 /**
  * Dev only (not in the jar): with {@code -Dcraftingrequiem.screenshotTour=true} (the {@code runScreenshotClient}
@@ -74,7 +80,8 @@ import org.slf4j.Logger;
  * eyes, from in front; the Basic Attack key held down like a player would), then Accelerated World's racing sky and
  * Universe Reset's racing day (with a Rapid Strikes combo on the husk to show its cracks, runs to show the light blue
  * trail, and its racing weather: rain coming and going, a storm the reset clears), flash and sunrise, then the Training
- * Dummy, the Stand Discs and the omamori (in hand, a tooltip, and a pig outlined red, then green once a right click protects it), in a copy of a saved world, saves screenshots of each stage
+ * Dummy, the Stand Discs, the omamori (in hand, a tooltip, and a pig outlined red, then green once a right click protects it)
+ * and the Stand Compendium's pages (a Stand's profile, stats, moves and facts, and a "???" page), in a copy of a saved world, saves screenshots of each stage
  * to {@code run/screenshots/tour_*.png}, then quits. For checking the visuals without playing.
  */
 @EventBusSubscriber(modid = CraftingRequiem.MODID, value = Dist.CLIENT)
@@ -99,7 +106,8 @@ final class ScreenshotTour {
             new Stage("reset", 448, 742),
             new Stage("dummy", 742, 820),
             new Stage("discs", 820, 880),
-            new Stage("omamori", 880, 972));
+            new Stage("omamori", 880, 972),
+            new Stage("book", 972, 1108));
     private static final Set<String> CHOSEN = chosenStages();
 
     private static int tick = -1;
@@ -415,9 +423,38 @@ final class ScreenshotTour {
                 onServer(mc, ScreenshotTour::logMobs);
                 onServer(mc, player -> forEachDummy(player, dummy -> log("dummy", dummy.getTotal() + " total, health "
                         + dummy.getHealth() + ", armor " + dummy.getArmorValue())));
-                LOGGER.info("Screenshot tour: done");
             }
-            case 972 -> mc.stop();
+            // the Stand Compendium: King Crimson and Made in Heaven had, Wonder of U not yet (a "???" silhouette),
+            // then had too
+            case 972 -> bookSetUp(mc, false);
+            case 980 -> PatchouliAPI.get().openBookGUI(StandCompendium.BOOK_ID);
+            case 990 -> shot(mc, "87_book_landing");
+            case 992 -> openBookCategory("stands");
+            case 1000 -> shot(mc, "88_book_stands");
+            case 1002 -> openBookEntry("stands/king_crimson", 0);
+            case 1012 -> shot(mc, "89_book_king_crimson_profile");
+            case 1014 -> openBookEntry("stands/king_crimson", 2);
+            case 1020 -> shot(mc, "90_book_king_crimson_moves");
+            case 1022 -> openBookEntry("stands/king_crimson", 12);
+            case 1028 -> shot(mc, "91_book_king_crimson_facts");
+            case 1030 -> openBookEntry("stands/made_in_heaven", 0);
+            case 1040 -> shot(mc, "92_book_made_in_heaven_profile");
+            case 1042 -> openBookEntry("stands/made_in_heaven", 2);
+            case 1048 -> shot(mc, "93_book_made_in_heaven_moves");
+            case 1050 -> openBookEntry("stands/wonder_of_u_unknown", 0);
+            case 1060 -> shot(mc, "94_book_wonder_of_u_unknown");
+            case 1062 -> bookSetUp(mc, true);
+            case 1070 -> openBookEntry("stands/wonder_of_u", 0);
+            case 1080 -> shot(mc, "95_book_wonder_of_u_profile");
+            case 1082 -> openBookEntry("stands/wonder_of_u", 2);
+            case 1088 -> shot(mc, "96_book_wonder_of_u_moves");
+            case 1090 -> openBookEntry("basics/controls", 0);
+            case 1096 -> shot(mc, "97_book_controls");
+            case 1098 -> openBookEntry("basics/getting_a_stand", 2);
+            case 1104 -> shot(mc, "98_book_recipe");
+            case 1106 -> mc.setScreen(null);
+            case 1108 -> LOGGER.info("Screenshot tour: done");
+            case 1110 -> mc.stop();
             default -> {}
         }
     }
@@ -793,6 +830,35 @@ final class ScreenshotTour {
         onServer(mc, player -> log("omamori", "server: pig protected " + (omamoriPig != null
                 && player.serverLevel().getEntity(omamoriPig) instanceof Pig pig && Omamori.protects(player, pig))
                 + "; " + client));
+    }
+
+    /**
+     * The book closed, and the Stands the user has had: King Crimson and Made in Heaven (given in turn, Made in Heaven
+     * last, so it is theirs), and Wonder of U too when {@code wonderOfU}. Giving one syncs the list, which rebuilds the
+     * book's pages.
+     */
+    private static void bookSetUp(Minecraft mc, boolean wonderOfU) {
+        mc.setScreen(null);
+        onServer(mc, player -> {
+            if (wonderOfU) {
+                StandManager.giveStand(player, ModStands.WONDER_OF_U.get());
+            }
+            StandManager.giveStand(player, ModStands.KING_CRIMSON.get());
+            StandManager.giveStand(player, ModStands.MADE_IN_HEAVEN.get());
+            log("book", "known " + StandManager.data(player).knownStands());
+        });
+    }
+
+    /** The Stand Compendium open at an entry ("stands/king_crimson") on a page (its spread: page / 2). */
+    private static void openBookEntry(String entry, int page) {
+        PatchouliAPI.get().openBookEntry(StandCompendium.BOOK_ID, CraftingRequiem.id(entry), page);
+    }
+
+    /** The Stand Compendium open at a category's list. */
+    private static void openBookCategory(String category) {
+        Book book = BookRegistry.INSTANCE.books.get(StandCompendium.BOOK_ID);
+        BookCategory opened = book.getContents().categories.get(CraftingRequiem.id(category));
+        book.getContents().openLexiconGui(new GuiBookCategory(book, opened), false);
     }
 
     private static void withTrader(ServerPlayer player, Consumer<WanderingTrader> action) {

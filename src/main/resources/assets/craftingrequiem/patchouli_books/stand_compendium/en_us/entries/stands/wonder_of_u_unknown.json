@@ -1,0 +1,26 @@
+{
+  "name": "???",
+  "icon": "craftingrequiem:empty_stand_disc",
+  "category": "craftingrequiem:stands",
+  "sortnum": 3,
+  "read_by_default": true,
+  "flag": "!craftingrequiem:had_wonder_of_u",
+  "pages": [
+    {
+      "type": "craftingrequiem:stand_profile",
+      "stand": "craftingrequiem:wonder_of_u",
+      "user": "?",
+      "part": "?",
+      "silhouette": "true",
+      "model_scale": "44",
+      "model_lift": "0.08",
+      "model_pivot": "0.0"
+    },
+    {
+      "type": "craftingrequiem:stand_stats",
+      "stand": "craftingrequiem:wonder_of_u",
+      "stats": "?,?,?,?,?,?",
+      "silhouette": "true"
+    }
+  ]
+}

@@ -3,6 +3,7 @@ package com.reg21meme.jojo.registry;
 import com.reg21meme.jojo.CraftingRequiem;
 import com.reg21meme.jojo.item.EmptyStandDiscItem;
 import com.reg21meme.jojo.item.OmamoriItem;
+import com.reg21meme.jojo.item.StandCompendiumItem;
 import com.reg21meme.jojo.item.StandDiscItem;
 import com.reg21meme.jojo.item.TrainingDummyItem;
 import com.reg21meme.jojo.stand.StandType;
@@ -36,6 +37,10 @@ public final class ModItems {
     /** An Empty Disc: right click stores your Stand in it (it becomes that Stand's disc). Sold by Wandering Traders. */
     public static final DeferredItem<EmptyStandDiscItem> EMPTY_STAND_DISC =
             ITEMS.registerItem("empty_stand_disc", EmptyStandDiscItem::new, new Item.Properties().stacksTo(16));
+
+    /** The Stand Compendium: right click opens the Patchouli book about every Stand (see {@code StandCompendium}). */
+    public static final DeferredItem<StandCompendiumItem> STAND_COMPENDIUM =
+            ITEMS.registerItem("stand_compendium", StandCompendiumItem::new, new Item.Properties().stacksTo(1));
 
     /**
      * Omamori, lucky charms themed after Stands ("&lt;stand&gt;_omamori"): no use yet, in the game for now (the user's
