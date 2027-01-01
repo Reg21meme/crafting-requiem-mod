@@ -39,8 +39,8 @@ import vazkii.patchouli.api.IVariable;
  *
  * <p>From the template's JSON: {@code tier} ("all", or "S".."F"), {@code page} ("cover", or which page of cards: "0",
  * "1", ...) and {@code busts}, how each Stand's upper body fills a card
- * ("craftingrequiem:king_crimson=bottom,top,pivot,shift;...": the heights in blocks its card shows, where it turns
- * round and how far right it is moved to sit in the middle, from the script).
+ * ("craftingrequiem:king_crimson=bottom,top,shift;...": the heights in blocks its card shows and how far right it is
+ * moved to sit in the middle, from the script).
  */
 public class StandGalleryComponent implements ICustomComponent {
     /** The tabs, in order: "All", then the tiers from the top. */
@@ -253,7 +253,7 @@ public class StandGalleryComponent implements ICustomComponent {
 
         // the Stand's upper body, cut to the card above its name strip
         StandEntity stand = stand(type);
-        float[] bust = framing.getOrDefault(type.id(), new float[] {0.9f, 2.05f, 0f, 0f});
+        float[] bust = framing.getOrDefault(type.id(), new float[] {0.9f, 2.05f, 0f});
         int areaTop = cardY + 1;
         int areaBottom = cardY + CARD_HEIGHT - STRIP_HEIGHT;
         if (stand != null) {
@@ -261,9 +261,10 @@ public class StandGalleryComponent implements ICustomComponent {
             float scale = (areaBottom - areaTop - HEAD_ROOM) / ((bust[1] - bust[0]) * MODEL_SCALE);
             float feetY = areaTop + HEAD_ROOM + bust[1] * MODEL_SCALE * scale;
             scissor(graphics, cardX + 1, areaTop, cardX + CARD_WIDTH - 1, areaBottom);
-            float shift = bust.length > 3 ? bust[3] * scale : 0f;
+            float shift = bust.length > 2 ? bust[2] * scale : 0f;
+            // a card's Stand never turns, so it needs no pivot: the shift puts it in the middle
             BookStandView.drawModel(graphics, stand, partialTick, cardX + CARD_WIDTH / 2f + shift, feetY, scale, CARD_YAW,
-                    bust.length > 2 ? bust[2] : 0f, !had);
+                    0f, !had);
             graphics.disableScissor();
         }
 

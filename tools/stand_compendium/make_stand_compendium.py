@@ -49,9 +49,6 @@ PREVIEW_DIR = os.path.join(ROOT, "previews", "stand_compendium")
 MOD = "craftingrequiem"
 COMPONENTS = "com.reg21meme.jojo.client.book."
 
-# Tier colours on the paper (ModColors.BOOK_TIER_*), for "Tier A" in the text
-TIER_COLOUR = {"F": "6e6e6e", "D": "2a8a8a", "C": "2f5fc4", "B": "7440c2", "A": "c42a40", "S": "b07800"}
-
 KEYS = {"Z": "ability_1", "X": "ability_2", "C": "ability_3", "V": "ultimate"}
 
 
@@ -61,16 +58,24 @@ def key(slot):
 
 
 def head(slot, tier, extra=""):
-    """A move page's first line: its key, its tier (in its colour) and anything else (block breaker)."""
-    line = "$(l)%s$() \u00b7 Tier $(#%s)$(l)%s$()" % (key(slot), TIER_COLOUR[tier], tier)
+    """A move page's first line: its key, its tier (in its colour, as on the moves page) and anything else (block
+    breaker)."""
+    line = "$(l)%s$() \u00b7 Tier %s" % (key(slot), tier_letter(tier))
     if extra:
         line += " \u00b7 " + extra
     return line + "$(br2)"
 
 
-def cfg(fmt, name):
-    """A config value, filled in by the game: $(jojo:hearts:donutPunchDamage) -> "4 hearts"."""
-    return "$(jojo:%s:%s)" % (fmt, name)
+def cfg(fmt, *names):
+    """A config value, filled in by the game: $(jojo:hearts:donutPunchDamage) -> "4 hearts". Several are added up, and
+    "reach" is a player's own melee reach (3): cfg("blocks", "reach", "standExtraReach") -> "4 blocks"."""
+    return "$(jojo:%s:%s)" % (fmt, "+".join(names))
+
+
+def footer(cooldown=None, reach=None):
+    """A move page's last lines: its cooldown and its range, so the text never has to say them (the user's ask)."""
+    lines = (["Cooldown " + cooldown] if cooldown else []) + (["Range " + reach] if reach else [])
+    return "$(br2)" + "$(br)".join(lines)
 
 
 def text(title, body):
@@ -84,9 +89,10 @@ def text(title, body):
 # tier: its Stand tier, as in ModStands (the game checks). stats: Power, Speed, Range, Durability, Precision, Potential,
 # as on the original story's stat cards (A..E, ? or ∞). model: how its model fits Patchouli's entity frame (106x106):
 # GUI units per block, blocks its feet sit above the frame's bottom, blocks behind its origin it turns round (a model
-# that sits back from its origin, like Made in Heaven). bust: the heights (blocks, before the 0.9375 Stands are drawn
-# at) its gallery card shows, from its chest to just over its head, and how far right (blocks) to move it so its head
-# sits in the middle of the card (Made in Heaven's rider is ahead of its middle).
+# that sits back from its origin, like Made in Heaven; it must stay in the frame all the way round). bust: the heights
+# (blocks, before the 0.9375 Stands are drawn at) its gallery card shows, from its chest to just over its head, and how
+# far right (blocks) to move it so its head sits in the middle of the card (Made in Heaven's rider is ahead of its
+# middle). facts: its "Did You Know?" pages, at most two (the user's ask).
 STANDS = [
     {
         "id": "king_crimson",
@@ -101,52 +107,48 @@ STANDS = [
         "bust": (0.9, 2.02),
         "pages": [
             text("Chop",
-                 key("basic_attack") + " with an empty hand while King Crimson is out. It swipes at what you aim at, "
-                 "a block past your own reach, for " + cfg("hearts", "kingCrimsonChopDamage") + ".$(br2)Click "
-                 "again, or hold, for a combo of three: a swipe with the right hand, one with the left, then an "
-                 "X-slash with both."),
+                 head("basic_attack", "C") + "King Crimson swipes at what you aim at for "
+                 + cfg("hearts", "kingCrimsonChopDamage") + ".$(br2)Click again, or hold, for a combo of three. It "
+                 "swipes with the right hand, then the left, then X-slashes with both."
+                 + footer(cfg("seconds", "kingCrimsonChopCooldownTicks"),
+                          cfg("blocks", "reach", "standExtraReach", "kingCrimsonChopExtraReach"))),
             text("Donut Punch",
                  head("Z", "A", "block breaker") + "King Crimson winds up for " + cfg("seconds", "donutPunchWindupTicks")
-                 + ", then punches clean through what you aim at: " + cfg("hearts", "donutPunchDamage") + " that no "
-                 "armor, Protection or Resistance can lower, and a stack of Bleeding.$(br2)Cooldown "
-                 + cfg("seconds", "donutPunchCooldownTicks") + ", or " + cfg("seconds", "donutPunchMissCooldownTicks")
-                 + " after a miss."),
+                 + ", then punches clean through what you aim at for " + cfg("hearts", "donutPunchDamage") + " that "
+                 "nothing can lower. It leaves a stack of Bleeding."
+                 + footer(cfg("seconds", "donutPunchCooldownTicks") + ", " + cfg("seconds", "donutPunchMissCooldownTicks")
+                          + " on a miss",
+                          cfg("blocks", "reach", "standExtraReach", "kingCrimsonChopExtraReach", "donutPunchExtraReach"))),
             text("Bleeding",
                  "Each stack bleeds " + cfg("hearts", "bleedDamagePerSecond") + " a second for "
-                 + cfg("seconds", "bleedDurationTicks") + ", and stacks add up: two punches bleed twice as fast."
-                 "$(br2)Nothing cures it. Milk, totems and Regeneration don't stop it, and neither does Block."),
+                 + cfg("seconds", "bleedDurationTicks") + ". Stacks add up, so two punches bleed twice as fast."
+                 "$(br2)Nothing cures it. Milk, totems and Regeneration don't stop it."),
             text("Time Skip",
-                 head("X", "B") + "King Crimson skips the moment it would take to move: you blink "
-                 + cfg("blocks", "timeSkipDistance") + " the way you are walking (forward if you aren't). You stop "
-                 "short at walls, and climb a block on the way.$(br2)Cooldown " + cfg("seconds", "timeSkipCooldownTicks")
-                 + "."),
+                 head("X", "B") + "King Crimson skips the moment it would take to move. You blink the way you are "
+                 "walking, or forward if you aren't. You stop short at walls, and climb a block on the way."
+                 + footer(cfg("seconds", "timeSkipCooldownTicks"), cfg("blocks", "timeSkipDistance"))),
             text("Epitaph",
                  head("C", "A") + "Epitaph, the face on King Crimson's forehead, sees the future for "
-                 + cfg("seconds", "epitaphWindowTicks") + ". The first hit in that time never lands: you appear behind "
+                 + cfg("seconds", "epitaphWindowTicks") + ". The first hit in that time never lands. You appear behind "
                  "whoever swung, and they are slowed and dazed. From projectiles you step aside."),
             text(None,
-                 "Explosions can't be dodged.$(br2)You can fight on while Epitaph watches. Press " + key("C")
-                 + " again to close it early.$(br2)Cooldown " + cfg("seconds", "epitaphCooldownTicks")
-                 + ", from when it closes."),
+                 "You can fight on while Epitaph watches. Press " + key("C") + " again to close it early."
+                 + footer(cfg("seconds", "epitaphCooldownTicks"))),
             text("Time Erase",
                  head("V", "S") + "King Crimson erases " + cfg("seconds", "timeEraseDurationTicks") + " of time. "
-                 "Everyone within " + cfg("blocks", "timeEraseRadius") + " is marked where they stand. Only you move "
-                 "through the erased time: unseen, untouchable, " + cfg("times", "timeEraseSpeedBonus") + " as fast."),
+                 "Everyone around you is marked where they stand, and only you move through the erased time."),
             text(None,
-                 "When it ends, everyone snaps back to where they were marked, as if nothing happened, and you stay "
-                 "where you walked.$(br2)Attacking, or pressing " + key("V") + " again, ends it early.$(br2)Cooldown "
-                 + cfg("seconds", "timeEraseCooldownTicks") + ", from the end."),
+                 "When it ends, everyone snaps back to where they were marked, except you.$(br2)Attacking, or pressing "
+                 + key("V") + " again, ends it early."
+                 + footer(cfg("seconds", "timeEraseCooldownTicks"), cfg("blocks", "timeEraseRadius"))),
         ],
+        # two pages (the user's ask)
         "facts": [
-            "King Crimson is the Stand of $(l)Diavolo$(), the secret boss of the gang Passione, in $(o)Golden Wind$(), "
-            "Part 5 of JoJo's Bizarre Adventure.$(br2)Like many Stands, it is named after a band: the English rock "
-            "band King Crimson.",
-            "Its second face is $(l)Epitaph$(), named after a song on King Crimson's first album, $(o)In the Court of "
-            "the Crimson King$() (1969). It lets Diavolo see a few seconds into the future.$(br2)His other self, "
-            "Doppio, can use Epitaph too.",
-            "In the story, nobody but Diavolo perceives erased time. Everyone else goes on through it as if on "
-            "autopilot, and remembers none of it.$(br2)Its official stat card leaves its Durability, Precision and "
-            "Potential unknown.",
+            "King Crimson is the Stand of $(l)Diavolo$(), the secret boss of the gang Passione, in $(o)Golden Wind$(). "
+            "It is named after the English rock band King Crimson.$(br2)Its second face, $(l)Epitaph$(), is named "
+            "after a song on the band's first album. It lets Diavolo see a few seconds into the future.",
+            "His other self, $(l)Doppio$(), can use Epitaph too.$(br2)In the story, nobody but Diavolo perceives erased "
+            "time. Everyone else goes on through it as if on autopilot, and remembers none of it.",
         ],
     },
     {
@@ -158,65 +160,65 @@ STANDS = [
         "basic_attack": "rapid_strikes",
         "basic_attack_tier": "C",
         "tier": "S",
-        "model": {"scale": 38, "lift": 0.08, "pivot": 0.47},
-        "bust": (1.2, 2.75, -0.3),
+        "model": {"scale": 40, "lift": 0.08, "pivot": 0.47},
+        # its card: the rider's head in the middle, framed as it was when the card's model turned round its pivot
+        # (a card never turns, so it has none now: the card moved 0.176 of its scale right and 0.061 up)
+        "bust": (1.1353, 2.6853, -0.1239),
         "pages": [
             text("Accelerated Time",
                  "$(l)Passive$()$(br2)While you have Made in Heaven, out or put away, you move "
                  + cfg("times", "madeInHeavenSpeedBonus") + " as fast and jump " + cfg("blocks", "madeInHeavenJumpBonus")
-                 + " higher. Sprinting costs no more hunger than it normally would."),
+                 + " higher."),
             text("Afterimages",
                  "$(l)Passive$()$(br2)" + cfg("percent", "afterimagesChance") + " of the hits that come from someone "
-                 "pass right through you, leaving a light blue mirage behind: " + cfg("percent", "afterimagesWorldChance")
-                 + " during Accelerated World, and " + cfg("percent", "afterimagesResetChance") + " during Universe "
-                 "Reset.$(br2)Explosions and damage over time always land."),
+                 "pass right through you, leaving a light blue mirage behind. That goes up to "
+                 + cfg("percent", "afterimagesWorldChance") + " during Accelerated World, and "
+                 + cfg("percent", "afterimagesResetChance") + " during Universe Reset."),
             text("Rapid Strikes",
-                 key("basic_attack") + " with an empty hand while Made in Heaven is out: a combo of five, one every "
-                 + cfg("seconds", "madeInHeavenStrikeCooldownTicks") + ", as far as you can reach, "
-                 + cfg("hearts", "madeInHeavenStrikeDamage") + " each.$(br2)The fifth is a slam for "
-                 + cfg("hearts", "madeInHeavenFinisherDamage") + " that knocks back and breaks a guard. Then it rests "
-                 + cfg("seconds", "madeInHeavenStrikeRestTicks") + "."),
+                 head("basic_attack", "C") + "Made in Heaven strikes what you aim at for "
+                 + cfg("hearts", "madeInHeavenStrikeDamage") + ".$(br2)Click again, or hold, for a combo of five. The "
+                 "fifth is a slam for " + cfg("hearts", "madeInHeavenFinisherDamage") + " that knocks back and breaks a "
+                 "guard."
+                 + footer(cfg("seconds", "madeInHeavenStrikeCooldownTicks"),
+                          cfg("blocks", "reach", "madeInHeavenStrikeExtraReach"))),
             text("Accelerated Rush",
                  head("Z", "A") + "You turn into light and dash " + cfg("value", "acceleratedRushDashes") + " times in "
-                 "a star through the ground " + cfg("blocks", "acceleratedRushLength") + " ahead and "
-                 + cfg("width", "acceleratedRushHalfWidth") + " across, ending where you started. Each dash through "
-                 "something hits it for " + cfg("hearts", "acceleratedRushDamage") + " and stuns it, and Block can't "
-                 "stop it.$(br2)Cooldown " + cfg("seconds", "acceleratedRushCooldownTicks") + "."),
+                 "a star in front of you, ending where you started. Each dash through something hits it for "
+                 + cfg("hearts", "acceleratedRushDamage") + " and stuns it."
+                 + footer(cfg("seconds", "acceleratedRushCooldownTicks"),
+                          cfg("value", "acceleratedRushLength") + " x " + cfg("width", "acceleratedRushHalfWidth"))),
             text("Knife Throw",
                  head("X", "B") + "You pull " + cfg("value", "knifeThrowKnives") + " knives from your pocket and throw "
                  "them in one swipe, and Made in Heaven speeds them up. Each hits for " + cfg("hearts", "knifeThrowDamage")
-                 + " and bleeds for " + cfg("seconds", "knifeBleedDurationTicks") + ". Block halves them, like arrows."
-                 "$(br2)Cooldown " + cfg("seconds", "knifeThrowCooldownTicks") + "."),
+                 + " and bleeds for " + cfg("seconds", "knifeBleedDurationTicks") + "."
+                 # how far they aim (KnifeThrow.AIM_RANGE); they fly on further
+                 + footer(cfg("seconds", "knifeThrowCooldownTicks"), "64 blocks")),
             text("Accelerated World",
-                 head("C", "A") + "For " + cfg("seconds", "acceleratedWorldDurationTicks") + " time races around you: "
-                 "you move " + cfg("times", "acceleratedWorldSpeedBonus") + " as fast, your other cooldowns run "
+                 head("C", "A") + "For " + cfg("seconds", "acceleratedWorldDurationTicks") + " time races around you. "
+                 "You move " + cfg("times", "acceleratedWorldSpeedBonus") + " as fast, your other cooldowns run "
                  + cfg("x", "acceleratedWorldCooldownRate") + " as fast, and the sky and the weather fly by."),
             text(None,
-                 "Within " + cfg("blocks", "acceleratedWorldRadius") + ", crops grow "
-                 + cfg("x", "acceleratedWorldGrowthRate") + " as fast and furnaces cook "
-                 + cfg("x", "acceleratedWorldFurnaceRate") + " as fast, and as it runs out every crop ripens and every "
-                 "sapling becomes a tree.$(br2)Press " + key("C") + " again to end it. Cooldown "
-                 + cfg("seconds", "acceleratedWorldCooldownTicks") + ", from the end."),
+                 "Life around you grows " + cfg("x", "acceleratedWorldGrowthRate") + " as fast, and machines work "
+                 + cfg("x", "acceleratedWorldFurnaceRate") + " as fast.$(br2)Press " + key("C") + " again to end it."
+                 + footer(cfg("seconds", "acceleratedWorldCooldownTicks"), cfg("blocks", "acceleratedWorldRadius"))),
             text("Universe Reset",
                  head("V", "S") + "For " + cfg("seconds", "universeResetDurationTicks") + " the days race by, faster and "
-                 "faster, all over the world. Everyone else within " + cfg("blocks", "universeResetRadius") + " nearly "
-                 "freezes and can't attack, while you move " + cfg("times", "universeResetSpeedBonus") + " as fast."),
+                 "faster, all over the world. Everyone else near you nearly freezes and can't attack, while you move "
+                 + cfg("times", "universeResetSpeedBonus") + " as fast."),
             text(None,
-                 "Your hits don't land yet: they are stored. At the reset they all land at once (at most "
-                 + cfg("hearts", "universeResetMaxDamage") + " on a player) and a new day dawns with clear skies. Other "
-                 "Stand users near you lose all their abilities to cooldown.$(br2)" + key("V") + " again resets at "
-                 "once. Cooldown " + cfg("seconds", "universeResetCooldownTicks") + ", from the reset."),
+                 "Your hits are stored, and at the reset they all land at once, at most "
+                 + cfg("hearts", "universeResetMaxDamage") + " on a player. A new day dawns with clear skies, and other "
+                 "Stand users near you lose all their abilities to cooldown.$(br2)Press " + key("V") + " again to reset "
+                 "at once."
+                 + footer(cfg("seconds", "universeResetCooldownTicks"), cfg("blocks", "universeResetRadius"))),
         ],
         "facts": [
-            "Made in Heaven is the final Stand of $(l)Enrico Pucci$(), a priest, in $(o)Stone Ocean$(), Part 6 of "
-            "JoJo's Bizarre Adventure.$(br2)It grew out of his first Stand, Whitesnake, through C-MOON, as DIO's notes "
-            "on \"the way to Heaven\" said it would.",
-            "The way to Heaven needed fourteen words, among them \"fig tart\" and, four times, \"rhinoceros beetle\", "
-            "and a place: Cape Canaveral, under a new moon.$(br2)Its name is that of $(o)Made in Heaven$(), Queen's "
-            "last album, released in 1995 after Freddie Mercury's death.",
-            "It speeds up time for everything but living things, until the universe itself loops round. Pucci wanted "
-            "a world where everyone knows their fate before it comes.$(br2)Its official stat card gives it infinite "
-            "Speed and infinite Range.",
+            "Made in Heaven is the final Stand of $(l)Enrico Pucci$(), a priest, in $(o)Stone Ocean$(). It grew out of "
+            "his first Stand, Whitesnake, as DIO's notes on \"the way to Heaven\" said it would.$(br2)It is named after "
+            "Queen's last album, released in 1995 after Freddie Mercury's death.",
+            "The way to Heaven needed fourteen words, among them \"fig tart\" and \"rhinoceros beetle\", and a place, "
+            "Cape Canaveral, under a new moon.$(br2)It speeds up time for everything but living things, until the "
+            "universe itself loops round. Pucci wanted a world where everyone knows their fate before it comes.",
         ],
     },
     {
@@ -233,23 +235,22 @@ STANDS = [
         "bust": (0.95, 2.3),
         "pages": [
             text("Cane Strikes",
-                 key("basic_attack") + " with an empty hand while Wonder of U is out. It strikes what you aim at with "
-                 "its cane, a block past your own reach, for " + cfg("hearts", "wonderOfUCaneDamage") + ".$(br2)Click "
-                 "again, or hold, for a combo of three. It cuts, thrusts, then swings with both hands for "
-                 + cfg("hearts", "wonderOfUCaneFinisherDamage") + " and knocks back."),
+                 head("basic_attack", "C") + "Wonder of U strikes what you aim at with its cane for "
+                 + cfg("hearts", "wonderOfUCaneDamage") + ".$(br2)Click again, or hold, for a combo of three. It cuts, "
+                 "thrusts, then swings with both hands for " + cfg("hearts", "wonderOfUCaneFinisherDamage") + " and "
+                 "knocks back."
+                 + footer(cfg("seconds", "wonderOfUCaneCooldownTicks"),
+                          cfg("blocks", "reach", "standExtraReach", "wonderOfUCaneExtraReach"))),
             text("In the Game",
                  "Wonder of U's calamity isn't in the game yet. For now it fights with its cane."),
         ],
         "facts": [
-            "Wonder of U is the Stand of $(l)Toru$(), in $(o)JoJolion$(), Part 8 of JoJo's Bizarre Adventure.$(br2)It "
-            "walks around as an old man in a bowler hat, $(l)Satoru Akefu$(), head of the TG University Hospital: "
-            "a name and a face stolen from a real doctor.",
-            "Its power is $(l)calamity$(). Whoever pursues it, or even means to, meets misfortune from anything "
-            "nearby: a raindrop, a kerb, a pencil can kill. It works on its own, from far away.$(br2)The only way "
-            "to face it is not to chase it at all.",
-            "Its name points to $(o)The Wonder of You$(), the song Elvis Presley made famous; the \"U\" is likely "
-            "from Prince's $(o)I Wonder U$().$(br2)It never got an official stat card. Its range and its staying "
-            "power are plain to see; the rest, nobody knows.",
+            "Wonder of U is the Stand of $(l)Toru$(), in $(o)JoJolion$(). It walks around as an old man in a bowler "
+            "hat, $(l)Satoru Akefu$(), head of the TG University Hospital.$(br2)Its name points to $(o)The Wonder of "
+            "You$(), the song Elvis Presley made famous.",
+            "Its power is $(l)calamity$(). Whoever pursues it, or even means to, meets misfortune from anything nearby. "
+            "A raindrop, a kerb or a pencil can kill. It works on its own, from far away.$(br2)The only way to face it "
+            "is not to chase it at all.",
         ],
     },
 ]
@@ -289,7 +290,7 @@ BASICS = [
                  "attacks are stopped completely, and everything else does " + cfg("percent", "blockDamageMultiplier")
                  + " of its damage."),
             text(None,
-                 "$(thing)Block breakers$() go straight through a guard and break it: you are slowed, and can't block "
+                 "$(thing)Block breakers$() go straight through a guard and break it. You are slowed, and can't block "
                  "again for " + cfg("seconds", "guardBreakBlockCooldownTicks") + ".$(br2)Hits from behind, falls, "
                  "fire and bleeding aren't blocked at all."),
         ],
@@ -316,8 +317,8 @@ CARDS_PER_PAGE = 6
 def gallery_pages(tab):
     """A tab's pages: its cover, then its cards, six a page (at least one page, empty for a tier with none yet)."""
     count = sum(1 for stand in STANDS if tab == "all" or stand["tier"].lower() == tab)
-    busts = ";".join("%s:%s=%s,%s,%s,%s" % (MOD, stand["id"], stand["bust"][0], stand["bust"][1], stand["model"]["pivot"],
-                                            stand["bust"][2] if len(stand["bust"]) > 2 else 0) for stand in STANDS)
+    busts = ";".join("%s:%s=%s,%s,%s" % (MOD, stand["id"], stand["bust"][0], stand["bust"][1],
+                                         stand["bust"][2] if len(stand["bust"]) > 2 else 0) for stand in STANDS)
     pages = [{"type": MOD + ":stand_gallery", "tier": tab, "page": "cover", "busts": busts}]
     for page in range(max(1, -(-count // CARDS_PER_PAGE))):
         pages.append({"type": MOD + ":stand_gallery", "tier": tab, "page": str(page), "busts": busts})
@@ -348,6 +349,7 @@ def stand_pages(stand, silhouette):
              {"type": MOD + ":stand_moves", "stand": MOD + ":" + stand["id"], "basic_attack": stand["basic_attack"],
               "basic_attack_tier": stand["basic_attack_tier"]}]
     pages += stand["pages"]
+    assert len(stand["facts"]) <= 2, "%s: Did You Know? is at most two pages" % stand["id"]
     for i, fact in enumerate(stand["facts"]):
         pages.append(text("Did You Know?" if i == 0 else None, fact))
     return pages

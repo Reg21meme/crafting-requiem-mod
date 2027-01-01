@@ -30,7 +30,7 @@
     },
     {
       "type": "patchouli:text",
-      "text": "$(k:craftingrequiem.basic_attack) with an empty hand while Wonder of U is out. It strikes what you aim at with its cane, a block past your own reach, for $(jojo:hearts:wonderOfUCaneDamage).$(br2)Click again, or hold, for a combo of three. It cuts, thrusts, then swings with both hands for $(jojo:hearts:wonderOfUCaneFinisherDamage) and knocks back.",
+      "text": "$(l)$(k:craftingrequiem.basic_attack)$() · Tier $(#C49300)$(l)C$()$(br2)Wonder of U strikes what you aim at with its cane for $(jojo:hearts:wonderOfUCaneDamage).$(br2)Click again, or hold, for a combo of three. It cuts, thrusts, then swings with both hands for $(jojo:hearts:wonderOfUCaneFinisherDamage) and knocks back.$(br2)Cooldown $(jojo:seconds:wonderOfUCaneCooldownTicks)$(br)Range $(jojo:blocks:reach+standExtraReach+wonderOfUCaneExtraReach)",
       "title": "Cane Strikes"
     },
     {
@@ -40,16 +40,12 @@
     },
     {
       "type": "patchouli:text",
-      "text": "Wonder of U is the Stand of $(l)Toru$(), in $(o)JoJolion$(), Part 8 of JoJo's Bizarre Adventure.$(br2)It walks around as an old man in a bowler hat, $(l)Satoru Akefu$(), head of the TG University Hospital: a name and a face stolen from a real doctor.",
+      "text": "Wonder of U is the Stand of $(l)Toru$(), in $(o)JoJolion$(). It walks around as an old man in a bowler hat, $(l)Satoru Akefu$(), head of the TG University Hospital.$(br2)Its name points to $(o)The Wonder of You$(), the song Elvis Presley made famous.",
       "title": "Did You Know?"
     },
     {
       "type": "patchouli:text",
-      "text": "Its power is $(l)calamity$(). Whoever pursues it, or even means to, meets misfortune from anything nearby: a raindrop, a kerb, a pencil can kill. It works on its own, from far away.$(br2)The only way to face it is not to chase it at all."
-    },
-    {
-      "type": "patchouli:text",
-      "text": "Its name points to $(o)The Wonder of You$(), the song Elvis Presley made famous; the \"U\" is likely from Prince's $(o)I Wonder U$().$(br2)It never got an official stat card. Its range and its staying power are plain to see; the rest, nobody knows."
+      "text": "Its power is $(l)calamity$(). Whoever pursues it, or even means to, meets misfortune from anything nearby. A raindrop, a kerb or a pencil can kill. It works on its own, from far away.$(br2)The only way to face it is not to chase it at all."
     }
   ]
 }

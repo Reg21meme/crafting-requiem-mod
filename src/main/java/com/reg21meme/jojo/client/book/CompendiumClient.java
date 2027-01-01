@@ -8,13 +8,14 @@ import com.reg21meme.jojo.stand.AbilityTier;
 import com.reg21meme.jojo.stand.StandTier;
 import com.reg21meme.jojo.stand.StandType;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -111,20 +112,22 @@ public final class CompendiumClient {
     private static final ResourceLocation EVERY_STAND = CraftingRequiem.id("stands_by_number");
 
     /**
-     * Buttons the book doesn't show (the user's ask; Patchouli has no setting for either, so they are taken away once a
-     * page is built): the landing page's Entry Index (the category button with no category) and, on the Stands page, the
-     * button into the category of every Stand's pages (it stays, for the gallery's cards to open).
+     * Buttons the book doesn't show (the user's ask; Patchouli has no setting for either): the landing page's Entry
+     * Index (the category button with no category) and, on the Stands page, the button into the category of every
+     * Stand's pages (it stays, for the gallery's cards to open). Hidden every frame, not only when the page is built:
+     * Patchouli builds a category's buttons again whenever its page or its search text changes.
      */
     @SubscribeEvent
-    static void onScreenInit(ScreenEvent.Init.Post event) {
+    static void onScreenRender(ScreenEvent.Render.Pre event) {
         if (!(event.getScreen() instanceof GuiBook screen) || !StandCompendium.BOOK_ID.equals(screen.book.id)) {
             return;
         }
-        for (GuiEventListener listener : List.copyOf(event.getListenersList())) {
-            if (listener instanceof GuiButtonCategory button
+        for (GuiEventListener listener : screen.children()) {
+            if (listener instanceof GuiButtonCategory button && button.visible
                     && (button.getCategory() == null ? screen instanceof GuiBookLanding
                     : EVERY_STAND.equals(button.getCategory().getId()))) {
-                event.removeListener(listener);
+                button.visible = false; // not drawn, and takes no clicks
+                button.active = false;
             }
         }
     }
@@ -139,17 +142,22 @@ public final class CompendiumClient {
      * {@code $(jojo:<format>:<config name>)}: a COMMON config setting, written for the page. Formats: {@code value}
      * (the number), {@code hearts} (half-hearts as hearts), {@code seconds} (ticks as seconds), {@code blocks},
      * {@code width} (a half width as the whole width, in blocks), {@code percent} (a share), {@code times} (a speed
-     * bonus as how many times as fast: 1.5 is "2.5x") and {@code x} (a rate: 2 is "2x").
+     * bonus as how many times as fast: 1.5 is "2.5x") and {@code x} (a rate: 2 is "2x"). The name can be a sum, for a
+     * reach: {@code $(jojo:blocks:reach+standExtraReach+kingCrimsonChopExtraReach)}, where {@code reach} is a player's
+     * own melee reach (3 blocks in survival).
      */
     static String configText(String parameter, IStyleStack style) {
         int colon = parameter.indexOf(':');
         String format = colon < 0 ? "value" : parameter.substring(0, colon);
         String name = colon < 0 ? parameter : parameter.substring(colon + 1);
-        Object setting = ModCommonConfig.SPEC.getValues().get(name);
-        if (!(setting instanceof ModConfigSpec.ConfigValue<?> config) || !(config.get() instanceof Number number)) {
-            return "[" + name + "?]";
+        double value = 0;
+        for (String part : name.split("\\+")) {
+            Double term = term(part.trim());
+            if (term == null) {
+                return "[" + name + "?]";
+            }
+            value += term;
         }
-        double value = number.doubleValue();
         return switch (format) {
             case "hearts" -> hearts(value / 2);
             case "seconds" -> number(value / 20) + " s";
@@ -160,6 +168,23 @@ public final class CompendiumClient {
             case "x" -> number(value) + "x";
             default -> number(value);
         };
+    }
+
+    /** One term of a config text's sum: {@code reach}, a COMMON config setting's value, or a number; null if none. */
+    @Nullable
+    private static Double term(String term) {
+        if (term.equals("reach")) {
+            return Attributes.ENTITY_INTERACTION_RANGE.value().getDefaultValue();
+        }
+        Object setting = ModCommonConfig.SPEC.getValues().get(term);
+        if (setting instanceof ModConfigSpec.ConfigValue<?> config && config.get() instanceof Number number) {
+            return number.doubleValue();
+        }
+        try {
+            return Double.parseDouble(term);
+        } catch (NumberFormatException e) {
+            return null;
+        }
     }
 
     private static String hearts(double hearts) {

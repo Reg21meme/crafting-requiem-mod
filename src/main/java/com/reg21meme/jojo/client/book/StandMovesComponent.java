@@ -74,7 +74,7 @@ public class StandMovesComponent extends StandPageComponent {
             rows.add(new Row(keyLabel(ModKeyMappings.BASIC_ATTACK), name, basicAttackTier, CompendiumClient.seconds(cooldown),
                     List.of(name, keyLine(ModKeyMappings.BASIC_ATTACK, "book.craftingrequiem.moves.basic_attack"),
                             tierLine(basicAttackTier),
-                            Component.translatable("book.craftingrequiem.moves.every", CompendiumClient.seconds(cooldown))
+                            Component.translatable("book.craftingrequiem.moves.cooldown", CompendiumClient.seconds(cooldown))
                                     .withStyle(ChatFormatting.GRAY))));
         });
         Component block = Component.translatable("ability.craftingrequiem.block");

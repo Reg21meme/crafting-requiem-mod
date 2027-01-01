@@ -11,7 +11,7 @@
     },
     {
       "type": "patchouli:text",
-      "text": "$(thing)Block breakers$() go straight through a guard and break it: you are slowed, and can't block again for $(jojo:seconds:guardBreakBlockCooldownTicks).$(br2)Hits from behind, falls, fire and bleeding aren't blocked at all."
+      "text": "$(thing)Block breakers$() go straight through a guard and break it. You are slowed, and can't block again for $(jojo:seconds:guardBreakBlockCooldownTicks).$(br2)Hits from behind, falls, fire and bleeding aren't blocked at all."
     }
   ]
 }

@@ -12,7 +12,7 @@
       "user": "Enrico Pucci",
       "part": "Part 6: Stone Ocean",
       "silhouette": "false",
-      "model_scale": "38",
+      "model_scale": "40",
       "model_lift": "0.08",
       "model_pivot": "0.47"
     },
@@ -30,59 +30,55 @@
     },
     {
       "type": "patchouli:text",
-      "text": "$(l)Passive$()$(br2)While you have Made in Heaven, out or put away, you move $(jojo:times:madeInHeavenSpeedBonus) as fast and jump $(jojo:blocks:madeInHeavenJumpBonus) higher. Sprinting costs no more hunger than it normally would.",
+      "text": "$(l)Passive$()$(br2)While you have Made in Heaven, out or put away, you move $(jojo:times:madeInHeavenSpeedBonus) as fast and jump $(jojo:blocks:madeInHeavenJumpBonus) higher.",
       "title": "Accelerated Time"
     },
     {
       "type": "patchouli:text",
-      "text": "$(l)Passive$()$(br2)$(jojo:percent:afterimagesChance) of the hits that come from someone pass right through you, leaving a light blue mirage behind: $(jojo:percent:afterimagesWorldChance) during Accelerated World, and $(jojo:percent:afterimagesResetChance) during Universe Reset.$(br2)Explosions and damage over time always land.",
+      "text": "$(l)Passive$()$(br2)$(jojo:percent:afterimagesChance) of the hits that come from someone pass right through you, leaving a light blue mirage behind. That goes up to $(jojo:percent:afterimagesWorldChance) during Accelerated World, and $(jojo:percent:afterimagesResetChance) during Universe Reset.",
       "title": "Afterimages"
     },
     {
       "type": "patchouli:text",
-      "text": "$(k:craftingrequiem.basic_attack) with an empty hand while Made in Heaven is out: a combo of five, one every $(jojo:seconds:madeInHeavenStrikeCooldownTicks), as far as you can reach, $(jojo:hearts:madeInHeavenStrikeDamage) each.$(br2)The fifth is a slam for $(jojo:hearts:madeInHeavenFinisherDamage) that knocks back and breaks a guard. Then it rests $(jojo:seconds:madeInHeavenStrikeRestTicks).",
+      "text": "$(l)$(k:craftingrequiem.basic_attack)$() · Tier $(#C49300)$(l)C$()$(br2)Made in Heaven strikes what you aim at for $(jojo:hearts:madeInHeavenStrikeDamage).$(br2)Click again, or hold, for a combo of five. The fifth is a slam for $(jojo:hearts:madeInHeavenFinisherDamage) that knocks back and breaks a guard.$(br2)Cooldown $(jojo:seconds:madeInHeavenStrikeCooldownTicks)$(br)Range $(jojo:blocks:reach+madeInHeavenStrikeExtraReach)",
       "title": "Rapid Strikes"
     },
     {
       "type": "patchouli:text",
-      "text": "$(l)$(k:craftingrequiem.ability_1)$() · Tier $(#c42a40)$(l)A$()$(br2)You turn into light and dash $(jojo:value:acceleratedRushDashes) times in a star through the ground $(jojo:blocks:acceleratedRushLength) ahead and $(jojo:width:acceleratedRushHalfWidth) across, ending where you started. Each dash through something hits it for $(jojo:hearts:acceleratedRushDamage) and stuns it, and Block can't stop it.$(br2)Cooldown $(jojo:seconds:acceleratedRushCooldownTicks).",
+      "text": "$(l)$(k:craftingrequiem.ability_1)$() · Tier $(#D4202F)$(l)A$()$(br2)You turn into light and dash $(jojo:value:acceleratedRushDashes) times in a star in front of you, ending where you started. Each dash through something hits it for $(jojo:hearts:acceleratedRushDamage) and stuns it.$(br2)Cooldown $(jojo:seconds:acceleratedRushCooldownTicks)$(br)Range $(jojo:value:acceleratedRushLength) x $(jojo:width:acceleratedRushHalfWidth)",
       "title": "Accelerated Rush"
     },
     {
       "type": "patchouli:text",
-      "text": "$(l)$(k:craftingrequiem.ability_2)$() · Tier $(#7440c2)$(l)B$()$(br2)You pull $(jojo:value:knifeThrowKnives) knives from your pocket and throw them in one swipe, and Made in Heaven speeds them up. Each hits for $(jojo:hearts:knifeThrowDamage) and bleeds for $(jojo:seconds:knifeBleedDurationTicks). Block halves them, like arrows.$(br2)Cooldown $(jojo:seconds:knifeThrowCooldownTicks).",
+      "text": "$(l)$(k:craftingrequiem.ability_2)$() · Tier $(#E06A00)$(l)B$()$(br2)You pull $(jojo:value:knifeThrowKnives) knives from your pocket and throw them in one swipe, and Made in Heaven speeds them up. Each hits for $(jojo:hearts:knifeThrowDamage) and bleeds for $(jojo:seconds:knifeBleedDurationTicks).$(br2)Cooldown $(jojo:seconds:knifeThrowCooldownTicks)$(br)Range 64 blocks",
       "title": "Knife Throw"
     },
     {
       "type": "patchouli:text",
-      "text": "$(l)$(k:craftingrequiem.ability_3)$() · Tier $(#c42a40)$(l)A$()$(br2)For $(jojo:seconds:acceleratedWorldDurationTicks) time races around you: you move $(jojo:times:acceleratedWorldSpeedBonus) as fast, your other cooldowns run $(jojo:x:acceleratedWorldCooldownRate) as fast, and the sky and the weather fly by.",
+      "text": "$(l)$(k:craftingrequiem.ability_3)$() · Tier $(#D4202F)$(l)A$()$(br2)For $(jojo:seconds:acceleratedWorldDurationTicks) time races around you. You move $(jojo:times:acceleratedWorldSpeedBonus) as fast, your other cooldowns run $(jojo:x:acceleratedWorldCooldownRate) as fast, and the sky and the weather fly by.",
       "title": "Accelerated World"
     },
     {
       "type": "patchouli:text",
-      "text": "Within $(jojo:blocks:acceleratedWorldRadius), crops grow $(jojo:x:acceleratedWorldGrowthRate) as fast and furnaces cook $(jojo:x:acceleratedWorldFurnaceRate) as fast, and as it runs out every crop ripens and every sapling becomes a tree.$(br2)Press $(k:craftingrequiem.ability_3) again to end it. Cooldown $(jojo:seconds:acceleratedWorldCooldownTicks), from the end."
+      "text": "Life around you grows $(jojo:x:acceleratedWorldGrowthRate) as fast, and machines work $(jojo:x:acceleratedWorldFurnaceRate) as fast.$(br2)Press $(k:craftingrequiem.ability_3) again to end it.$(br2)Cooldown $(jojo:seconds:acceleratedWorldCooldownTicks)$(br)Range $(jojo:blocks:acceleratedWorldRadius)"
     },
     {
       "type": "patchouli:text",
-      "text": "$(l)$(k:craftingrequiem.ultimate)$() · Tier $(#b07800)$(l)S$()$(br2)For $(jojo:seconds:universeResetDurationTicks) the days race by, faster and faster, all over the world. Everyone else within $(jojo:blocks:universeResetRadius) nearly freezes and can't attack, while you move $(jojo:times:universeResetSpeedBonus) as fast.",
+      "text": "$(l)$(k:craftingrequiem.ultimate)$() · Tier $(#8C8CB4)$(l)S$()$(br2)For $(jojo:seconds:universeResetDurationTicks) the days race by, faster and faster, all over the world. Everyone else near you nearly freezes and can't attack, while you move $(jojo:times:universeResetSpeedBonus) as fast.",
       "title": "Universe Reset"
     },
     {
       "type": "patchouli:text",
-      "text": "Your hits don't land yet: they are stored. At the reset they all land at once (at most $(jojo:hearts:universeResetMaxDamage) on a player) and a new day dawns with clear skies. Other Stand users near you lose all their abilities to cooldown.$(br2)$(k:craftingrequiem.ultimate) again resets at once. Cooldown $(jojo:seconds:universeResetCooldownTicks), from the reset."
+      "text": "Your hits are stored, and at the reset they all land at once, at most $(jojo:hearts:universeResetMaxDamage) on a player. A new day dawns with clear skies, and other Stand users near you lose all their abilities to cooldown.$(br2)Press $(k:craftingrequiem.ultimate) again to reset at once.$(br2)Cooldown $(jojo:seconds:universeResetCooldownTicks)$(br)Range $(jojo:blocks:universeResetRadius)"
     },
     {
       "type": "patchouli:text",
-      "text": "Made in Heaven is the final Stand of $(l)Enrico Pucci$(), a priest, in $(o)Stone Ocean$(), Part 6 of JoJo's Bizarre Adventure.$(br2)It grew out of his first Stand, Whitesnake, through C-MOON, as DIO's notes on \"the way to Heaven\" said it would.",
+      "text": "Made in Heaven is the final Stand of $(l)Enrico Pucci$(), a priest, in $(o)Stone Ocean$(). It grew out of his first Stand, Whitesnake, as DIO's notes on \"the way to Heaven\" said it would.$(br2)It is named after Queen's last album, released in 1995 after Freddie Mercury's death.",
       "title": "Did You Know?"
     },
     {
       "type": "patchouli:text",
-      "text": "The way to Heaven needed fourteen words, among them \"fig tart\" and, four times, \"rhinoceros beetle\", and a place: Cape Canaveral, under a new moon.$(br2)Its name is that of $(o)Made in Heaven$(), Queen's last album, released in 1995 after Freddie Mercury's death."
-    },
-    {
-      "type": "patchouli:text",
-      "text": "It speeds up time for everything but living things, until the universe itself loops round. Pucci wanted a world where everyone knows their fate before it comes.$(br2)Its official stat card gives it infinite Speed and infinite Range."
+      "text": "The way to Heaven needed fourteen words, among them \"fig tart\" and \"rhinoceros beetle\", and a place, Cape Canaveral, under a new moon.$(br2)It speeds up time for everything but living things, until the universe itself loops round. Pucci wanted a world where everyone knows their fate before it comes."
     }
   ]
 }

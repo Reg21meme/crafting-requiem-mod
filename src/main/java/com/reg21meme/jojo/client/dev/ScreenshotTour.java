@@ -72,6 +72,7 @@ import vazkii.patchouli.client.book.BookCategory;
 import vazkii.patchouli.client.book.gui.GuiBook;
 import vazkii.patchouli.client.book.gui.GuiBookCategory;
 import vazkii.patchouli.client.book.gui.GuiBookEntry;
+import vazkii.patchouli.client.book.gui.button.GuiButtonCategory;
 import vazkii.patchouli.common.book.Book;
 import vazkii.patchouli.common.book.BookRegistry;
 
@@ -101,6 +102,13 @@ final class ScreenshotTour {
      */
     private record Stage(String name, int from, int to) {}
 
+    /** The book stage's text spreads ({@link #BOOK_SPREADS}, 16 of them, 8 ticks each) from here. */
+    private static final int BOOK_PAGES_AT = 1150;
+    /** Then Made in Heaven's profile, shot every 30 ticks as its model turns all the way round: it stays in its frame. */
+    private static final int BOOK_SPIN_AT = BOOK_PAGES_AT + 8 * 16;
+    private static final int BOOK_SPIN_SHOTS = 11;
+    private static final int BOOK_DONE = BOOK_SPIN_AT + 2 + 30 * BOOK_SPIN_SHOTS;
+
     private static final List<Stage> STAGES = List.of(
             new Stage("rush", 0, 106),
             new Stage("knives", 106, 192),
@@ -110,7 +118,7 @@ final class ScreenshotTour {
             new Stage("dummy", 742, 820),
             new Stage("discs", 820, 880),
             new Stage("omamori", 880, 972),
-            new Stage("book", 972, 1142));
+            new Stage("book", 972, BOOK_DONE + 2));
     private static final Set<String> CHOSEN = chosenStages();
 
     private static int tick = -1;
@@ -465,10 +473,18 @@ final class ScreenshotTour {
             case 1130 -> shot(mc, "99_book_training_dummy");
             case 1132 -> openBookCategory("stands_by_number");
             case 1138 -> shot(mc, "99a_book_every_stand");
-            case 1140 -> mc.setScreen(null);
-            case 1142 -> LOGGER.info("Screenshot tour: done");
-            case 1144 -> mc.stop();
-            default -> {}
+            // the Stands page again, a letter typed in its search bar: Patchouli builds its buttons again, and the Every
+            // Stand one must stay hidden
+            case 1140 -> openBookCategory("stands");
+            case 1142 -> typeInBook(mc, 'a');
+            case 1148 -> {
+                shot(mc, "99b_book_stands_searched");
+                logCategoryButtons(mc);
+            }
+            case BOOK_DONE -> mc.setScreen(null);
+            case BOOK_DONE + 2 -> LOGGER.info("Screenshot tour: done");
+            case BOOK_DONE + 4 -> mc.stop();
+            default -> bookPages(mc, tick - SETTLE);
         }
     }
 
@@ -860,6 +876,50 @@ final class ScreenshotTour {
             StandManager.giveStand(player, ModStands.MADE_IN_HEAVEN.get());
             log("book", "known " + StandManager.data(player).knownStands());
         });
+    }
+
+    /** The book's text spreads (entry, page), opened one after another from {@link #BOOK_PAGES_AT}, each shot 6 ticks in. */
+    private static final String[][] BOOK_SPREADS = {
+            {"stands/king_crimson", "2"}, {"stands/king_crimson", "4"}, {"stands/king_crimson", "6"},
+            {"stands/king_crimson", "8"}, {"stands/king_crimson", "10"}, {"stands/king_crimson", "12"},
+            {"stands/made_in_heaven", "2"}, {"stands/made_in_heaven", "4"}, {"stands/made_in_heaven", "6"},
+            {"stands/made_in_heaven", "8"}, {"stands/made_in_heaven", "10"}, {"stands/made_in_heaven", "12"},
+            {"stands/wonder_of_u", "2"}, {"stands/wonder_of_u", "4"}, {"stands/wonder_of_u", "6"},
+            {"basics/blocking", "0"}};
+
+    /** The book stage's later ticks: its text spreads, then Made in Heaven turning. */
+    private static void bookPages(Minecraft mc, int t) {
+        if (t >= BOOK_PAGES_AT && t < BOOK_PAGES_AT + 8 * BOOK_SPREADS.length) {
+            String[] spread = BOOK_SPREADS[(t - BOOK_PAGES_AT) / 8];
+            switch ((t - BOOK_PAGES_AT) % 8) {
+                case 0 -> openBookEntry(spread[0], Integer.parseInt(spread[1]));
+                case 6 -> shot(mc, "99c_book_" + spread[0].substring(spread[0].indexOf('/') + 1) + "_" + spread[1]);
+                default -> {}
+            }
+        } else if (t == BOOK_SPIN_AT) {
+            openBookEntry("stands/made_in_heaven", 0);
+        } else if (t > BOOK_SPIN_AT && t < BOOK_DONE && (t - BOOK_SPIN_AT - 2) % 30 == 0) {
+            shot(mc, "99d_book_made_in_heaven_turning_" + (t - BOOK_SPIN_AT - 2) / 30);
+        }
+    }
+
+    /** A letter typed into the open book (a category's search bar takes it). */
+    private static void typeInBook(Minecraft mc, char letter) {
+        if (mc.screen != null) {
+            LOGGER.info("Screenshot tour: typed '{}' in the book, taken {}", letter, mc.screen.charTyped(letter, 0));
+        }
+    }
+
+    /** Which category buttons the open book has, and whether each is shown. */
+    private static void logCategoryButtons(Minecraft mc) {
+        if (mc.screen instanceof GuiBook book) {
+            for (var child : book.children()) {
+                if (child instanceof GuiButtonCategory button) {
+                    LOGGER.info("Screenshot tour: category button {} shown {}",
+                            button.getCategory() == null ? "(index)" : button.getCategory().getId(), button.visible);
+                }
+            }
+        }
     }
 
     /** The Stand Compendium open at an entry ("stands/king_crimson") on a page (its spread: page / 2). */

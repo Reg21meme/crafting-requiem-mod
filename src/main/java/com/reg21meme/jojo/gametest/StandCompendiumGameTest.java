@@ -55,8 +55,11 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @PrefixGameTestTemplate(false)
 public class StandCompendiumGameTest {
     private static final String BOOK = "/assets/" + CraftingRequiem.MODID + "/patchouli_books/stand_compendium/en_us/";
-    /** $(jojo:<format>:<config name>) in the book's text (client/book/CompendiumClient.configText). */
-    private static final Pattern CONFIG_TEXT = Pattern.compile("\\$\\(jojo:([a-z]+):([A-Za-z0-9]+)\\)");
+    /**
+     * $(jojo:<format>:<config name>) in the book's text (client/book/CompendiumClient.configText); the name can be a
+     * sum ("reach+standExtraReach").
+     */
+    private static final Pattern CONFIG_TEXT = Pattern.compile("\\$\\(jojo:([a-z]+):([A-Za-z0-9+.]+)\\)");
     private static final Set<String> FORMATS = Set.of("value", "hearts", "seconds", "blocks", "width", "percent", "times", "x");
 
     @SuppressWarnings("removal") // still the way to get a mock ServerPlayer in 1.21.1
@@ -132,8 +135,11 @@ public class StandCompendiumGameTest {
             while (matcher.find()) {
                 found++;
                 helper.assertTrue(FORMATS.contains(matcher.group(1)), "no format " + matcher.group(1) + " in " + matcher.group());
-                helper.assertTrue(settings.get(matcher.group(2)) instanceof ModConfigSpec.ConfigValue<?> value
-                        && value.get() instanceof Number, "no number setting " + matcher.group(2) + " (" + matcher.group() + ")");
+                for (String term : matcher.group(2).split("\\+")) {
+                    helper.assertTrue(term.equals("reach") || term.matches("[0-9.]+")
+                            || settings.get(term) instanceof ModConfigSpec.ConfigValue<?> value && value.get() instanceof Number,
+                            "no number setting " + term + " (" + matcher.group() + ")");
+                }
             }
         }
         helper.assertTrue(found > 20, "the book should take its numbers from the config (found " + found + ")");

@@ -30,54 +30,50 @@
     },
     {
       "type": "patchouli:text",
-      "text": "$(k:craftingrequiem.basic_attack) with an empty hand while King Crimson is out. It swipes at what you aim at, a block past your own reach, for $(jojo:hearts:kingCrimsonChopDamage).$(br2)Click again, or hold, for a combo of three: a swipe with the right hand, one with the left, then an X-slash with both.",
+      "text": "$(l)$(k:craftingrequiem.basic_attack)$() · Tier $(#C49300)$(l)C$()$(br2)King Crimson swipes at what you aim at for $(jojo:hearts:kingCrimsonChopDamage).$(br2)Click again, or hold, for a combo of three. It swipes with the right hand, then the left, then X-slashes with both.$(br2)Cooldown $(jojo:seconds:kingCrimsonChopCooldownTicks)$(br)Range $(jojo:blocks:reach+standExtraReach+kingCrimsonChopExtraReach)",
       "title": "Chop"
     },
     {
       "type": "patchouli:text",
-      "text": "$(l)$(k:craftingrequiem.ability_1)$() · Tier $(#c42a40)$(l)A$() · block breaker$(br2)King Crimson winds up for $(jojo:seconds:donutPunchWindupTicks), then punches clean through what you aim at: $(jojo:hearts:donutPunchDamage) that no armor, Protection or Resistance can lower, and a stack of Bleeding.$(br2)Cooldown $(jojo:seconds:donutPunchCooldownTicks), or $(jojo:seconds:donutPunchMissCooldownTicks) after a miss.",
+      "text": "$(l)$(k:craftingrequiem.ability_1)$() · Tier $(#D4202F)$(l)A$() · block breaker$(br2)King Crimson winds up for $(jojo:seconds:donutPunchWindupTicks), then punches clean through what you aim at for $(jojo:hearts:donutPunchDamage) that nothing can lower. It leaves a stack of Bleeding.$(br2)Cooldown $(jojo:seconds:donutPunchCooldownTicks), $(jojo:seconds:donutPunchMissCooldownTicks) on a miss$(br)Range $(jojo:blocks:reach+standExtraReach+kingCrimsonChopExtraReach+donutPunchExtraReach)",
       "title": "Donut Punch"
     },
     {
       "type": "patchouli:text",
-      "text": "Each stack bleeds $(jojo:hearts:bleedDamagePerSecond) a second for $(jojo:seconds:bleedDurationTicks), and stacks add up: two punches bleed twice as fast.$(br2)Nothing cures it. Milk, totems and Regeneration don't stop it, and neither does Block.",
+      "text": "Each stack bleeds $(jojo:hearts:bleedDamagePerSecond) a second for $(jojo:seconds:bleedDurationTicks). Stacks add up, so two punches bleed twice as fast.$(br2)Nothing cures it. Milk, totems and Regeneration don't stop it.",
       "title": "Bleeding"
     },
     {
       "type": "patchouli:text",
-      "text": "$(l)$(k:craftingrequiem.ability_2)$() · Tier $(#7440c2)$(l)B$()$(br2)King Crimson skips the moment it would take to move: you blink $(jojo:blocks:timeSkipDistance) the way you are walking (forward if you aren't). You stop short at walls, and climb a block on the way.$(br2)Cooldown $(jojo:seconds:timeSkipCooldownTicks).",
+      "text": "$(l)$(k:craftingrequiem.ability_2)$() · Tier $(#E06A00)$(l)B$()$(br2)King Crimson skips the moment it would take to move. You blink the way you are walking, or forward if you aren't. You stop short at walls, and climb a block on the way.$(br2)Cooldown $(jojo:seconds:timeSkipCooldownTicks)$(br)Range $(jojo:blocks:timeSkipDistance)",
       "title": "Time Skip"
     },
     {
       "type": "patchouli:text",
-      "text": "$(l)$(k:craftingrequiem.ability_3)$() · Tier $(#c42a40)$(l)A$()$(br2)Epitaph, the face on King Crimson's forehead, sees the future for $(jojo:seconds:epitaphWindowTicks). The first hit in that time never lands: you appear behind whoever swung, and they are slowed and dazed. From projectiles you step aside.",
+      "text": "$(l)$(k:craftingrequiem.ability_3)$() · Tier $(#D4202F)$(l)A$()$(br2)Epitaph, the face on King Crimson's forehead, sees the future for $(jojo:seconds:epitaphWindowTicks). The first hit in that time never lands. You appear behind whoever swung, and they are slowed and dazed. From projectiles you step aside.",
       "title": "Epitaph"
     },
     {
       "type": "patchouli:text",
-      "text": "Explosions can't be dodged.$(br2)You can fight on while Epitaph watches. Press $(k:craftingrequiem.ability_3) again to close it early.$(br2)Cooldown $(jojo:seconds:epitaphCooldownTicks), from when it closes."
+      "text": "You can fight on while Epitaph watches. Press $(k:craftingrequiem.ability_3) again to close it early.$(br2)Cooldown $(jojo:seconds:epitaphCooldownTicks)"
     },
     {
       "type": "patchouli:text",
-      "text": "$(l)$(k:craftingrequiem.ultimate)$() · Tier $(#b07800)$(l)S$()$(br2)King Crimson erases $(jojo:seconds:timeEraseDurationTicks) of time. Everyone within $(jojo:blocks:timeEraseRadius) is marked where they stand. Only you move through the erased time: unseen, untouchable, $(jojo:times:timeEraseSpeedBonus) as fast.",
+      "text": "$(l)$(k:craftingrequiem.ultimate)$() · Tier $(#8C8CB4)$(l)S$()$(br2)King Crimson erases $(jojo:seconds:timeEraseDurationTicks) of time. Everyone around you is marked where they stand, and only you move through the erased time.",
       "title": "Time Erase"
     },
     {
       "type": "patchouli:text",
-      "text": "When it ends, everyone snaps back to where they were marked, as if nothing happened, and you stay where you walked.$(br2)Attacking, or pressing $(k:craftingrequiem.ultimate) again, ends it early.$(br2)Cooldown $(jojo:seconds:timeEraseCooldownTicks), from the end."
+      "text": "When it ends, everyone snaps back to where they were marked, except you.$(br2)Attacking, or pressing $(k:craftingrequiem.ultimate) again, ends it early.$(br2)Cooldown $(jojo:seconds:timeEraseCooldownTicks)$(br)Range $(jojo:blocks:timeEraseRadius)"
     },
     {
       "type": "patchouli:text",
-      "text": "King Crimson is the Stand of $(l)Diavolo$(), the secret boss of the gang Passione, in $(o)Golden Wind$(), Part 5 of JoJo's Bizarre Adventure.$(br2)Like many Stands, it is named after a band: the English rock band King Crimson.",
+      "text": "King Crimson is the Stand of $(l)Diavolo$(), the secret boss of the gang Passione, in $(o)Golden Wind$(). It is named after the English rock band King Crimson.$(br2)Its second face, $(l)Epitaph$(), is named after a song on the band's first album. It lets Diavolo see a few seconds into the future.",
       "title": "Did You Know?"
     },
     {
       "type": "patchouli:text",
-      "text": "Its second face is $(l)Epitaph$(), named after a song on King Crimson's first album, $(o)In the Court of the Crimson King$() (1969). It lets Diavolo see a few seconds into the future.$(br2)His other self, Doppio, can use Epitaph too."
-    },
-    {
-      "type": "patchouli:text",
-      "text": "In the story, nobody but Diavolo perceives erased time. Everyone else goes on through it as if on autopilot, and remembers none of it.$(br2)Its official stat card leaves its Durability, Precision and Potential unknown."
+      "text": "His other self, $(l)Doppio$(), can use Epitaph too.$(br2)In the story, nobody but Diavolo perceives erased time. Everyone else goes on through it as if on autopilot, and remembers none of it."
     }
   ]
 }

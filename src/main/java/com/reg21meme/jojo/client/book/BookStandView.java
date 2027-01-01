@@ -115,7 +115,9 @@ final class BookStandView {
         pose.mulPose(Axis.ZP.rotationDegrees(180f)); // the GUI's y points down
         pose.mulPose(Axis.XP.rotationDegrees(TILT));
         pose.mulPose(Axis.YP.rotationDegrees(yaw));
-        pose.translate(0, 0, pivot); // turn round the middle of its body, not its origin
+        // turn round the middle of its body, not its origin (a model's back is +z: it faces -z before the pose turns it);
+        // +pivot turned Made in Heaven round a point in front of it, so its feathers swung out of the frame
+        pose.translate(0, 0, -pivot);
         Lighting.setupForEntityInInventory();
         EntityRenderDispatcher dispatcher = mc.getEntityRenderDispatcher();
         dispatcher.setRenderShadow(false);
