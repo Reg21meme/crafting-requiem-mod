@@ -38,7 +38,6 @@ public class StandStatsComponent extends StandPageComponent {
     private static final float LABEL_GAP = 4f;
     private static final float LINE = 0.75f;
     private static final float OUTLINE = 1.25f;
-    private static final int FOOTNOTE_Y = 140;
 
     String stats = "#stats";
     String silhouette = "#silhouette";
@@ -92,10 +91,6 @@ public class StandStatsComponent extends StandPageComponent {
         // the labels: the stat, and its grade under it
         for (int i = 0; i < 6; i++) {
             label(graphics, context, centre, i);
-        }
-        if (unknown) {
-            BookDraw.centred(graphics, BookDraw.body(Component.translatable("book.craftingrequiem.stats.unknown"), context)
-                    .withStyle(ChatFormatting.ITALIC), PAGE_WIDTH / 2f, FOOTNOTE_Y, ModColors.BOOK_SOFT_TEXT, PAGE_WIDTH);
         }
         graphics.pose().popPose();
     }

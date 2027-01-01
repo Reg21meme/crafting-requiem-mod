@@ -283,20 +283,6 @@ BASICS = [
         ],
     },
     {
-        "id": "tiers_and_stats",
-        "name": "Tiers and Stats",
-        "icon": "minecraft:nether_star",
-        "pages": [
-            text("Tiers",
-                 "$(l)Stand tiers$() go F, D, C, B, A, and S at the top. An S-tier Stand can have any number of "
-                 "S-tier abilities, an A-tier Stand at most one, and the rest none.$(br2)$(l)Ability tiers$(): F hurts "
-                 "you, D is a hindrance, C is basic, B good, A great, and S is god-tier."),
-            text("Stats",
-                 "Each Stand has a $(thing)stat card$(): Power, Speed, Range, Durability, Precision and Potential.$(br2)Each is graded from A (very strong) to E (very weak). $(l)?$() means "
-                 "nobody knows, and $(l)\u221e$() means it has no limit."),
-        ],
-    },
-    {
         "id": "training_dummy",
         "name": "Training Dummy",
         "icon": MOD + ":training_dummy",

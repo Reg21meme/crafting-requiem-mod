@@ -99,8 +99,6 @@ public class StandProfileComponent extends StandPageComponent {
         if (unknown) {
             BookDraw.centred(graphics, BookDraw.body(Component.translatable("book.craftingrequiem.unknown.never_had"), context),
                     PAGE_WIDTH / 2f, USER_Y, ModColors.BOOK_SOFT_TEXT, PAGE_WIDTH);
-            BookDraw.centred(graphics, BookDraw.body(Component.translatable("book.craftingrequiem.unknown.hint"), context)
-                    .withStyle(ChatFormatting.ITALIC), PAGE_WIDTH / 2f, PART_Y, ModColors.BOOK_SOFT_TEXT, PAGE_WIDTH);
         } else {
             BookDraw.centred(graphics, BookDraw.body(Component.translatable("book.craftingrequiem.user", userText), context),
                     PAGE_WIDTH / 2f, USER_Y, context.getTextColor(), PAGE_WIDTH);

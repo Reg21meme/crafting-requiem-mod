@@ -8,20 +8,25 @@ import com.reg21meme.jojo.stand.AbilityTier;
 import com.reg21meme.jojo.stand.StandTier;
 import com.reg21meme.jojo.stand.StandType;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
+import net.neoforged.neoforge.client.event.ScreenEvent;
 import net.neoforged.neoforge.common.ModConfigSpec;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import vazkii.patchouli.api.IStyleStack;
 import vazkii.patchouli.api.PatchouliAPI;
 import vazkii.patchouli.client.book.ClientBookRegistry;
+import vazkii.patchouli.client.book.gui.GuiBookLanding;
+import vazkii.patchouli.client.book.gui.button.GuiButtonCategory;
 import vazkii.patchouli.common.book.Book;
 import vazkii.patchouli.common.book.BookRegistry;
 
@@ -99,6 +104,21 @@ public final class CompendiumClient {
         }
         book.reloadContents(mc.level, false);
         book.reloadLocks(true);
+    }
+
+    /**
+     * The book's landing page without Patchouli's Entry Index button (the user's ask). Patchouli has no setting for it:
+     * it is the category button with no category, added after the real ones, so it is taken away once the page is built.
+     */
+    @SubscribeEvent
+    static void onScreenInit(ScreenEvent.Init.Post event) {
+        if (event.getScreen() instanceof GuiBookLanding landing && StandCompendium.BOOK_ID.equals(landing.book.id)) {
+            for (GuiEventListener listener : List.copyOf(event.getListenersList())) {
+                if (listener instanceof GuiButtonCategory button && button.getCategory() == null) {
+                    event.removeListener(listener);
+                }
+            }
+        }
     }
 
     /** Leaving a world: the next one's Stands come with its own sync. */
