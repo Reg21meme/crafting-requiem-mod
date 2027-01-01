@@ -31,6 +31,7 @@ import java.util.stream.Collectors;
 import com.reg21meme.jojo.client.AcceleratedSkyClient;
 import com.reg21meme.jojo.client.ModKeyMappings;
 import com.reg21meme.jojo.client.OmamoriClient;
+import com.reg21meme.jojo.client.book.StandGalleryComponent;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -68,7 +69,9 @@ import net.neoforged.neoforge.client.event.ScreenEvent;
 import org.slf4j.Logger;
 import vazkii.patchouli.api.PatchouliAPI;
 import vazkii.patchouli.client.book.BookCategory;
+import vazkii.patchouli.client.book.gui.GuiBook;
 import vazkii.patchouli.client.book.gui.GuiBookCategory;
+import vazkii.patchouli.client.book.gui.GuiBookEntry;
 import vazkii.patchouli.common.book.Book;
 import vazkii.patchouli.common.book.BookRegistry;
 
@@ -107,7 +110,7 @@ final class ScreenshotTour {
             new Stage("dummy", 742, 820),
             new Stage("discs", 820, 880),
             new Stage("omamori", 880, 972),
-            new Stage("book", 972, 1118));
+            new Stage("book", 972, 1142));
     private static final Set<String> CHOSEN = chosenStages();
 
     private static int tick = -1;
@@ -434,12 +437,15 @@ final class ScreenshotTour {
             case 1002 -> openBookEntry("gallery/all", 0);
             case 1003 -> shot(mc, "89a_book_gallery_all_opening"); // the first frames: already idling, no summon
             case 1014 -> shot(mc, "89_book_gallery_all");
-            case 1016 -> openBookEntry("gallery/s", 0);
+            // from here on the tabs and cards are really clicked (through the book's own click handling)
+            case 1016 -> clickBook(mc, false, StandGalleryComponent.tabCentre(1)); // S
             case 1028 -> shot(mc, "90_book_gallery_s");
-            case 1030 -> openBookEntry("gallery/c", 0);
+            case 1030 -> clickBook(mc, false, StandGalleryComponent.tabCentre(4)); // C
             case 1036 -> shot(mc, "91_book_gallery_c");
-            case 1038 -> openBookEntry("stands/king_crimson", 0);
+            case 1037 -> clickBook(mc, false, StandGalleryComponent.tabCentre(2)); // A
+            case 1038 -> clickBook(mc, true, StandGalleryComponent.cardCentre(0)); // King Crimson's card
             case 1039 -> shot(mc, "92a_book_king_crimson_opening");
+            case 1046 -> clickBook(mc, false, new int[] {58, 80}); // its model: starts dragging it round
             case 1048 -> shot(mc, "92_book_king_crimson_profile");
             case 1050 -> openBookEntry("stands/king_crimson", 2);
             case 1056 -> shot(mc, "93_book_king_crimson_moves");
@@ -453,9 +459,15 @@ final class ScreenshotTour {
             case 1102 -> shot(mc, "96_book_gallery_s_all_had");
             case 1104 -> openBookEntry("stands/wonder_of_u", 0);
             case 1114 -> shot(mc, "97_book_wonder_of_u_profile");
-            case 1116 -> mc.setScreen(null);
-            case 1118 -> LOGGER.info("Screenshot tour: done");
-            case 1120 -> mc.stop();
+            case 1116 -> openBookEntry("basics/what_is_a_stand", 0);
+            case 1122 -> shot(mc, "98_book_what_is_a_stand");
+            case 1124 -> openBookEntry("basics/training_dummy", 0);
+            case 1130 -> shot(mc, "99_book_training_dummy");
+            case 1132 -> openBookCategory("stands_by_number");
+            case 1138 -> shot(mc, "99a_book_every_stand");
+            case 1140 -> mc.setScreen(null);
+            case 1142 -> LOGGER.info("Screenshot tour: done");
+            case 1144 -> mc.stop();
             default -> {}
         }
     }
@@ -853,6 +865,23 @@ final class ScreenshotTour {
     /** The Stand Compendium open at an entry ("stands/king_crimson") on a page (its spread: page / 2). */
     private static void openBookEntry(String entry, int page) {
         PatchouliAPI.get().openBookEntry(StandCompendium.BOOK_ID, CraftingRequiem.id(entry), page);
+    }
+
+    /**
+     * A left click on the open book, at a point on its left or right page (the page's own coordinates), through the
+     * book's real click handling (after the GUI scale, which is 1 at this size); logs where it went.
+     */
+    private static void clickBook(Minecraft mc, boolean rightPage, int[] at) {
+        if (!(mc.screen instanceof GuiBook book)) {
+            LOGGER.info("Screenshot tour: book click, but no book is open");
+            return;
+        }
+        double x = book.bookLeft + (rightPage ? GuiBook.RIGHT_PAGE_X : GuiBook.LEFT_PAGE_X) + at[0] + 0.5;
+        double y = book.bookTop + GuiBook.TOP_PADDING + at[1] + 0.5;
+        boolean handled = book.mouseClickedScaled(x, y, 0);
+        mc.tell(() -> LOGGER.info("Screenshot tour: book click at {} {} ({} page) handled {}, now at {}", at[0], at[1],
+                rightPage ? "right" : "left", handled,
+                mc.screen instanceof GuiBookEntry entry ? entry.getEntry().getId() : mc.screen));
     }
 
     /** The Stand Compendium open at a category's list. */

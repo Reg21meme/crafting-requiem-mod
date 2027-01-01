@@ -39,7 +39,6 @@ public class StandMovesComponent extends StandPageComponent {
     private static final int NAME_X = 21;
     private static final int TIER_X = 86;
     private static final int COOLDOWN_RIGHT = PAGE_WIDTH;
-    private static final int HINT_Y = 140;
     /** Shown in a passive's key box: always on. */
     private static final String ALWAYS = "∞";
 
@@ -154,8 +153,6 @@ public class StandMovesComponent extends StandPageComponent {
             }
             rowY += ROW_HEIGHT;
         }
-        BookDraw.centred(graphics, BookDraw.body(Component.translatable("book.craftingrequiem.moves.hint"), context)
-                .withStyle(ChatFormatting.ITALIC), PAGE_WIDTH / 2f, HINT_Y, ModColors.BOOK_SOFT_TEXT, PAGE_WIDTH);
         graphics.pose().popPose();
     }
 }

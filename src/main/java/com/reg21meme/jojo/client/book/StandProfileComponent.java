@@ -60,7 +60,7 @@ public class StandProfileComponent extends StandPageComponent {
 
     @Override
     public boolean mouseClicked(IComponentRenderContext context, double mouseX, double mouseY, int mouseButton) {
-        return view != null && view.mouseClicked(frameX(), y + FRAME_Y, mouseX, mouseY, mouseButton);
+        return view != null && view.mouseClicked(context, frameX(), y + FRAME_Y, mouseX, mouseY, mouseButton);
     }
 
     private int frameX() {

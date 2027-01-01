@@ -2,7 +2,7 @@
   "name": "Tiers and Stats",
   "icon": "minecraft:nether_star",
   "category": "craftingrequiem:basics",
-  "sortnum": 4,
+  "sortnum": 3,
   "pages": [
     {
       "type": "patchouli:text",
@@ -11,7 +11,7 @@
     },
     {
       "type": "patchouli:text",
-      "text": "Each Stand has a $(thing)stat card$(), as in the original story: Power, Speed, Range, Durability, Precision and Potential.$(br2)Each is graded from A (very strong) to E (very weak). $(l)?$() means nobody knows, and $(l)∞$() means it has no limit.",
+      "text": "Each Stand has a $(thing)stat card$(): Power, Speed, Range, Durability, Precision and Potential.$(br2)Each is graded from A (very strong) to E (very weak). $(l)?$() means nobody knows, and $(l)∞$() means it has no limit.",
       "title": "Stats"
     }
   ]

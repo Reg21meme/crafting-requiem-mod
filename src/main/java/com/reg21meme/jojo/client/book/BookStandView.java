@@ -64,10 +64,13 @@ final class BookStandView {
         dragging = false;
     }
 
-    /** A click in the frame starts dragging it round. */
-    boolean mouseClicked(int frameX, int frameY, double mouseX, double mouseY, int button) {
-        if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT && mouseX >= frameX && mouseX < frameX + FRAME_SIZE
-                && mouseY >= frameY && mouseY < frameY + FRAME_SIZE) {
+    /**
+     * A click in the frame starts dragging it round. The mouse is Patchouli's (see
+     * {@link StandGalleryComponent#mouseClicked}), so the frame is tested with {@link IComponentRenderContext#isAreaHovered}.
+     */
+    boolean mouseClicked(IComponentRenderContext context, int frameX, int frameY, double mouseX, double mouseY, int button) {
+        if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT
+                && context.isAreaHovered((int) mouseX, (int) mouseY, frameX, frameY, FRAME_SIZE, FRAME_SIZE)) {
             dragging = true;
             dragX = mouseX;
             return true;

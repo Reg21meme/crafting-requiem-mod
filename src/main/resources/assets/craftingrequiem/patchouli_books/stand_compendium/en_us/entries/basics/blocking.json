@@ -2,7 +2,7 @@
   "name": "Blocking",
   "icon": "minecraft:shield",
   "category": "craftingrequiem:basics",
-  "sortnum": 3,
+  "sortnum": 2,
   "pages": [
     {
       "type": "patchouli:text",

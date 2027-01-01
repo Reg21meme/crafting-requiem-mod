@@ -1,6 +1,6 @@
 {
-  "name": "By Number",
-  "description": "Every Stand's pages, by number.",
+  "name": "Every Stand",
+  "description": "",
   "icon": "craftingrequiem:empty_stand_disc",
   "parent": "craftingrequiem:stands",
   "sortnum": 0

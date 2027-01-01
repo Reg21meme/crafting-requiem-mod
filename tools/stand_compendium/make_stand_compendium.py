@@ -250,29 +250,9 @@ BASICS = [
         "icon": MOD + ":stand_compendium",
         "pages": [
             text("What Is a Stand?",
-                 "A $(thing)Stand$() is the power of its user's spirit, standing beside them with a shape and a will "
-                 "of its own. It fights for them, guards them, and has abilities no one else has.$(br2)Only "
-                 "$(thing)Stand users$() can see Stands, or hear them. Anyone else is just hit by nothing."),
-            text(None,
-                 "Call your Stand out with " + key("summon_stand") + ", and put it away the same way.$(br2)Every Stand "
-                 "has a $(thing)tier$(), from F up to S. Only S-tier Stands have $(thing)passives$(): what they give "
-                 "you all the time, out or put away."),
-        ],
-    },
-    {
-        "id": "controls",
-        "name": "Controls",
-        "icon": "minecraft:lever",
-        "pages": [
-            text("Controls",
-                 "$(li)" + key("summon_stand") + ": summon or put away your Stand$(li)" + key("basic_attack")
-                 + ": its basic attack$(li)" + key("block") + " (hold): block$(li)" + key("Z") + ", " + key("X") + ", "
-                 + key("C") + ": its abilities$(li)" + key("V") + ": its ultimate$(br2)The mouse only works for "
-                 "your Stand while it is out and your main hand is empty. Abilities work whatever you hold."),
-            text(None,
-                 "Each ability has its own cooldown: pressing it too soon tells you how long it has left.$(br2)You "
-                 "can change every key under $(l)Crafting Requiem$() in Controls, and this book will show the new "
-                 "ones."),
+                 "A $(thing)Stand$() is your spirit, given a shape. It fights for you, and only other Stand users can "
+                 "see it.$(br2)Press " + key("summon_stand") + " to call it out. It only attacks while your hand is "
+                 "empty."),
         ],
     },
     {
@@ -287,8 +267,7 @@ BASICS = [
                  "Stand in. If you already have one, they swap: your old Stand goes into the disc."),
             text(None,
                  "An $(item)Empty Disc$() stores your Stand: you no longer have one, and the disc becomes its Stand "
-                 "Disc.$(br2)Each Stand keeps its own cooldowns, so swapping in the middle of a fight gets nothing "
-                 "back."),
+                 "Disc."),
             {"type": "patchouli:crafting", "recipe": MOD + ":stand_compendium",
              "text": "Lost your Compendium? Make another from a book and an Empty Disc."},
         ],
@@ -319,8 +298,7 @@ BASICS = [
                  "S-tier abilities, an A-tier Stand at most one, and the rest none.$(br2)$(l)Ability tiers$(): F hurts "
                  "you, D is a hindrance, C is basic, B good, A great, and S is god-tier."),
             text("Stats",
-                 "Each Stand has a $(thing)stat card$(), as in the original story: Power, Speed, Range, Durability, "
-                 "Precision and Potential.$(br2)Each is graded from A (very strong) to E (very weak). $(l)?$() means "
+                 "Each Stand has a $(thing)stat card$(): Power, Speed, Range, Durability, Precision and Potential.$(br2)Each is graded from A (very strong) to E (very weak). $(l)?$() means "
                  "nobody knows, and $(l)\u221e$() means it has no limit."),
         ],
     },
@@ -330,11 +308,8 @@ BASICS = [
         "icon": MOD + ":training_dummy",
         "pages": [
             {"type": "patchouli:spotlight", "item": MOD + ":training_dummy",
-             "text": "A hay dummy to try your moves on. It never dies: over its head it counts all the damage it took, "
-                     "and beside it, every recent hit."},
-            text(None,
-                 "Right click it with armor to dress it, and see how much the armor takes.$(br2)Crouch and right "
-                 "click it for its menu: how long hits stay on show, reset, or pick it back up."),
+             "text": "A dummy that never dies and shows the damage of every hit. Right click it with armor to dress "
+                     "it, or crouch and right click it for its menu."},
         ],
     },
 ]
@@ -423,14 +398,13 @@ def write_book():
     })
     write_json(os.path.join(CONTENT, "categories", "stands.json"), {
         "name": "Stands",
-        "description": "Every Stand, by tier. The ones you have never had are only shadows: take one in, and its "
-                       "pages open.",
+        "description": "Every Stand, by tier.",
         "icon": MOD + ":empty_stand_disc",
         "sortnum": 1,
     })
     write_json(os.path.join(CONTENT, "categories", "stands_by_number.json"), {
-        "name": "By Number",
-        "description": "Every Stand's pages, by number.",
+        "name": "Every Stand",
+        "description": "",
         "icon": MOD + ":empty_stand_disc",
         "parent": MOD + ":stands",
         "sortnum": 0,

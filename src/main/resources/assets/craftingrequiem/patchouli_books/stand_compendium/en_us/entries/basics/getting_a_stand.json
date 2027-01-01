@@ -2,7 +2,7 @@
   "name": "Getting a Stand",
   "icon": "craftingrequiem:empty_stand_disc",
   "category": "craftingrequiem:basics",
-  "sortnum": 2,
+  "sortnum": 1,
   "pages": [
     {
       "type": "patchouli:text",
@@ -11,7 +11,7 @@
     },
     {
       "type": "patchouli:text",
-      "text": "An $(item)Empty Disc$() stores your Stand: you no longer have one, and the disc becomes its Stand Disc.$(br2)Each Stand keeps its own cooldowns, so swapping in the middle of a fight gets nothing back."
+      "text": "An $(item)Empty Disc$() stores your Stand: you no longer have one, and the disc becomes its Stand Disc."
     },
     {
       "type": "patchouli:crafting",

@@ -93,9 +93,10 @@ public class StandStatsComponent extends StandPageComponent {
         for (int i = 0; i < 6; i++) {
             label(graphics, context, centre, i);
         }
-        String footnote = unknown ? "book.craftingrequiem.stats.unknown" : "book.craftingrequiem.stats.footnote";
-        BookDraw.centred(graphics, BookDraw.body(Component.translatable(footnote), context)
-                .withStyle(ChatFormatting.ITALIC), PAGE_WIDTH / 2f, FOOTNOTE_Y, ModColors.BOOK_SOFT_TEXT, PAGE_WIDTH);
+        if (unknown) {
+            BookDraw.centred(graphics, BookDraw.body(Component.translatable("book.craftingrequiem.stats.unknown"), context)
+                    .withStyle(ChatFormatting.ITALIC), PAGE_WIDTH / 2f, FOOTNOTE_Y, ModColors.BOOK_SOFT_TEXT, PAGE_WIDTH);
+        }
         graphics.pose().popPose();
     }
 

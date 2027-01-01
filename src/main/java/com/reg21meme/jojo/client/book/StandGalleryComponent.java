@@ -239,15 +239,8 @@ public class StandGalleryComponent implements ICustomComponent {
                         had ? type.displayName().copy().withStyle(style -> style.withColor(TierLook.ink(type.tier())))
                                 : Component.literal("???"),
                         Component.translatable("book.craftingrequiem.gallery.card", StandDiscs.number(type), type.tier().name())
-                                .withStyle(ChatFormatting.GRAY),
-                        Component.translatable(had ? "book.craftingrequiem.gallery.open" : "book.craftingrequiem.gallery.open_unknown")
-                                .withStyle(ChatFormatting.DARK_GRAY)));
+                                .withStyle(ChatFormatting.GRAY)));
             }
-        }
-        if (cards.isEmpty() && cardPage == 0) {
-            BookDraw.centred(graphics, BookDraw.body(Component.translatable("book.craftingrequiem.gallery.empty"), context)
-                    .withStyle(ChatFormatting.ITALIC), PAGE_WIDTH / 2f, CARD_HEIGHT + CARD_GAP_Y + (CARD_HEIGHT - 8) / 2f,
-                    ModColors.BOOK_SOFT_TEXT, PAGE_WIDTH);
         }
     }
 
@@ -310,15 +303,33 @@ public class StandGalleryComponent implements ICustomComponent {
 
     // ---------------------------------------------------------------- clicks
 
+    /** Where a tab's middle is on its page ({@link #TABS} order), for the screenshot tour's clicks. */
+    public static int[] tabCentre(int tab) {
+        return new int[] {TABS_X + tab * TAB_WIDTH + TAB_WIDTH / 2, TAB_OPEN_HEIGHT / 2};
+    }
+
+    /** Where a card's middle is on its page (slot 0..5, two to a row), for the screenshot tour's clicks. */
+    public static int[] cardCentre(int slot) {
+        return new int[] {(slot % 2) * (CARD_WIDTH + CARD_GAP_X) + CARD_WIDTH / 2,
+                (slot / 2) * (CARD_HEIGHT + CARD_GAP_Y) + CARD_HEIGHT / 2};
+    }
+
+    /**
+     * A click on a tab or a card. Patchouli gives it the mouse as it gives {@code render} (offset by the page but not by
+     * the book's corner), so it is tested with {@link IComponentRenderContext#isAreaHovered} like the hovering is: tested
+     * against the page's own coordinates, every click missed.
+     */
     @Override
     public boolean mouseClicked(IComponentRenderContext context, double mouseX, double mouseY, int mouseButton) {
         if (mouseButton != GLFW.GLFW_MOUSE_BUTTON_LEFT) {
             return false;
         }
+        int mx = (int) mouseX;
+        int my = (int) mouseY;
         if (cover) {
             for (int i = 0; i < TABS.size(); i++) {
                 int tabX = x + TABS_X + i * TAB_WIDTH;
-                if (mouseX >= tabX && mouseX < tabX + TAB_WIDTH && mouseY >= y && mouseY < y + TAB_OPEN_HEIGHT
+                if (context.isAreaHovered(mx, my, tabX, y, TAB_WIDTH, TAB_OPEN_HEIGHT)
                         && tabTier(TABS.get(i)) != shownTier) {
                     return context.navigateToEntry(entry(TABS.get(i)), 0, false);
                 }
@@ -329,7 +340,7 @@ public class StandGalleryComponent implements ICustomComponent {
         for (int slot = 0; slot < cards.size(); slot++) {
             int cardX = x + (slot % 2) * (CARD_WIDTH + CARD_GAP_X);
             int cardY = y + (slot / 2) * (CARD_HEIGHT + CARD_GAP_Y);
-            if (mouseX >= cardX && mouseX < cardX + CARD_WIDTH && mouseY >= cardY && mouseY < cardY + CARD_HEIGHT) {
+            if (context.isAreaHovered(mx, my, cardX, cardY, CARD_WIDTH, CARD_HEIGHT)) {
                 StandType type = cards.get(slot);
                 String stand = type.id().getPath() + (CompendiumClient.hadStand(type.id()) ? "" : "_unknown");
                 return context.navigateToEntry(CraftingRequiem.id("stands/" + stand), 0, true);

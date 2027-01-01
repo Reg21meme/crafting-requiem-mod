@@ -6,12 +6,8 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "A $(thing)Stand$() is the power of its user's spirit, standing beside them with a shape and a will of its own. It fights for them, guards them, and has abilities no one else has.$(br2)Only $(thing)Stand users$() can see Stands, or hear them. Anyone else is just hit by nothing.",
+      "text": "A $(thing)Stand$() is your spirit, given a shape. It fights for you, and only other Stand users can see it.$(br2)Press $(k:craftingrequiem.summon_stand) to call it out. It only attacks while your hand is empty.",
       "title": "What Is a Stand?"
-    },
-    {
-      "type": "patchouli:text",
-      "text": "Call your Stand out with $(k:craftingrequiem.summon_stand), and put it away the same way.$(br2)Every Stand has a $(thing)tier$(), from F up to S. Only S-tier Stands have $(thing)passives$(): what they give you all the time, out or put away."
     }
   ]
 }
