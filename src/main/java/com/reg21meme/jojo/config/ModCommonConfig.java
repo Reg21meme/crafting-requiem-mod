@@ -334,7 +334,7 @@ public final class ModCommonConfig {
             .defineInRange("universeResetSpeedBonus", 6.5, 0.0, 10.0);
 
     public static final ModConfigSpec.DoubleValue UNIVERSE_RESET_MAX_DAMAGE = BUILDER
-            .comment("The most health the hits stored during a Universe Reset take from one target when they land at the reset (20 = 10 hearts), counted after its armor, Resistance and Protection, absorption hearts included. Never more, however much was stored, so it never kills outright something with more health.")
+            .comment("The most health the hits stored during a Universe Reset take from one player when they land at the reset (20 = 10 hearts), counted after their armor, Resistance and Protection, absorption hearts included. Never more, however much was stored. Mobs have no cap: they take all of it.")
             .defineInRange("universeResetMaxDamage", 20.0, 0.0, 1024.0);
 
     // Stand Discs: every Wandering Trader sells one random Stand's disc and Empty Discs, for emerald blocks

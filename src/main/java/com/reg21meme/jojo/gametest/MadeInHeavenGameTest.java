@@ -1115,7 +1115,8 @@ public class MadeInHeavenGameTest {
 
     /**
      * What the user hits during it takes nothing: the damage (and a knife's bleed stack) waits, and lands at the reset
-     * in one hit, at most universeResetMaxDamage. Damage from anyone else goes through as usual.
+     * in one hit, all of it on a mob (universeResetMaxDamage is a player's cap). Damage from anyone else goes through as
+     * usual.
      */
     @GameTest(template = "empty_3x3x3", batch = "universe_reset", timeoutTicks = 40)
     public static void universeResetStoresHitsUntilTheReset(GameTestHelper helper) {
@@ -1132,18 +1133,17 @@ public class MadeInHeavenGameTest {
             helper.assertTrue(target.getHealth() == target.getMaxHealth() - 1f, "the villager's health is " + target.getHealth());
             helper.assertTrue(UniverseReset.storedDamage(player, target) == 14f,
                     "stored " + UniverseReset.storedDamage(player, target) + ", not 14");
-            float cracked = UniverseReset.crackShare(player, target); // no armor: 14 of the 20 cap
-            helper.assertTrue(Math.abs(cracked - 14f / ModCommonConfig.UNIVERSE_RESET_MAX_DAMAGE.get().floatValue()) < 1.0e-4,
-                    "the villager is " + cracked + " cracked");
+            float cracked = UniverseReset.crackShare(player, target); // no armor: 14 of its 19 health
+            helper.assertTrue(Math.abs(cracked - 14f / target.getHealth()) < 1.0e-4, "the villager is " + cracked + " cracked");
             helper.assertTrue(Bleeding.stacks(target) == 0, "the knife's bleed came before the reset");
         });
         helper.runAfterDelay(6, () -> {
             float max = ModCommonConfig.UNIVERSE_RESET_MAX_DAMAGE.get().floatValue();
-            ModCommonConfig.UNIVERSE_RESET_MAX_DAMAGE.set(6.0); // under the 14 stored, put back in the same tick
+            ModCommonConfig.UNIVERSE_RESET_MAX_DAMAGE.set(6.0); // under the 14 stored (a mob takes it all), put back
             StandAbilities.Result result = StandAbilities.use(player, UniverseReset.SLOT, AbilityInput.NONE);
             ModCommonConfig.UNIVERSE_RESET_MAX_DAMAGE.set((double) max);
             helper.assertTrue(result == StandAbilities.Result.STOPPED, "V again gave " + result);
-            float wanted = target.getMaxHealth() - 1f - 6f;
+            float wanted = target.getMaxHealth() - 1f - 14f;
             helper.assertTrue(Math.abs(target.getHealth() - wanted) < 1.0e-4,
                     "the villager's health is " + target.getHealth() + " after the reset, not " + wanted);
             helper.assertTrue(Bleeding.stacks(target) == 1, "the knife's bleed stack didn't come at the reset");
@@ -1153,43 +1153,51 @@ public class MadeInHeavenGameTest {
     }
 
     /**
-     * The cap is on what is left after armor: an iron golem with 20 armor takes 4 for 10 stored (armor counts), and for
-     * 60 stored (50.4 after armor) exactly the 20 of the cap, fully cracked: never more, whatever its health.
+     * Only players have a cap (the user's ask), on what is left after armor: a player with 20 armor and 40 health is
+     * a fifth cracked by 10 stored (4 after armor), fully by 50 (42 after armor), and takes exactly the 20 of the cap;
+     * an iron golem with 20 armor takes all of its 60 stored (50.4 after armor, about half its health cracked).
      */
-    @GameTest(template = "empty_3x3x3", batch = "universe_reset", timeoutTicks = 40)
-    public static void theResetsCapCountsAfterArmor(GameTestHelper helper) {
+    @GameTest(template = "empty_3x3x3", batch = "universe_reset", timeoutTicks = SPAWN_INVULNERABLE_TICKS + 30)
+    public static void theResetsCapIsOnlyForPlayers(GameTestHelper helper) {
         ServerPlayer player = standUser(helper, new Vec3(1.5, 1, 0.5), 0f, ModStands.MADE_IN_HEAVEN.get());
+        ServerPlayer target = playerInTest(helper);
+        target.setGameMode(GameType.SURVIVAL); // mock players start in creative, which takes no damage
+        target.getAttribute(Attributes.MAX_HEALTH).addTransientModifier(new net.minecraft.world.entity.ai.attributes.AttributeModifier(
+                CraftingRequiem.id("test_health"), 20.0, net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_VALUE));
+        target.setHealth(40f);
         net.minecraft.world.entity.animal.IronGolem golem =
                 helper.spawnWithNoFreeWill(EntityType.IRON_GOLEM, new Vec3(1.5, 0, 2.1));
-        golem.getAttribute(Attributes.ARMOR).addTransientModifier(new net.minecraft.world.entity.ai.attributes.AttributeModifier(
-                CraftingRequiem.id("test_armor"), 20.0, net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_VALUE));
+        for (net.minecraft.world.entity.LivingEntity armored : List.of(target, golem)) {
+            armored.getAttribute(Attributes.ARMOR).addTransientModifier(new net.minecraft.world.entity.ai.attributes.AttributeModifier(
+                    CraftingRequiem.id("test_armor"), 20.0, net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_VALUE));
+        }
         float health = golem.getMaxHealth();
-        helper.runAfterDelay(2, () -> universeReset(helper, player, 200));
-        helper.runAfterDelay(4, () -> {
-            helper.assertFalse(golem.hurt(player.damageSources().playerAttack(player), 10f), "the user's hit landed");
-            helper.assertTrue(Math.abs(UniverseReset.crackShare(player, golem) - 4f / 20f) < 1.0e-3,
-                    "10 stored through 20 armor is " + UniverseReset.crackShare(player, golem) + " cracked, not 0.2");
-        });
-        helper.runAfterDelay(6, () -> {
-            helper.assertTrue(StandAbilities.use(player, UniverseReset.SLOT, AbilityInput.NONE) == StandAbilities.Result.STOPPED,
-                    "V again didn't reset");
-            helper.assertTrue(Math.abs(golem.getHealth() - (health - 4f)) < 1.0e-3, "the golem has " + golem.getHealth() + " health");
-            StandAbilities.resetCooldowns(player);
-            universeReset(helper, player, 200);
-        });
-        helper.runAfterDelay(8, () -> {
+        int at = SPAWN_INVULNERABLE_TICKS + 2; // the target player can be hurt
+        helper.runAfterDelay(at, () -> universeReset(helper, player, 200));
+        helper.runAfterDelay(at + 2, () -> {
+            helper.assertFalse(target.hurt(player.damageSources().playerAttack(player), 10f), "the user's hit landed");
+            helper.assertTrue(Math.abs(UniverseReset.crackShare(player, target) - 4f / 20f) < 1.0e-3,
+                    "10 stored through 20 armor is " + UniverseReset.crackShare(player, target) + " cracked, not 0.2");
+            for (int i = 0; i < 2; i++) {
+                helper.assertFalse(target.hurt(player.damageSources().playerAttack(player), 20f), "the user's hit landed");
+            }
+            helper.assertTrue(UniverseReset.crackShare(player, target) == 1f, "50 stored on a player isn't fully cracked");
             for (int i = 0; i < 3; i++) {
                 helper.assertFalse(golem.hurt(player.damageSources().playerAttack(player), 20f), "the user's hit landed");
             }
-            helper.assertTrue(UniverseReset.crackShare(player, golem) == 1f, "60 stored isn't fully cracked");
+            helper.assertTrue(Math.abs(UniverseReset.crackShare(player, golem) - 50.4f / health) < 1.0e-3,
+                    "60 stored through 20 armor is " + UniverseReset.crackShare(player, golem) + " of the golem cracked");
         });
-        helper.runAfterDelay(10, () -> {
+        helper.runAfterDelay(at + 4, () -> {
             helper.assertTrue(StandAbilities.use(player, UniverseReset.SLOT, AbilityInput.NONE) == StandAbilities.Result.STOPPED,
                     "V again didn't reset");
             float cap = ModCommonConfig.UNIVERSE_RESET_MAX_DAMAGE.get().floatValue();
-            helper.assertTrue(Math.abs(golem.getHealth() - (health - 4f - cap)) < 1.0e-3,
-                    "the golem has " + golem.getHealth() + " health, not " + (health - 4f - cap) + " (the cap after armor)");
+            helper.assertTrue(Math.abs(target.getHealth() - (40f - cap)) < 1.0e-3,
+                    "the player has " + target.getHealth() + " health, not " + (40f - cap) + " (the cap after armor)");
+            helper.assertTrue(Math.abs(golem.getHealth() - (health - 50.4f)) < 1.0e-3,
+                    "the golem has " + golem.getHealth() + " health, not " + (health - 50.4f) + " (all of it after armor)");
             removePlayer(helper, player);
+            removePlayer(helper, target);
             helper.succeed();
         });
     }

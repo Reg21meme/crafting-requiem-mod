@@ -171,7 +171,7 @@
   "craftingrequiem.configuration.universeResetRadius": "Universe Reset Radius",
   "craftingrequiem.configuration.universeResetSlowRate": "Universe Reset Time Rate for Everyone Else",
   "craftingrequiem.configuration.universeResetSpeedBonus": "Universe Reset Speed Bonus",
-  "craftingrequiem.configuration.universeResetMaxDamage": "Universe Reset Most Damage per Target",
+  "craftingrequiem.configuration.universeResetMaxDamage": "Universe Reset Most Damage per Player",
   "message.craftingrequiem.universe_reset_slowed": "Time is racing past you: your Stand can't keep up!",
   "message.craftingrequiem.universe_reset_cooldowns": "The universe has reset: your Stand's abilities are all on cooldown",
   "death.attack.craftingrequiem.made_in_heaven_universe_reset": "%1$s didn't make it to the new universe",

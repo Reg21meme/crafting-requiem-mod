@@ -193,8 +193,8 @@ STANDS = [
                  "faster, all over the world. Everyone else within " + cfg("blocks", "universeResetRadius") + " nearly "
                  "freezes and can't attack, while you move " + cfg("times", "universeResetSpeedBonus") + " as fast."),
             text(None,
-                 "Your hits don't land yet: they are stored. At the reset they all land at once, at most "
-                 + cfg("hearts", "universeResetMaxDamage") + " on each, and a new day dawns with clear skies. Other "
+                 "Your hits don't land yet: they are stored. At the reset they all land at once (at most "
+                 + cfg("hearts", "universeResetMaxDamage") + " on a player) and a new day dawns with clear skies. Other "
                  "Stand users near you lose all their abilities to cooldown.$(br2)" + key("V") + " again resets at "
                  "once. Cooldown " + cfg("seconds", "universeResetCooldownTicks") + ", from the reset."),
         ],

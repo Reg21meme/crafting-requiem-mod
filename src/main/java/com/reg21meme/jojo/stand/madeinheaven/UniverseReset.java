@@ -89,11 +89,11 @@ import org.joml.Vector3f;
  *       working.</li>
  *   <li><b>Stored hits:</b> whatever the user hits (with their Stand, its knives, the rush, their own fist) takes
  *       nothing yet: the damage (and the knives' bleed stacks) is stored per target, and at the reset it all lands at
- *       once as one hit with a burst. Armor counts (the user's pick, for now), and the cap is on what is left after it:
- *       at most {@code universeResetMaxDamage} (10 hearts) taken per target, absorption hearts included, never a
- *       kill outright for something with more health (the user's ask, for modded mobs). Block, Epitaph and a hurt
- *       cooldown don't count. The user sees cracks spread over each target ({@link UniverseResetCracksPayload}),
- *       fully cracked at the cap.</li>
+ *       once as one hit with a burst. Armor counts (the user's pick, for now). <b>Only players have a cap</b> (the
+ *       user's ask): on what is left after armor, at most {@code universeResetMaxDamage} (10 hearts) taken per player,
+ *       absorption hearts included; a mob takes all of it. Block, Epitaph and a hurt cooldown don't count. The user
+ *       sees cracks spread over each target ({@link UniverseResetCracksPayload}), fully cracked at a player's cap, or
+ *       when it will kill a mob.</li>
  *   <li>At the reset every other Stand user within the radius gets all their abilities on full cooldown.</li>
  * </ul>
  * A toggle that blocks nothing. V again resets at once (everything above happens then); G (or the Stand given or
@@ -241,19 +241,20 @@ public final class UniverseReset {
     }
 
     /**
-     * How cracked {@code target} is for the user: the share of the cap its stored hits will take at the reset, after
-     * its armor (0..1; 0 for none).
+     * How cracked {@code target} is for the user (0..1; 0 for none): what its stored hits will take at the reset, after
+     * its armor, as a share of a player's cap, or of a mob's health (absorption too), so a fully cracked mob dies.
      */
     public static float crackShare(ServerPlayer user, LivingEntity target) {
         return crackShare(user, target, storedDamage(user, target));
     }
 
     private static float crackShare(ServerPlayer user, LivingEntity target, float stored) {
-        float cap = ModCommonConfig.UNIVERSE_RESET_MAX_DAMAGE.get().floatValue();
         if (stored <= 0f) {
             return 0f;
         }
-        return cap <= 0f ? 1f : Math.min(1f, afterArmor(user, target, stored) / cap);
+        float most = target instanceof Player ? ModCommonConfig.UNIVERSE_RESET_MAX_DAMAGE.get().floatValue()
+                : target.getHealth() + target.getAbsorptionAmount();
+        return most <= 0f ? 1f : Math.min(1f, afterArmor(user, target, stored) / most);
     }
 
     /**
@@ -347,7 +348,7 @@ public final class UniverseReset {
     }
 
     /**
-     * One hit for everything stored (armor counts; {@link #capAfterArmor} keeps what it takes to the cap), the knives'
+     * One hit for everything stored (armor counts; {@link #capAfterArmor} keeps what a player takes to the cap), the knives'
      * bleed stacks, and a burst.
      */
     private static void land(ServerPlayer user, LivingEntity target, Stored stored) {
@@ -566,12 +567,13 @@ public final class UniverseReset {
     }
 
     /**
-     * The stored hits' landing takes at most {@code universeResetMaxDamage} (10 hearts) once armor, Resistance and
-     * Protection have had their say: here, before absorption, so the cap counts every heart taken, gold ones too.
+     * The stored hits' landing takes at most {@code universeResetMaxDamage} (10 hearts) from a player once armor,
+     * Resistance and Protection have had their say: here, before absorption, so the cap counts every heart taken, gold
+     * ones too. Mobs have no cap (the user's ask): they take all of it.
      */
     @SubscribeEvent
     static void capAfterArmor(LivingDamageEvent.Pre event) {
-        if (event.getSource().is(ModDamageTypes.MADE_IN_HEAVEN_UNIVERSE_RESET)) {
+        if (event.getEntity() instanceof Player && event.getSource().is(ModDamageTypes.MADE_IN_HEAVEN_UNIVERSE_RESET)) {
             event.setNewDamage(Math.min(event.getNewDamage(), ModCommonConfig.UNIVERSE_RESET_MAX_DAMAGE.get().floatValue()));
         }
     }
