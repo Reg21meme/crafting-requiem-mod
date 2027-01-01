@@ -130,6 +130,13 @@ public class StandEntity extends Entity implements GeoEntity {
     private RawAnimation unsummonAnimation;
     @Nullable
     private RawAnimation blockAnimation;
+    @Nullable
+    private RawAnimation greetAnimation;
+    /**
+     * Client: whether the greeting after the summon (StandType.greeting) is over or was cut short by a block, a blow
+     * or an ability; from then on it only idles between them.
+     */
+    private boolean greeted;
     /** Ticks it stays out in front for attacks (both sides), 0 when not attacking. */
     private int attackTicks;
     /** Ticks it stays at its guard spot: full while blocking, then counting down (both sides). */
@@ -207,6 +214,7 @@ public class StandEntity extends Entity implements GeoEntity {
         if (ATTACK.equals(key) && level().isClientSide && tickCount > 0) {
             attackTicks = ATTACK_HOLD_TICKS;
             guardTicks = 0;
+            greeted = true;
             triggerAnim(CONTROLLER, comboAnimationKey(entityData.get(ATTACK) & COMBO_MASK));
         }
         if (ABILITY_MOVE.equals(key) && level().isClientSide && tickCount > 0) {
@@ -216,6 +224,7 @@ public class StandEntity extends Entity implements GeoEntity {
                     attackTicks = ATTACK_HOLD_TICKS;
                     guardTicks = 0;
                 }
+                greeted = true;
                 triggerAnim(CONTROLLER, abilityAnimationKey(move[2]));
             }
         }
@@ -682,7 +691,11 @@ public class StandEntity extends Entity implements GeoEntity {
         if (tickCount < SUMMON_TICKS && !inBook) {
             return summonAnimation();
         }
-        return isBlocking() ? blockAnimation() : idleAnimation();
+        if (isBlocking()) {
+            greeted = true;
+            return blockAnimation();
+        }
+        return greeted || inBook ? idleAnimation() : greetAnimation();
     }
 
     /**
@@ -707,6 +720,19 @@ public class StandEntity extends Entity implements GeoEntity {
             idleAnimation = RawAnimation.begin().thenLoop(animationName("idle"));
         }
         return idleAnimation;
+    }
+
+    /**
+     * Right after the summon: the Stand's greeting once, then its idle looping, as one animation, so the idle goes on
+     * from the greeting without starting over (a Stand with no greeting just idles).
+     */
+    private RawAnimation greetAnimation() {
+        if (greetAnimation == null) {
+            greetAnimation = StandType.forEntity(getType()).flatMap(StandType::greeting)
+                    .map(greeting -> RawAnimation.begin().thenPlay(animationName(greeting)).thenLoop(animationName("idle")))
+                    .orElseGet(this::idleAnimation);
+        }
+        return greetAnimation;
     }
 
     private RawAnimation blockAnimation() {

@@ -57,6 +57,8 @@ public class StandGameTest {
                     String key = "animation." + name + "." + animation;
                     helper.assertTrue(animations.has(key), file + " has no " + key);
                 }
+                type.greeting().ifPresent(greeting -> helper.assertTrue(animations.has("animation." + name + "." + greeting),
+                        file + " has no animation." + name + "." + greeting + " (its greeting after the summon)"));
                 for (String animation : type.basicAttack().map(StandType.BasicAttack::comboAnimations).orElse(List.of())) {
                     String key = "animation." + name + "." + animation;
                     helper.assertTrue(animations.has(key), file + " has no " + key);

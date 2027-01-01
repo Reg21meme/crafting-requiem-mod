@@ -119,6 +119,12 @@ public final class ModSounds {
     public static final SoundTakes MADE_IN_HEAVEN_RESET_VOICE = takes("made_in_heaven.reset_voice", 1);
     /** The user's line right after Universe Reset's white flash. Everyone nearby hears it. */
     public static final SoundTakes MADE_IN_HEAVEN_RESET_END_VOICE = takes("made_in_heaven.reset_end_voice", 1);
+    /** Wonder of U's cane whipping through the air, each blow of Cane Strikes. Everyone nearby hears it. */
+    public static final SoundTakes WONDER_OF_U_CANE_SWING = takes("wonder_of_u.cane_swing", 3);
+    /** Wonder of U's cane landing, the first two blows. Everyone nearby hears it. */
+    public static final SoundTakes WONDER_OF_U_CANE_HIT = takes("wonder_of_u.cane_hit", 3);
+    /** The finisher's swing landing: a heavier crack. Everyone nearby hears it. */
+    public static final SoundTakes WONDER_OF_U_CANE_FINISHER = takes("wonder_of_u.cane_finisher", 2);
 
     private static SoundTakes takes(String name, int count) {
         List<DeferredHolder<SoundEvent, SoundEvent>> takes = new ArrayList<>();

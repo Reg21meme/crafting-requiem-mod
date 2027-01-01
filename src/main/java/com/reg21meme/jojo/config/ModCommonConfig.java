@@ -337,6 +337,31 @@ public final class ModCommonConfig {
             .comment("The most health the hits stored during a Universe Reset take from one player when they land at the reset (20 = 10 hearts), counted after their armor, Resistance and Protection, absorption hearts included. Never more, however much was stored. Mobs have no cap: they take all of it.")
             .defineInRange("universeResetMaxDamage", 20.0, 0.0, 1024.0);
 
+    // Wonder of U's Cane Strikes (left click with an empty hand while it is out): a 3-blow combo with its cane
+    public static final ModConfigSpec.DoubleValue WONDER_OF_U_CANE_DAMAGE = BUILDER
+            .comment("Damage of Wonder of U's first two cane blows, in half-hearts (4 = 2 hearts). Armor lowers it.")
+            .defineInRange("wonderOfUCaneDamage", 4.0, 0.0, 100.0);
+
+    public static final ModConfigSpec.IntValue WONDER_OF_U_CANE_COOLDOWN = BUILDER
+            .comment("Ticks between Wonder of U's cane blows (11 = 0.55 s; King Crimson's chops: 12).")
+            .defineInRange("wonderOfUCaneCooldownTicks", 11, 2, 200);
+
+    public static final ModConfigSpec.DoubleValue WONDER_OF_U_CANE_FINISHER_DAMAGE = BUILDER
+            .comment("Damage of the third blow, the two-handed swing that ends the combo, in half-hearts.")
+            .defineInRange("wonderOfUCaneFinisherDamage", 7.0, 0.0, 100.0);
+
+    public static final ModConfigSpec.DoubleValue WONDER_OF_U_CANE_FINISHER_KNOCKBACK = BUILDER
+            .comment("How hard the third blow knocks its target back, on top of a hit's own push (a sword's knockback: 0.4).")
+            .defineInRange("wonderOfUCaneFinisherKnockback", 0.8, 0.0, 5.0);
+
+    public static final ModConfigSpec.IntValue WONDER_OF_U_CANE_REST = BUILDER
+            .comment("Ticks after the third blow lands before the next combo can start (10 = 0.5 s).")
+            .defineInRange("wonderOfUCaneRestTicks", 10, 0, 400);
+
+    public static final ModConfigSpec.DoubleValue WONDER_OF_U_CANE_EXTRA_REACH = BUILDER
+            .comment("Wonder of U's cane reaches as far as any Stand (a block past its user's own reach), plus this many blocks.")
+            .defineInRange("wonderOfUCaneExtraReach", 0.0, -2.0, 8.0);
+
     // Stand Discs: every Wandering Trader sells one random Stand's disc and Empty Discs, for emerald blocks
     public static final ModConfigSpec.IntValue STAND_DISC_PRICE_F = discPrice("F", 1);
     public static final ModConfigSpec.IntValue STAND_DISC_PRICE_D = discPrice("D", 2);

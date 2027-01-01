@@ -226,16 +226,20 @@ STANDS = [
         "part": "Part 8: JoJolion",
         # no official stat card: what the story shows (it reaches far and never lets up), the rest unknown
         "stats": "?,?,A,A,?,?",
-        "basic_attack": "",
+        "basic_attack": "cane_strikes",
         "basic_attack_tier": "C",
         "tier": "S",
         "model": {"scale": 44, "lift": 0.08, "pivot": 0.0},
         "bust": (0.95, 2.3),
         "pages": [
+            text("Cane Strikes",
+                 key("basic_attack") + " with an empty hand while Wonder of U is out. It strikes what you aim at with "
+                 "its cane, a block past your own reach, for " + cfg("hearts", "wonderOfUCaneDamage") + ".$(br2)Click "
+                 "again, or hold, for a combo of three: a cut, a thrust, then a two-handed swing for "
+                 + cfg("hearts", "wonderOfUCaneFinisherDamage") + " that knocks back."),
             text("In the Game",
-                 "Wonder of U's powers aren't in the game yet.$(br2)For now it comes out when you call it, stands "
-                 "beside you leaning on its cane, and guards you with " + key("block") + " like any Stand. Its left "
-                 "click stays yours."),
+                 "Wonder of U's calamity isn't in the game yet.$(br2)For now it fights with its cane, and guards you "
+                 "with " + key("block") + " like any Stand."),
         ],
         "facts": [
             "Wonder of U is the Stand of $(l)Toru$(), in $(o)JoJolion$(), Part 8 of JoJo's Bizarre Adventure.$(br2)It "

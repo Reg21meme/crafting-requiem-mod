@@ -8,7 +8,7 @@ A JoJo's Bizarre Adventure inspired mod: get a Stand and fight with its powers.
 
 - **King Crimson** (Tier A)
 - **Made in Heaven** (Tier S)
-- **Wonder of U** (Tier S): in the game, but only Block for now; its moves are coming soon
+- **Wonder of U** (Tier S): in the game with its cane combo; its abilities are coming soon
 
 ## Coming soon
 
@@ -39,6 +39,9 @@ A JoJo's Bizarre Adventure inspired mod: get a Stand and fight with its powers.
 - X: Knife Throw
 - C: Accelerated World
 - V: Universe Reset
+
+**Wonder of U**
+- Left click: Cane Strikes
 
 You can change keys in Controls, under *Crafting Requiem*.
 

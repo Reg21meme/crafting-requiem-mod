@@ -1492,19 +1492,29 @@ def plant_cane(bones, pose, target=(8.2, 0.0, -0.8)):
 
 
 # ------------------------------------------------------------------ animations
-# The four the game needs (StandEntity): summon (0.4 s, EMERGE_TICKS, ending on the idle's first frame), idle (loop),
-# unsummon (0.3 s, RETRACT_TICKS, held) and block (loop). It has no basic attack or abilities yet. Every animation
-# moves the same bones and channels (MOVING). Values are offsets from the geo's own rotations, as GeckoLib adds them.
-# Rotation signs (as King Crimson's): -x swings an arm or leg forward/up, a forearm -x bends up, a shin +x bends the
-# knee; +z lifts the right arm outward (-z the left); +x tips the head (and the hat) forward.
+# What the game plays (StandEntity): summon (0.4 s, EMERGE_TICKS), then greet once (StandType.greeting: it finishes
+# tipping its hat and lowers the hand, ending on the idle's first frame), idle (loop), unsummon (0.3 s, RETRACT_TICKS,
+# held), block (loop) and the basic attack's three blows (CaneStrikes, at most ATTACK_TICKS each, starting and ending
+# on the idle's first frame). The idle starts from the plain stance because the game starts it over after every blow
+# and every block. Every animation moves the same bones and channels (MOVING). Values are offsets from the geo's own
+# rotations, as GeckoLib adds them. Rotation signs (as King Crimson's): -x swings an arm or leg forward/up, a forearm
+# -x bends up, a shin +x bends the knee; +z lifts the right arm outward (-z the left); +x tips the head (and the hat)
+# forward, or leans the body forward; +y turns the body toward its right (its left shoulder forward).
 ANIM_STEP = 0.025
 IDLE_STEP = 0.05
-EVENT_EVERY = 10.0            # one idle event every 10 s, in turn: the hat tip, the cane taps (the user's ask: 6 was
+EVENT_EVERY = 10.0            # one idle event every 10 s, in turn: the cane taps, the hat tip (the user's ask: 6 was
 IDLE_LENGTH = 2 * EVENT_EVERY  # too often)
 BREATH = IDLE_LENGTH / 7      # one bob and breath, a whole number of them in the loop
-CANE_TAP_AT = EVENT_EVERY - 0.7  # the cane taps, halfway round; the hat tip is at the loop's ends (the summon's too)
+CANE_TAP_AT = EVENT_EVERY / 2 - 0.7   # the cane taps, about 5 s in
+HAT_TIP_AT = 1.5 * EVENT_EVERY - 1.4  # the hat tip, about 15 s in
 SUMMON_LENGTH = 0.4
+GREET_LENGTH = 1.6
 UNSUMMON_LENGTH = 0.3
+# the basic attack (CaneStrikes): each blow's length and when its hit lands (its hit delay: 3, 3 and 5 ticks)
+ATTACKS = {"cane1": 0.4, "cane2": 0.4, "cane3": 0.45}
+ATTACK_HITS = {"cane1": 0.15, "cane2": 0.15, "cane3": 0.25}
+CANE_SHAFT = CANE_GRIP[1] + 0.2                  # grip to tip
+CANE_TIP = (CANE_GRIP[0], -0.2, CANE_GRIP[2])    # the ferrule's end, in the cane's frame
 MOVING = {
     "root": ("rotation", "position"),
     "body": ("rotation",), "head": ("rotation",), "hat": ("rotation", "position"),
@@ -1572,9 +1582,16 @@ def timeline(keys):
     return pose_at
 
 
-def solve(bones, base, variables, goals, reg=0.0005):
+# how far the joints an arm solve turns may go (degrees, as offsets from the geo's rest): an elbow only bends one way
+# and a wrist only so far
+JOINT_LIMITS = {("right_forearm", 0): (-140.0, 0.0), ("right_hand", 0): (-70.0, 70.0), ("right_hand", 1): (-70.0, 70.0),
+                ("right_hand", 2): (-60.0, 60.0), ("cane", 0): (0.0, 70.0), ("cane", 2): (-20.0, 45.0)}
+
+
+def solve(bones, base, variables, goals, reg=0.0005, tries=()):
     """`base` with the rotation axes in `variables` ((bone, axis) pairs) turned so each goal's point (bone, local
-    point, target, weight) lands on its target; a small pull toward where they started keeps the joints natural."""
+    point, target, weight) lands on its target; a small pull toward where they started keeps the joints natural.
+    `tries` are more starting points (offsets of the variables from base's), the best result kept."""
     from scipy.optimize import minimize
     start = [base[b]["rotation"][i] for b, i in variables]
 
@@ -1591,9 +1608,16 @@ def solve(bones, base, variables, goals, reg=0.0005):
             m = mats[bone] @ np.array([-local[0] / 16.0, local[1] / 16.0, local[2] / 16.0, 1.0])
             got = np.array([-m[0] * 16.0, m[1] * 16.0, m[2] * 16.0])
             err += weight * float(np.sum((got - np.asarray(target)) ** 2))
-        return err + reg * sum((a - s) ** 2 for a, s in zip(v, start))
-    result = minimize(cost, start, method="Powell", options={"xtol": 1e-3, "ftol": 1e-7, "maxfev": 20000})
-    pose = pose_of(result.x)
+        bent = sum(max(0.0, a - hi) ** 2 + max(0.0, lo - a) ** 2
+                   for (b, i), a in zip(variables, v) for lo, hi in [JOINT_LIMITS.get((b.replace("left_", "right_"), i),
+                                                                                       (-999, 999))])
+        return err + reg * sum((a - s) ** 2 for a, s in zip(v, start)) + bent
+    best = None
+    for guess in [start] + [[s + o for s, o in zip(start, t)] for t in tries]:
+        result = minimize(cost, guess, method="Powell", options={"xtol": 1e-3, "ftol": 1e-7, "maxfev": 20000})
+        if best is None or result.fun < best.fun:
+            best = result
+    pose = pose_of(best.x)
     for bone, local, target, _ in goals:
         miss = float(np.linalg.norm(world_point(bones, bone, local, pose) - np.asarray(target)))
         assert miss < 0.6, ("a pose can't reach its goal", bone, target, miss)
@@ -1612,6 +1636,10 @@ def box_points(box, n=5):
 
 
 ARM_POINTS = {bone: np.vstack([box_points(b) for b in boxes]) for bone, boxes in ARM_BOXES.items()}
+# the left arm is the right's mirror; the cane a line of points from the fist to the ferrule (it may not even touch
+# the brim)
+LEFT_ARM_POINTS = {bone.replace("right_", "left_"): pts * [-1, 1, 1] for bone, pts in ARM_POINTS.items()}
+CANE_POINTS = np.array([[CANE_GRIP[0], y, CANE_GRIP[2]] for y in np.linspace(CANE_GRIP[1] - 1.0, -0.2, 14)])
 
 
 def to_frame(mats, bone, points, frame):
@@ -1629,21 +1657,85 @@ def depth_in_box(pts, box):
     return np.maximum(d, 0.0)
 
 
-def hat_overlap(mats):
-    """How deep the right hand and forearm are in the crown or the head, and past a pinch into the brim: the worst
-    point's depth and the sum of the squares."""
+def hat_overlap(mats, parts=None):
+    """How deep the right hand and forearm (or `parts`: (bone, points, pinch) each) are in the crown or the head, and
+    past a pinch into the brim: the worst point's depth and the sum of the squares."""
     worst, total = 0.0, 0.0
-    for bone, pts in ARM_POINTS.items():
+    for bone, pts, pinch in parts or [(bone, pts, PINCH) for bone, pts in ARM_POINTS.items()]:
         in_hat = to_frame(mats, bone, pts, "hat")
         in_head = to_frame(mats, bone, pts, "head")
         depths = [depth_in_box(in_hat, box) for box in CROWN_BOXES] + [depth_in_box(in_head, box) for box in HEAD_BOXES]
         r = np.hypot(in_hat[:, 0], in_hat[:, 2])
         brim = np.minimum(np.minimum(BRIM_R - r, in_hat[:, 1] - BRIM_Y), BRIM_Y + 0.75 - in_hat[:, 1])
-        depths.append(np.maximum(brim - PINCH, 0.0))
+        depths.append(np.maximum(brim - pinch, 0.0))
         for d in depths:
             worst = max(worst, float(d.max()))
             total += float(np.sum(d ** 2))
     return worst, total
+
+
+# both arms and the cane, none of which may go into the hat or the head in a blow (the fists can't even pinch the brim)
+EVERYTHING = [(bone, pts, 0.0) for bone, pts in {**ARM_POINTS, **LEFT_ARM_POINTS}.items()] + [("cane", CANE_POINTS, 0.0)]
+
+
+def spline(keys):
+    """A pose function through (time, pose) or (time, pose, "stop") keys that moves on through each key (Catmull-Rom),
+    except at the ends and at "stop" keys, where it comes to rest: a blow swings through its hit instead of stopping
+    dead on every key."""
+    ts = [k[0] for k in keys]
+    poses = [k[1] for k in keys]
+    stops = [len(k) > 2 or i in (0, len(keys) - 1) for i, k in enumerate(keys)]
+
+    def slope(i, bone, ch, c):
+        if stops[i]:
+            return 0.0
+        return (poses[i + 1][bone][ch][c] - poses[i - 1][bone][ch][c]) / (ts[i + 1] - ts[i - 1])
+
+    def pose_at(t):
+        t = min(max(t, ts[0]), ts[-1])
+        i = max(j for j in range(len(ts) - 1) if ts[j] <= t) if t < ts[-1] else len(ts) - 2
+        h = ts[i + 1] - ts[i]
+        s = (t - ts[i]) / h
+        h00, h10, h01, h11 = 2 * s ** 3 - 3 * s ** 2 + 1, s ** 3 - 2 * s ** 2 + s, -2 * s ** 3 + 3 * s ** 2, s ** 3 - s ** 2
+        a, b = poses[i], poses[i + 1]
+        return {bone: {ch: [h00 * a[bone][ch][c] + h10 * h * slope(i, bone, ch, c) + h01 * b[bone][ch][c]
+                            + h11 * h * slope(i + 1, bone, ch, c) for c in range(3)] for ch in a[bone]} for bone in a}
+    return pose_at
+
+
+LEFT_ARM = [("left_arm", 0), ("left_arm", 1), ("left_arm", 2), ("left_forearm", 0),
+            ("left_hand", 0), ("left_hand", 1), ("left_hand", 2), ("cane", 0), ("cane", 2)]  # it may turn in the fist
+RIGHT_ARM = [("right_arm", 0), ("right_arm", 1), ("right_arm", 2), ("right_forearm", 0),
+             ("right_hand", 0), ("right_hand", 1), ("right_hand", 2)]
+RIGHT_PALM = (-6.0, 13.5, 0.0)   # where the right fist closes on something (its bone's frame)
+
+
+def hold_cane(bones, base, grip, toward, arm=None, right_on=None, right_arm=None):
+    """`base` with the left arm and hand turned so the fist (the cane's grip) is at `grip` and the cane points along
+    `toward`, all in model pixels. `arm` is where the left arm starts from (upper arm, forearm, hand rotations). With
+    `right_on`, the right fist also takes the shaft that far from the grip (starting from `right_arm`)."""
+    d = np.asarray(toward, float)
+    d = d / np.linalg.norm(d)
+    grip = np.asarray(grip, float)
+    if arm:
+        base = posed({"left_arm": {"rotation": arm[0]}, "left_forearm": {"rotation": [arm[1], 0, 0]},
+                      "left_hand": {"rotation": arm[2]}}, base)
+    pose = solve(bones, base, LEFT_ARM, [("cane", CANE_GRIP, grip, 1.0), ("cane", CANE_TIP, grip + CANE_SHAFT * d, 0.3)],
+                 reg=5e-5, tries=[t + (0, 0) for t in ARM_TRIES])
+    if right_on is not None:
+        if right_arm:
+            pose = posed({"right_arm": {"rotation": right_arm[0]}, "right_forearm": {"rotation": [right_arm[1], 0, 0]},
+                          "right_hand": {"rotation": right_arm[2]}}, pose)
+        pose = solve(bones, pose, RIGHT_ARM, [("right_hand", RIGHT_PALM, grip + right_on * d, 1.0)], reg=5e-5,
+                     tries=ARM_TRIES)
+    return pose
+
+
+# more places an arm's solve starts from (upper arm x, y, z, elbow, hand x, y, z, as offsets from the given start):
+# the elbow more or less bent, the upper arm turned, the wrist turned either way
+ARM_TRIES = [(0, 0, 0, -25, 0, 0, 0), (0, 0, 0, 20, 0, 0, 0), (0, 30, 0, 0, 0, 0, 0), (0, -30, 0, 0, 0, 0, 0),
+             (0, 0, 0, 0, 0, 50, 0), (0, 0, 0, 0, 0, -50, 0), (0, 0, 0, 0, 40, 0, 0), (0, 0, 0, 0, -40, 0, 0),
+             (-20, 0, 15, -15, 0, 0, 0), (20, 0, -15, 10, 0, 0, 0)]
 
 
 def solve_hat(bones, base, target, starts=((-100, 20, 25, -50), (-115, 30, 15, -40), (-90, 35, 45, -55),
@@ -1698,12 +1790,10 @@ def build_poses(bones):
 
     # ---- idle: it floats with a slow bob and breathes (the chest lifting, the arms with it), the head looks slowly
     # round, the scarf's ends and the coat's tails sway a beat behind. On top of that, one event every EVENT_EVERY
-    # seconds, in turn: it tips its hat with the right hand, then lifts the cane and taps it down twice, looking down
-    # at it. The hat tip spans the loop's ends: the summon ends tipping the hat (the user's ask: it comes out tipping
-    # its hat), so the idle starts holding it and lowers the hand, and the loop ends raising it for the next tip.
-    # The hand comes up outside the brim (approach), takes its front-right edge (grab) and follows it as the hat tips
-    # forward and lifts (tip), all solved so the hand and forearm stay out of the crown and the head, only pinching
-    # the brim (the user's ask: the hand went through the hat).
+    # seconds, in turn: it lifts the cane and taps it down twice, looking down at it, then it tips its hat with the
+    # right hand. The hand comes up outside the brim (approach), takes its front-right edge (grab) and follows it as
+    # the hat tips forward and lifts (tip), all solved so the hand and forearm stay out of the crown and the head, only
+    # pinching the brim (the user's ask: the hand went through the hat).
     nod = offset(stance, {"head": {"rotation": [4, -6, -6]}})
     grab = solve_hat(bones, nod, BRIM_GRIP)
     tipped_hat = offset(grab, {"head": {"rotation": [5, 0, 0]}, "hat": {"rotation": [14, 0, 5], "position": [0, 0.5, 0]}})
@@ -1711,9 +1801,9 @@ def build_poses(bones):
     out = np.array([BRIM_GRIP[0], 0.0, BRIM_GRIP[2]]) / math.hypot(BRIM_GRIP[0], BRIM_GRIP[2])
     approach = solve_hat(bones, blend_pose(stance, grab, 0.7), np.asarray(BRIM_GRIP) + 2.2 * out + [0, -2.6, 0],
                          starts=None)
-    end = IDLE_LENGTH
-    hat_tip = timeline([(0.0, tip), (0.45, tip), (0.7, grab), (1.0, approach), (1.55, stance),
-                        (end - 1.5, stance), (end - 0.95, approach), (end - 0.55, grab), (end, tip)])
+    T = HAT_TIP_AT
+    hat_tip = timeline([(0.0, stance), (T, stance), (T + 0.55, approach), (T + 0.95, grab), (T + 1.2, tip),
+                        (T + 1.65, tip), (T + 1.9, grab), (T + 2.2, approach), (T + 2.75, stance), (IDLE_LENGTH, stance)])
     looking = offset(stance, {"head": {"rotation": [8, 4, 0]}})
     lifted = offset(looking, {"left_arm": {"rotation": [-8, 0, 0]}, "left_forearm": {"rotation": [-26, 0, 0]},
                               "cane": {"rotation": [-16, 0, 0]}})
@@ -1728,7 +1818,7 @@ def build_poses(bones):
         def ease(x):
             x = max(0.0, min(1.0, x))
             return x * x * (3 - 2 * x)
-        return ease((t - 1.0) / 0.55) * ease((end - 0.95 - t) / 0.55)
+        return 1.0 - ease((t - T) / 0.55) * ease((T + 2.75 - t) / 0.55)
 
     def idle(t):
         a = 2 * math.pi * t / BREATH
@@ -1754,8 +1844,78 @@ def build_poses(bones):
         return added(stance, breathing, hat_tip(t), cane_tap(t))
 
     # ---- summon: it comes out like any Stand, standing as it always does (the user's ask: nothing special, no
-    # bending down), and raises its right hand to tip its hat, which the idle's first frame holds.
-    summon = timeline([(0.0, stance), (0.14, approach), (0.27, grab), (SUMMON_LENGTH, idle(0.0))])
+    # bending down), and raises its right hand to tip its hat; the greet, played once after it, holds the tip, lets go
+    # and lowers the hand into the idle.
+    summon = timeline([(0.0, stance), (0.14, approach), (0.27, grab), (SUMMON_LENGTH, tip)])
+    greet = timeline([(0.0, tip), (0.45, tip), (0.7, grab), (1.0, approach), (GREET_LENGTH, idle(0.0))])
+
+    # ---- the basic attack, Cane Strikes: three blows with the cane, each from the idle's first frame back to it, the
+    # hit where ATTACK_HITS says. The fists and the cane are solved (hold_cane); the arms and the cane stay out of
+    # the hat all through (checked below).
+    rest = idle(0.0)
+    # 1: a cut from its upper left down across to its right: wound up by the left of its head, the cane over its left
+    # shoulder, then swung through the front at chest height (the hit) and on, low, across its body
+    wind1 = offset(rest, {"body": {"rotation": [-4, -16, 0]}, "head": {"rotation": [-8, 10, 0]},
+                          "right_arm": {"rotation": [-18, 0, 8]}, "root": {"rotation": [0, -6, 0]},
+                          "left_leg": {"rotation": [-4, 0, 0]}, "scarf_end_right": {"rotation": [-6, 0, 4]}})
+    wind1 = hold_cane(bones, wind1, (10.0, 23.5, -1.5), (0.4, 0.65, 0.65), arm=([-150, 0, -40], -50, [0, 0, 0]))
+    cut1 = offset(rest, {"body": {"rotation": [6, 10, 0]}, "head": {"rotation": [-10, -6, 0]},
+                         "right_arm": {"rotation": [16, 0, 14]}, "root": {"rotation": [0, 6, 0]},
+                         "right_coat": {"rotation": [-4, 0, 0]}, "left_coat": {"rotation": [-6, 0, 0]}})
+    cut1 = hold_cane(bones, cut1, (2.0, 19.5, -9.0), (-0.72, -0.08, -0.69), arm=([-80, 0, 10], -30, [0, 0, 0]))
+    through1 = offset(rest, {"body": {"rotation": [8, 20, 0]}, "head": {"rotation": [-6, -14, 0]},
+                             "right_arm": {"rotation": [20, 0, 18]}, "root": {"rotation": [0, 10, 0]},
+                             "right_coat": {"rotation": [-4, 0, 0]}, "left_coat": {"rotation": [-8, 0, 0]},
+                             "scarf_end_right": {"rotation": [6, 0, -4]}})
+    through1 = hold_cane(bones, through1, (1.8, 15.5, -6.5), (-0.75, -0.45, -0.3), arm=([-60, 0, 30], -20, [0, 0, 0]))
+    cane1 = spline([(0.0, rest), (0.09, wind1), (ATTACK_HITS["cane1"], cut1), (0.24, through1, "stop"),
+                    (ATTACKS["cane1"], rest)])
+
+    # 2: a fencer's thrust: it draws the cane back at its left hip, level, the right hand up behind it, then lunges,
+    # the left foot forward, and drives the ferrule straight ahead (the hit), holds, and draws back
+    draw2 = offset(rest, {"body": {"rotation": [-2, -14, 0]}, "head": {"rotation": [-10, 12, 0]},
+                          "right_arm": {"rotation": [20, 0, 55]}, "right_forearm": {"rotation": [-70, 0, 0]},
+                          "root": {"rotation": [0, -8, 0], "position": [0, 0, 0.6]}})
+    draw2 = hold_cane(bones, draw2, (7.5, 16.5, 2.0), (-0.08, 0.06, -1.0), arm=([10, 0, -20], -60, [0, 0, 0]))
+    thrust2 = offset(rest, {"body": {"rotation": [10, 14, 0]}, "head": {"rotation": [-16, -12, 0]},
+                            "right_arm": {"rotation": [28, 0, 60]}, "right_forearm": {"rotation": [-65, 0, 0]},
+                            "root": {"rotation": [0, 8, 0], "position": [0, -0.6, -1.6]},
+                            "left_leg": {"rotation": [-24, 0, 0]}, "left_shin": {"rotation": [18, 0, 0]},
+                            "right_leg": {"rotation": [16, 0, 0]},
+                            "left_coat": {"rotation": [-16, 0, 0]}, "right_coat": {"rotation": [8, 0, 0]},
+                            "coat_back": {"rotation": [10, 0, 0]},
+                            "scarf_end_right": {"rotation": [10, 0, 0]}, "scarf_end_left": {"rotation": [10, 0, 0]}})
+    thrust2 = hold_cane(bones, thrust2, (3.5, 19.0, -10.5), (-0.1, 0.02, -1.0), arm=([-85, 0, 5], -10, [0, 0, 0]))
+    cane2 = spline([(0.0, rest), (0.08, draw2), (ATTACK_HITS["cane2"], thrust2, "stop"), (0.22, thrust2, "stop"),
+                    (ATTACKS["cane2"], rest)])
+
+    # 3, the finisher: a two-handed swing like a batter's, the right hand above the left on the shaft: wound up by its
+    # right shoulder, the cane pointing up and back, then swung round through the front at chest height (the hit),
+    # the whole body turning with it, and on toward its left shoulder, the right hand letting go as a batter's does
+    load3 = offset(rest, {"body": {"rotation": [-2, 24, 0]}, "head": {"rotation": [-10, -20, 0]},
+                          "root": {"rotation": [0, 10, 0], "position": [0, 0.5, 0.4]},
+                          "right_leg": {"rotation": [-6, 0, 0]}, "left_leg": {"rotation": [6, 0, 0]},
+                          "scarf_end_right": {"rotation": [-6, 0, 6]}})
+    load3 = hold_cane(bones, load3, (-4.0, 19.0, -3.0), (-0.45, 0.6, 0.66), arm=([-70, 0, 40], -70, [0, 0, 0]),
+                      right_on=2.4, right_arm=([-40, 0, 20], -90, [0, 0, 0]))
+    swing3 = offset(rest, {"body": {"rotation": [8, -12, 0]}, "head": {"rotation": [-16, 10, 0]},
+                           "root": {"rotation": [0, -4, 0], "position": [0, -0.8, -1.2]},
+                           "right_leg": {"rotation": [8, 0, 0]}, "left_leg": {"rotation": [-18, 0, 0]},
+                           "left_shin": {"rotation": [14, 0, 0]},
+                           "right_coat": {"rotation": [6, 0, 0]}, "left_coat": {"rotation": [-12, 0, 0]},
+                           "hat": {"rotation": [-5, 0, 0], "position": [0, 0.35, 0]}})
+    swing3 = hold_cane(bones, swing3, (-0.5, 18.5, -5.5), (0.45, 0.0, -0.9), arm=([-80, 0, 20], -50, [0, 0, 0]),
+                       right_on=2.2, right_arm=([-80, 0, -20], -40, [0, 0, 0]))
+    after3 = offset(rest, {"body": {"rotation": [6, -30, 0]}, "head": {"rotation": [-10, 16, 0]},
+                           "right_arm": {"rotation": [-45, 0, -25]}, "right_forearm": {"rotation": [-35, 0, 0]},
+                           "root": {"rotation": [0, -12, 0], "position": [0, -0.4, -0.8]},
+                           "right_leg": {"rotation": [10, 0, 0]}, "left_leg": {"rotation": [-10, 0, 0]},
+                           "right_coat": {"rotation": [4, 0, 0]}, "left_coat": {"rotation": [-6, 0, 0]},
+                           "scarf_end_right": {"rotation": [8, 0, -6]}, "scarf_end_left": {"rotation": [6, 0, -4]}})
+    after3 = hold_cane(bones, after3, (4.5, 20.0, -5.0), (0.8, 0.3, 0.35), arm=([-60, 0, -10], -60, [0, 0, 0]))
+    cane3 = spline([(0.0, rest), (0.14, load3), (ATTACK_HITS["cane3"], swing3), (0.33, after3, "stop"),
+                    (ATTACKS["cane3"], rest)])
+    attacks = {"cane1": cane1, "cane2": cane2, "cane3": cane3}
 
     # ---- unsummon (held at the end): it bows, the right hand across its chest, the hat tipped, and sinks back in.
     bowed = offset(stance, {
@@ -1795,16 +1955,25 @@ def build_poses(bones):
                   [("right_arm", 0), ("right_arm", 1), ("right_arm", 2), ("right_forearm", 0), ("right_hand", 0)],
                   [("right_hand", (-6.0, 13.5, 0.0), on_shaft, 1.0)])
     # the hand stays out of the hat all through the tip (between the solved keys too)
-    worst = (0.0, None)
-    for when in [k * 0.025 for k in range(round(1.6 / 0.025) + 1)] + \
-                [IDLE_LENGTH - 1.6 + k * 0.025 for k in range(round(1.6 / 0.025) + 1)]:
+    worst = (-1.0, "")
+    for when in [T - 0.1 + k * 0.025 for k in range(round(3.0 / 0.025) + 1)]:
         worst = max(worst, (hat_overlap(geo_preview._bone_matrices(bones, idle(when)))[0], f"idle {when:.3f} s"))
-    for k in range(17):
-        when = SUMMON_LENGTH * k / 16
-        worst = max(worst, (hat_overlap(geo_preview._bone_matrices(bones, summon(when)))[0], f"summon {when:.3f} s"))
+    for name, fn, length in (("summon", summon, SUMMON_LENGTH), ("greet", greet, GREET_LENGTH)):
+        for k in range(round(length / 0.025) + 1):
+            when = length * k / round(length / 0.025)
+            worst = max(worst, (hat_overlap(geo_preview._bone_matrices(bones, fn(when)))[0], f"{name} {when:.3f} s"))
     assert worst[0] < 0.15, ("the hand goes into the hat during the tip", worst)
     print(f"hat tip: the hand stays out of the hat (deepest {worst[0]:.2f} px, {worst[1]})")
-    return {"stance": stance, "idle": idle, "summon": summon, "unsummon": unsummon, "block": guard}
+    # and the arms and the cane stay out of the hat and the head all through every blow
+    for name, fn in attacks.items():
+        worst = (-1.0, 0.0)
+        for k in range(round(ATTACKS[name] / 0.0125) + 1):
+            when = k * 0.0125
+            worst = max(worst, (hat_overlap(geo_preview._bone_matrices(bones, fn(when)), EVERYTHING)[0], when))
+        assert worst[0] < 0.15, (name + ": an arm or the cane goes into the hat or the head", worst)
+        print(f"{name}: the arms and the cane stay out of the hat (deepest {worst[0]:.2f} px, at {worst[1]:.4f} s)")
+    return {"stance": stance, "idle": idle, "summon": summon, "greet": greet, "unsummon": unsummon, "block": guard,
+            "attacks": attacks}
 
 
 def time_key(t):
@@ -1859,23 +2028,30 @@ def build_animation(poses):
     def same(a, b, what):
         worst = max(abs(x - y) for bone in a for ch in a[bone] for x, y in zip(a[bone][ch], b[bone][ch]))
         assert worst < 1e-6, (what, worst)
-    same(poses["summon"](SUMMON_LENGTH), poses["idle"](0.0), "the summon doesn't end on the idle's first frame")
+    same(poses["summon"](SUMMON_LENGTH), poses["greet"](0.0), "the summon doesn't end on the greet's first frame")
+    same(poses["greet"](GREET_LENGTH), poses["idle"](0.0), "the greet doesn't end on the idle's first frame")
     same(poses["idle"](IDLE_LENGTH), poses["idle"](0.0), "the idle doesn't loop")
     same(poses["unsummon"](0.0), poses["stance"], "the unsummon doesn't start from the stance")
+    for name, fn in poses["attacks"].items():
+        same(fn(0.0), poses["idle"](0.0), name + " doesn't start on the idle's first frame")
+        same(fn(ATTACKS[name]), poses["idle"](0.0), name + " doesn't end on the idle's first frame")
     block = poses["block"]
-    return {
-        "format_version": "1.8.0",
-        "animations": {
-            "animation." + NAME + ".summon": {"loop": False, "animation_length": SUMMON_LENGTH,
-                                             "bones": keyframes(poses["summon"], SUMMON_LENGTH)},
-            "animation." + NAME + ".idle": {"loop": True, "animation_length": IDLE_LENGTH,
-                                           "bones": keyframes(poses["idle"], IDLE_LENGTH, IDLE_STEP)},
-            "animation." + NAME + ".unsummon": {"loop": "hold_on_last_frame", "animation_length": UNSUMMON_LENGTH,
-                                               "bones": keyframes(poses["unsummon"], UNSUMMON_LENGTH)},
-            "animation." + NAME + ".block": {"loop": True, "animation_length": 1.0,
-                                            "bones": keyframes(lambda t: block, 1.0, 1.0)},
-        },
+    animations = {
+        "animation." + NAME + ".summon": {"loop": False, "animation_length": SUMMON_LENGTH,
+                                         "bones": keyframes(poses["summon"], SUMMON_LENGTH)},
+        "animation." + NAME + ".greet": {"loop": False, "animation_length": GREET_LENGTH,
+                                        "bones": keyframes(poses["greet"], GREET_LENGTH)},
+        "animation." + NAME + ".idle": {"loop": True, "animation_length": IDLE_LENGTH,
+                                       "bones": keyframes(poses["idle"], IDLE_LENGTH, IDLE_STEP)},
+        "animation." + NAME + ".unsummon": {"loop": "hold_on_last_frame", "animation_length": UNSUMMON_LENGTH,
+                                           "bones": keyframes(poses["unsummon"], UNSUMMON_LENGTH)},
+        "animation." + NAME + ".block": {"loop": True, "animation_length": 1.0,
+                                        "bones": keyframes(lambda t: block, 1.0, 1.0)},
     }
+    for name, fn in poses["attacks"].items():
+        animations["animation." + NAME + "." + name] = {"loop": False, "animation_length": ATTACKS[name],
+                                                        "bones": keyframes(fn, ATTACKS[name], 0.0125)}
+    return {"format_version": "1.8.0", "animations": animations}
 
 
 # ------------------------------------------------------------------ main
@@ -1961,11 +2137,12 @@ def main():
             rows.append(geo_preview.contact_sheet(images, [f"{label} ({yaw})" for _, label in frames]))
         return stack(rows)
     idle = poses["idle"]
-    sheet([(idle(0.0), "idle 0 s: tipping"), (idle(0.85), "lets go"), (idle(3.0), "standing"),
-           (idle(CANE_TAP_AT + 0.4), "lifts the cane"), (idle(CANE_TAP_AT + 0.55), "taps it"),
-           (idle(IDLE_LENGTH - 0.95), "hand coming up")], (25, -40)).save(os.path.join(PREVIEW_DIR, "idle.png"))
-    tip_frames = [(idle(IDLE_LENGTH - 0.95), "coming up"), (idle(IDLE_LENGTH - 0.55), "takes the brim"),
-                  (idle(0.0), "tips it"), (idle(0.85), "lets go")]
+    T = HAT_TIP_AT
+    sheet([(idle(0.0), "idle 0 s"), (idle(CANE_TAP_AT + 0.4), "lifts the cane"), (idle(CANE_TAP_AT + 0.55), "taps it"),
+           (idle(T + 0.55), "hand coming up"), (idle(T + 1.4), "tips the hat"), (idle(T + 2.2), "lowers the hand")],
+          (25, -40)).save(os.path.join(PREVIEW_DIR, "idle.png"))
+    tip_frames = [(idle(T + 0.55), "coming up"), (idle(T + 0.95), "takes the brim"), (idle(T + 1.4), "tips it"),
+                  (idle(T + 1.9), "lets go")]
     rows = []
     for yaw in (0, -45, -90, -150):
         images = [render(GEO_OUT, TEX_OUT, yaw, pose=pose, px_per_block=380, size=(300, 300), focus_y=1.75)
@@ -1973,8 +2150,16 @@ def main():
         rows.append(geo_preview.contact_sheet(images, [f"{label} ({yaw})" for _, label in tip_frames]))
     stack(rows).save(os.path.join(PREVIEW_DIR, "hat_tip.png"))
     summon, unsummon = poses["summon"], poses["unsummon"]
-    sheet([(summon(t), f"summon {t:.2f} s") for t in (0.0, 0.1, 0.2, 0.3, 0.4)], (25,)).save(
+    greet = poses["greet"]
+    sheet([(summon(t), f"summon {t:.2f} s") for t in (0.0, 0.1, 0.2, 0.3, 0.4)]
+          + [(greet(t), f"greet {t:.2f} s") for t in (0.6, 1.0, GREET_LENGTH)], (25,)).save(
         os.path.join(PREVIEW_DIR, "summon.png"))
+    for name, fn in poses["attacks"].items():
+        hit = ATTACK_HITS[name]
+        times = sorted({0.0, round(hit * 0.55, 3), round(hit * 0.8, 3), hit, round(hit + 0.06, 3),
+                        round(hit + 0.13, 3), round((hit + 0.13 + ATTACKS[name]) / 2, 3)})
+        sheet([(fn(t), f"{t:.3f} s" + (" HIT" if t == hit else "")) for t in times], (20, -50, 110, 180)).save(
+            os.path.join(PREVIEW_DIR, name + ".png"))
     sheet([(unsummon(t), f"unsummon {t:.2f} s") for t in (0.0, 0.1, 0.2, 0.3)], (25,)).save(
         os.path.join(PREVIEW_DIR, "unsummon.png"))
     block = [render(GEO_OUT, TEX_OUT, yaw, pose=poses["block"], px_per_block=150, size=(260, 400))

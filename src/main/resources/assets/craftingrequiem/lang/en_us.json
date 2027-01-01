@@ -278,5 +278,17 @@
   "book.craftingrequiem.moves.every": "Once every %s",
   "book.craftingrequiem.moves.cooldown": "Cooldown: %s",
   "book.craftingrequiem.moves.block_breaker": "Block breaker",
-  "craftingrequiem.configuration.giveStandCompendium": "Give Stand Compendium"
+  "craftingrequiem.configuration.giveStandCompendium": "Give Stand Compendium",
+  "ability.craftingrequiem.cane_strikes": "Cane Strikes",
+  "death.attack.craftingrequiem.wonder_of_u_cane": "%1$s was caned by %2$s's Wonder of U",
+  "death.attack.craftingrequiem.wonder_of_u_cane.player": "%1$s was caned by %2$s's Wonder of U",
+  "subtitles.craftingrequiem.wonder_of_u.cane_swing": "Wonder of U swings its cane",
+  "subtitles.craftingrequiem.wonder_of_u.cane_hit": "Wonder of U's cane hits",
+  "subtitles.craftingrequiem.wonder_of_u.cane_finisher": "Wonder of U's cane cracks",
+  "craftingrequiem.configuration.wonderOfUCaneDamage": "Wonder of U Cane Damage",
+  "craftingrequiem.configuration.wonderOfUCaneCooldownTicks": "Wonder of U Cane Cooldown (ticks)",
+  "craftingrequiem.configuration.wonderOfUCaneFinisherDamage": "Wonder of U Cane Finisher Damage",
+  "craftingrequiem.configuration.wonderOfUCaneFinisherKnockback": "Wonder of U Cane Finisher Knockback",
+  "craftingrequiem.configuration.wonderOfUCaneRestTicks": "Wonder of U Cane Rest (ticks)",
+  "craftingrequiem.configuration.wonderOfUCaneExtraReach": "Wonder of U Cane Extra Reach"
 }

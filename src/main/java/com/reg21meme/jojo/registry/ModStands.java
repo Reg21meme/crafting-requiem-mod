@@ -19,6 +19,7 @@ import com.reg21meme.jojo.stand.madeinheaven.Afterimages;
 import com.reg21meme.jojo.stand.madeinheaven.UniverseReset;
 import com.reg21meme.jojo.stand.madeinheaven.KnifeThrow;
 import com.reg21meme.jojo.stand.madeinheaven.RapidStrikes;
+import com.reg21meme.jojo.stand.wonderofu.CaneStrikes;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.core.Registry;
@@ -80,12 +81,13 @@ public final class ModStands {
                     List.of(AcceleratedTime.PASSIVE, Afterimages.PASSIVE), MADE_IN_HEAVEN_GUARD));
 
     /**
-     * Wonder of U, an S-tier Stand: Satoru Akefu's, in a suit and bowler with a cane. For now only its model and
-     * animations (summon, idle, unsummon, block): no sounds, basic attack, abilities or passive yet, so it has Block
-     * and nothing else (its kit is an idea in FUTURE_STAND_IDEAS.md).
+     * Wonder of U, an S-tier Stand: Satoru Akefu's, in a suit and bowler with a cane. So far Cane Strikes (left click)
+     * and Block; no summon sounds, abilities or passive yet (its kit is an idea in FUTURE_STAND_IDEAS.md). Once out it
+     * finishes tipping its hat (its greeting) before it idles.
      */
     public static final DeferredHolder<StandType, StandType> WONDER_OF_U = STANDS.register("wonder_of_u",
-            () -> new StandType(StandTier.S, ModEntities.WONDER_OF_U));
+            () -> new StandType(StandTier.S, ModEntities.WONDER_OF_U, StandType.Sounds.NONE, CaneStrikes.basicAttack(),
+                    Map.of()).withGreeting("greet"));
 
     public static void register(IEventBus modEventBus) {
         STANDS.register(modEventBus);

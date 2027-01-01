@@ -38,6 +38,8 @@ public final class ModDamageTypes {
      * Block, Epitaph and a hurt cooldown do nothing against it.
      */
     public static final ResourceKey<DamageType> MADE_IN_HEAVEN_UNIVERSE_RESET = key("made_in_heaven_universe_reset");
+    /** Wonder of U's Cane Strikes, all three blows (the finisher too): a Stand attack, which Block stops. */
+    public static final ResourceKey<DamageType> WONDER_OF_U_CANE = key("wonder_of_u_cane");
 
     /** Attacks made by a Stand: Block stops them completely (from the front). */
     public static final TagKey<DamageType> STAND_ATTACK = tag("stand_attack");

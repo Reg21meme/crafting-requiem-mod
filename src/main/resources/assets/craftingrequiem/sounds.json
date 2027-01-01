@@ -430,5 +430,53 @@
     "sounds": [
       "craftingrequiem:made_in_heaven/reset_end_voice1"
     ]
+  },
+  "wonder_of_u.cane_swing1": {
+    "subtitle": "subtitles.craftingrequiem.wonder_of_u.cane_swing",
+    "sounds": [
+      "craftingrequiem:wonder_of_u/cane_swing1"
+    ]
+  },
+  "wonder_of_u.cane_swing2": {
+    "subtitle": "subtitles.craftingrequiem.wonder_of_u.cane_swing",
+    "sounds": [
+      "craftingrequiem:wonder_of_u/cane_swing2"
+    ]
+  },
+  "wonder_of_u.cane_swing3": {
+    "subtitle": "subtitles.craftingrequiem.wonder_of_u.cane_swing",
+    "sounds": [
+      "craftingrequiem:wonder_of_u/cane_swing3"
+    ]
+  },
+  "wonder_of_u.cane_hit1": {
+    "subtitle": "subtitles.craftingrequiem.wonder_of_u.cane_hit",
+    "sounds": [
+      "craftingrequiem:wonder_of_u/cane_hit1"
+    ]
+  },
+  "wonder_of_u.cane_hit2": {
+    "subtitle": "subtitles.craftingrequiem.wonder_of_u.cane_hit",
+    "sounds": [
+      "craftingrequiem:wonder_of_u/cane_hit2"
+    ]
+  },
+  "wonder_of_u.cane_hit3": {
+    "subtitle": "subtitles.craftingrequiem.wonder_of_u.cane_hit",
+    "sounds": [
+      "craftingrequiem:wonder_of_u/cane_hit3"
+    ]
+  },
+  "wonder_of_u.cane_finisher1": {
+    "subtitle": "subtitles.craftingrequiem.wonder_of_u.cane_finisher",
+    "sounds": [
+      "craftingrequiem:wonder_of_u/cane_finisher1"
+    ]
+  },
+  "wonder_of_u.cane_finisher2": {
+    "subtitle": "subtitles.craftingrequiem.wonder_of_u.cane_finisher",
+    "sounds": [
+      "craftingrequiem:wonder_of_u/cane_finisher2"
+    ]
   }
 }

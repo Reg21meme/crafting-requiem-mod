@@ -30,6 +30,8 @@ public final class StandType {
     private final Map<AbilitySlot, StandAbility> abilities;
     private final List<StandPassive> passives;
     private final Guard guard;
+    @Nullable
+    private final String greeting;
 
     /**
      * What plays when the Stand comes out and goes back in (see {@link StandSounds} for who hears what).
@@ -201,6 +203,13 @@ public final class StandType {
     public StandType(StandTier tier, Supplier<? extends EntityType<? extends StandEntity>> entityType,
                      Sounds sounds, @Nullable BasicAttack basicAttack, Map<AbilitySlot, StandAbility> abilities,
                      List<StandPassive> passives, Guard guard) {
+        this(tier, entityType, sounds, basicAttack, abilities, passives, guard, null);
+    }
+
+    private StandType(StandTier tier, Supplier<? extends EntityType<? extends StandEntity>> entityType,
+                      Sounds sounds, @Nullable BasicAttack basicAttack, Map<AbilitySlot, StandAbility> abilities,
+                      List<StandPassive> passives, Guard guard, @Nullable String greeting) {
+        this.greeting = greeting;
         this.passives = List.copyOf(passives);
         this.guard = guard;
         this.tier = tier;
@@ -212,6 +221,21 @@ public final class StandType {
         if (hasSTier && tier.ordinal() < StandTier.A.ordinal()) {
             throw new IllegalArgumentException("only Stands of tier A or higher may have an S-tier ability");
         }
+    }
+
+    /**
+     * This Stand with a greeting: an animation ("animation.&lt;entity&gt;.&lt;greeting&gt;") played once when it
+     * has come out, between its summon and its idle (Wonder of U finishes tipping its hat). Its summon then ends on
+     * the greeting's first frame, and the greeting on the idle's. Anything else it does first (a block, a blow, an
+     * ability) ends it, and it isn't played again until the next summon.
+     */
+    public StandType withGreeting(String greeting) {
+        return new StandType(tier, entityType, sounds, basicAttack, abilities, passives, guard, greeting);
+    }
+
+    /** The animation it plays once after coming out, before its idle, if it has one ({@link #withGreeting}). */
+    public Optional<String> greeting() {
+        return Optional.ofNullable(greeting);
     }
 
     /** The Stand type whose summoned entity has this entity type, if any. */
