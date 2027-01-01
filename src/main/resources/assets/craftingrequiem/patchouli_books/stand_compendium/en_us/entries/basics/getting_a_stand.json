@@ -6,12 +6,12 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "$(thing)Wandering Traders$() sell a $(item)Stand Disc$() for every Stand, and $(item)Empty Discs$(). A disc costs emerald blocks by its Stand's tier, from $(jojo:value:standDiscPriceF) for F up to $(jojo:value:standDiscPriceS) for S.$(br2)Right click a disc to take its Stand in. If you already have one, they swap: your old Stand goes into the disc.",
+      "text": "$(thing)Wandering Traders$() sell a $(item)Stand Disc$() for every Stand, and $(item)Empty Discs$(). A disc costs emerald blocks by its Stand's tier, from $(jojo:value:standDiscPriceF) for F up to $(jojo:value:standDiscPriceS) for S.$(br2)Right click a disc to take its Stand in. If you already have one, they swap and your old Stand goes into the disc.",
       "title": "Getting a Stand"
     },
     {
       "type": "patchouli:text",
-      "text": "An $(item)Empty Disc$() stores your Stand: you no longer have one, and the disc becomes its Stand Disc."
+      "text": "An $(item)Empty Disc$() stores your Stand. You no longer have one, and the disc becomes its Stand Disc."
     },
     {
       "type": "patchouli:crafting",

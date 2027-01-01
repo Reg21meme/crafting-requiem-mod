@@ -267,9 +267,9 @@ BASICS = [
                  "$(thing)Wandering Traders$() sell a $(item)Stand Disc$() for every Stand, and $(item)Empty "
                  "Discs$(). A disc costs emerald blocks by its Stand's tier, from " + cfg("value", "standDiscPriceF")
                  + " for F up to " + cfg("value", "standDiscPriceS") + " for S.$(br2)Right click a disc to take its "
-                 "Stand in. If you already have one, they swap: your old Stand goes into the disc."),
+                 "Stand in. If you already have one, they swap and your old Stand goes into the disc."),
             text(None,
-                 "An $(item)Empty Disc$() stores your Stand: you no longer have one, and the disc becomes its Stand "
+                 "An $(item)Empty Disc$() stores your Stand. You no longer have one, and the disc becomes its Stand "
                  "Disc."),
             {"type": "patchouli:crafting", "recipe": MOD + ":stand_compendium",
              "text": "Lost your Compendium? Make another from a book and an Empty Disc."},
