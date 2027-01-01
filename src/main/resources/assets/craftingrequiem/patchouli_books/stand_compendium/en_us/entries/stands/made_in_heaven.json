@@ -1,7 +1,7 @@
 {
   "name": "Made in Heaven",
   "icon": "craftingrequiem:made_in_heaven_disc",
-  "category": "craftingrequiem:stands",
+  "category": "craftingrequiem:stands_by_number",
   "sortnum": 2,
   "read_by_default": true,
   "flag": "craftingrequiem:had_made_in_heaven",

@@ -147,6 +147,8 @@ public class StandEntity extends Entity implements GeoEntity {
     /** 0 = inside the owner's body, 1 = fully out. */
     private float emerge;
     private float emergeO;
+    /** Client: drawn on a page of the Stand Compendium ({@link #showInBook}). */
+    private boolean inBook;
     // client-side drawing state (see the class comment)
     @Nullable
     private Vec3 renderPos;
@@ -406,10 +408,12 @@ public class StandEntity extends Entity implements GeoEntity {
 
     /**
      * Client: a Stand drawn on a page of the Stand Compendium, never in the world and never ticked: fully out (solid),
-     * with no owner, {@code ticks} old (its animations go by its age: the summon for its first
-     * {@link #SUMMON_TICKS}, then the idle).
+     * with no owner, {@code ticks} old (its idle goes by its age). It starts in its idle at once, with no summon and no
+     * blend in from the model's rest pose: in the world the Stand fades in over those, but on a page they showed as a
+     * flicker as it opened.
      */
     public void showInBook(int ticks) {
+        inBook = true;
         emerge = emergeO = 1f;
         tickCount = ticks;
     }
@@ -643,7 +647,12 @@ public class StandEntity extends Entity implements GeoEntity {
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
         AnimationController<StandEntity> controller =
-                new AnimationController<>(this, CONTROLLER, 2, state -> state.setAndContinue(currentAnimation()));
+                new AnimationController<>(this, CONTROLLER, 2, state -> {
+                    if (inBook) {
+                        state.getController().transitionLength(0); // straight into the idle (see showInBook)
+                    }
+                    return state.setAndContinue(currentAnimation());
+                });
         StandType.forEntity(getType()).flatMap(StandType::basicAttack).ifPresent(attack -> {
             List<String> combo = attack.comboAnimations();
             for (int step = 0; step < combo.size(); step++) {
@@ -670,7 +679,7 @@ public class StandEntity extends Entity implements GeoEntity {
         if (isRetracting()) {
             return unsummonAnimation();
         }
-        if (tickCount < SUMMON_TICKS) {
+        if (tickCount < SUMMON_TICKS && !inBook) {
             return summonAnimation();
         }
         return isBlocking() ? blockAnimation() : idleAnimation();

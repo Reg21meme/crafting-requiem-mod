@@ -1,7 +1,6 @@
 package com.reg21meme.jojo.client.book;
 
 import com.reg21meme.jojo.CraftingRequiem;
-import com.reg21meme.jojo.ModColors;
 import com.reg21meme.jojo.config.ModCommonConfig;
 import com.reg21meme.jojo.item.StandCompendium;
 import com.reg21meme.jojo.registry.ModStands;
@@ -158,16 +157,14 @@ public final class CompendiumClient {
         return number(ticks / 20.0) + " s";
     }
 
-    /** A Stand tier's colour on the book's paper. */
+    /** A Stand tier's colour on the book's paper (S's goes round the rainbow: {@link TierLook#ink}). */
     static int colour(StandTier tier) {
-        return switch (tier) {
-            case F -> ModColors.BOOK_TIER_F;
-            case D -> ModColors.BOOK_TIER_D;
-            case C -> ModColors.BOOK_TIER_C;
-            case B -> ModColors.BOOK_TIER_B;
-            case A -> ModColors.BOOK_TIER_A;
-            case S -> ModColors.BOOK_TIER_S;
-        };
+        return TierLook.ink(tier);
+    }
+
+    /** Whether the player has ever had this Stand (its pages are open), as the server last said. */
+    static boolean hadStand(ResourceLocation stand) {
+        return FLAGS.getOrDefault(stand, false);
     }
 
     /** An ability tier's colour on the book's paper (the same letters, the same colours). */

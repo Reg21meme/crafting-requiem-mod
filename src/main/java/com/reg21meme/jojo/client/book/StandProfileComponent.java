@@ -2,6 +2,7 @@ package com.reg21meme.jojo.client.book;
 
 import com.reg21meme.jojo.ModColors;
 import com.reg21meme.jojo.stand.StandDiscs;
+import com.reg21meme.jojo.stand.StandTier;
 import com.reg21meme.jojo.stand.StandType;
 import java.util.function.UnaryOperator;
 import net.minecraft.ChatFormatting;
@@ -11,9 +12,10 @@ import vazkii.patchouli.api.IComponentRenderContext;
 import vazkii.patchouli.api.IVariable;
 
 /**
- * A Stand's first page in the Stand Compendium: its name (in its tier's colour), its number and tier, its model turning
- * in a frame (drag to turn it), its user and the part of the story it is from. For a Stand the player never had
- * ({@code silhouette}), the same page with its name, tier, user and part hidden and its model a dark silhouette.
+ * A Stand's first page in the Stand Compendium: its name (in its tier's colour), its number and tier (a badge in the
+ * tier's colours, {@link TierLook}), its model turning in a frame (drag to turn it), its user and the part of the story
+ * it is from. For a Stand the player never had ({@code silhouette}), the same page with its name, user and part hidden
+ * and its model a flat black silhouette.
  *
  * <p>From the template's JSON: {@code stand}, {@code user}, {@code part}, and how its model fits the frame:
  * {@code model_scale} (GUI units per block), {@code model_lift} (blocks its feet sit above the frame's bottom) and
@@ -26,6 +28,7 @@ public class StandProfileComponent extends StandPageComponent {
     private static final int USER_Y = 132;
     private static final int PART_Y = 141;
     private static final String UNKNOWN = "???";
+    private static final int TIER_BADGE_HEIGHT = 9;
 
     String user = "#user";
     String part = "#part";
@@ -70,12 +73,21 @@ public class StandProfileComponent extends StandPageComponent {
         graphics.pose().translate(x, y, 0);
         int tierColour = unknown ? ModColors.BOOK_SILHOUETTE : CompendiumClient.colour(type.tier());
         Component name = unknown ? Component.literal(UNKNOWN) : type.displayName();
-        BookDraw.title(graphics, context, name.copy().withStyle(ChatFormatting.BOLD), tierColour);
+        if (!unknown && type.tier() == StandTier.S) { // white would be lost on the paper: white in the rainbow
+            TierLook.outlinedCentred(graphics, name.copy().withStyle(ChatFormatting.BOLD), PAGE_WIDTH / 2f, NAME_Y,
+                    TierLook.letter(StandTier.S), 1f, PAGE_WIDTH);
+            BookDraw.separator(graphics, context, 12);
+        } else {
+            BookDraw.title(graphics, context, name.copy().withStyle(ChatFormatting.BOLD), tierColour);
+        }
         BookDraw.text(graphics, BookDraw.body(Component.translatable("book.craftingrequiem.number", StandDiscs.number(type)), context),
                 2, INFO_Y, ModColors.BOOK_SOFT_TEXT, PAGE_WIDTH / 2f);
-        Component tier = Component.translatable("book.craftingrequiem.tier", unknown ? "?" : type.tier().name());
-        BookDraw.right(graphics, BookDraw.body(tier, context).withStyle(ChatFormatting.BOLD), PAGE_WIDTH - 2, INFO_Y,
-                tierColour, PAGE_WIDTH / 2f);
+        // the tier as a badge in its colours (shown for a Stand never had too: the gallery's tabs show it anyway)
+        Component tier = Component.translatable("book.craftingrequiem.tier", type.tier().name());
+        float badgeWidth = BookDraw.font().width(tier) + 6;
+        float badgeX = PAGE_WIDTH - 1 - badgeWidth;
+        TierLook.panel(graphics, type.tier(), badgeX, INFO_Y - 1, badgeWidth, TIER_BADGE_HEIGHT, 0, null);
+        TierLook.outlinedCentred(graphics, tier, badgeX + badgeWidth / 2f, INFO_Y, TierLook.letter(type.tier()), 1f, badgeWidth);
         graphics.pose().popPose();
 
         if (view != null) {

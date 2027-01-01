@@ -1,0 +1,7 @@
+{
+  "name": "By Number",
+  "description": "Every Stand's pages, by number.",
+  "icon": "craftingrequiem:empty_stand_disc",
+  "parent": "craftingrequiem:stands",
+  "sortnum": 0
+}

@@ -17,8 +17,8 @@ import org.lwjgl.glfw.GLFW;
 import vazkii.patchouli.api.IComponentRenderContext;
 
 /**
- * A Stand drawn on a page of the Stand Compendium, in Patchouli's entity frame: its real model and animations (it comes
- * out with its summon when the page opens, then idles), turning slowly; drag it to turn it. A Stand the player never
+ * A Stand drawn on a page of the Stand Compendium, in Patchouli's entity frame: its real model idling (from the moment
+ * the page opens, with no summon), turning slowly; drag it to turn it. A Stand the player never
  * had is drawn as a flat dark silhouette. A Stand entity of its own, never in the world ({@link StandEntity#showInBook}).
  */
 final class BookStandView {
@@ -55,7 +55,7 @@ final class BookStandView {
         this.pivot = pivot;
     }
 
-    /** The page came into view: a fresh Stand comes out again, facing the reader. */
+    /** The page came into view: a fresh Stand, idling from the start, facing the reader. */
     void onDisplayed(IComponentRenderContext context) {
         stand = null;
         shownAt = context.getTicksInBook();
@@ -89,13 +89,25 @@ final class BookStandView {
             return;
         }
         stand.showInBook(Math.max(0, context.getTicksInBook() - shownAt));
-        stand.setYRot(180f); // facing the reader before the page turns it
-        stand.yRotO = 180f;
+        // the frame's bottom middle, a little above its edge
+        drawModel(graphics, stand, partialTick, frameX + FRAME_SIZE / 2f, frameY + FRAME_SIZE - lift * scale, scale, yaw,
+                pivot, silhouette);
+    }
 
+    /**
+     * Draws a Stand's model with its feet at (x, feetY) in the GUI, {@code scale} GUI units per block, turned
+     * {@code yaw} degrees from facing the reader (round a point {@code pivot} blocks behind its origin), tipped toward
+     * the reader, and as a flat black silhouette if asked. Its age ({@link StandEntity#showInBook}) is the caller's.
+     */
+    static void drawModel(GuiGraphics graphics, StandEntity stand, float partialTick, float x, float feetY, float scale,
+                          float yaw, float pivot, boolean silhouette) {
+        Minecraft mc = Minecraft.getInstance();
+        graphics.flush(); // what is drawn under it first: the silhouette's colour would tint it too
+        stand.setYRot(180f); // facing the reader before the pose turns it
+        stand.yRotO = 180f;
         PoseStack pose = graphics.pose();
         pose.pushPose();
-        // the frame's bottom middle, a little above its edge
-        pose.translate(frameX + FRAME_SIZE / 2f, frameY + FRAME_SIZE - lift * scale, 100);
+        pose.translate(x, feetY, 100);
         pose.scale(scale, scale, -scale);
         pose.mulPose(Axis.ZP.rotationDegrees(180f)); // the GUI's y points down
         pose.mulPose(Axis.XP.rotationDegrees(TILT));
@@ -108,8 +120,7 @@ final class BookStandView {
             int tint = ModColors.BOOK_SILHOUETTE_MODEL;
             RenderSystem.setShaderColor(((tint >> 16) & 0xFF) / 255f, ((tint >> 8) & 0xFF) / 255f, (tint & 0xFF) / 255f, 1f);
         }
-        StandEntity drawn = stand;
-        RenderSystem.runAsFancy(() -> dispatcher.render(drawn, 0, 0, 0, 0f, partialTick, pose, graphics.bufferSource(),
+        RenderSystem.runAsFancy(() -> dispatcher.render(stand, 0, 0, 0, 0f, partialTick, pose, graphics.bufferSource(),
                 LightTexture.FULL_BRIGHT));
         graphics.flush(); // drawn now, while the silhouette's colour is set
         RenderSystem.setShaderColor(1f, 1f, 1f, 1f);

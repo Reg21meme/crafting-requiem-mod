@@ -1,7 +1,7 @@
 {
   "name": "???",
   "icon": "craftingrequiem:empty_stand_disc",
-  "category": "craftingrequiem:stands",
+  "category": "craftingrequiem:stands_by_number",
   "sortnum": 3,
   "read_by_default": true,
   "flag": "!craftingrequiem:had_wonder_of_u",

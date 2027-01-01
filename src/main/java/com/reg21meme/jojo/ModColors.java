@@ -124,13 +124,45 @@ public final class ModColors {
     public static final int OMAMORI_NOT_PROTECTED = 0xFFFF5555;
 
     // ---- The Stand Compendium (a Patchouli book: dark ink on cream paper)
-    /** Each tier's colour on the book's paper: the {@code TIER_*} colours, darkened so they read on cream. */
-    public static final int BOOK_TIER_F = 0xFF6E6E6E;
-    public static final int BOOK_TIER_D = 0xFF2A8A8A;
-    public static final int BOOK_TIER_C = 0xFF2F5FC4;
-    public static final int BOOK_TIER_B = 0xFF7440C2;
-    public static final int BOOK_TIER_A = 0xFFC42A40;
-    public static final int BOOK_TIER_S = 0xFFB07800;
+    /**
+     * The book's tier colours (the user's picks): F blue, D green, C yellow, B orange, A red, S white, cool to hot, and
+     * S "mystical". Each tier's ink on the paper, darkened so it reads on cream (S's ink is {@link #BOOK_PRISM} going
+     * round; this is where it starts).
+     */
+    public static final int BOOK_TIER_F = 0xFF2F6BE0;
+    public static final int BOOK_TIER_D = 0xFF2E9A3A;
+    public static final int BOOK_TIER_C = 0xFFC49300;
+    public static final int BOOK_TIER_B = 0xFFE06A00;
+    public static final int BOOK_TIER_A = 0xFFD4202F;
+    public static final int BOOK_TIER_S = 0xFF8C8CB4;
+    /**
+     * Each tier's anime-style card, badge and banner, like a gacha game's: {light, main, dark}, a gradient from light
+     * (top) to main (bottom) inside a dark border. S is pearl white, with {@link #BOOK_PRISM}'s sheen sweeping across.
+     */
+    public static final int[] BOOK_CARD_F = {0xFF8EC2FF, 0xFF3C82F0, 0xFF163E9A};
+    public static final int[] BOOK_CARD_D = {0xFF9BEF8A, 0xFF3FC04E, 0xFF17702A};
+    public static final int[] BOOK_CARD_C = {0xFFFFF08A, 0xFFFFCC1A, 0xFFA87A00};
+    public static final int[] BOOK_CARD_B = {0xFFFFC78A, 0xFFFF8C1A, 0xFFA84700};
+    public static final int[] BOOK_CARD_A = {0xFFFF8C8C, 0xFFEE2A3E, 0xFF8A0F1E};
+    public static final int[] BOOK_CARD_S = {0xFFFFFFFF, 0xFFE4E6F8, 0xFF8E94C4};
+    /** The "All Stands" tab and banner: the book's purple under bands of every tier's colour. */
+    public static final int[] BOOK_CARD_ALL = {0xFF5A2A7A, 0xFF3A1850, 0xFF1C0A28};
+    /** S tier's rainbow: its ink on the paper goes round it, and its sheen is a band of it. */
+    public static final int[] BOOK_PRISM = {0xFFFF4D6A, 0xFFFF9A3C, 0xFFFFE14D, 0xFF5BE36B, 0xFF4DD2FF, 0xFF6C7BFF, 0xFFC36BFF};
+    /** The cards' diagonal stripes, their S sheen's alpha, their drop shadow, a sparkle. */
+    public static final int BOOK_CARD_STRIPES = 0x30FFFFFF;
+    public static final int BOOK_CARD_SHEEN_ALPHA = 0x90000000;
+    public static final int BOOK_CARD_SHADOW = 0x38000000;
+    public static final int BOOK_CARD_SPARKLE = 0xFFFFFFFF;
+    /** The strip under a card's Stand with its name, and text on the cards (white, outlined black). */
+    public static final int BOOK_CARD_NAME_STRIP = 0xB0140A1C;
+    public static final int BOOK_CARD_TEXT = 0xFFFFFFFF;
+    public static final int BOOK_CARD_TEXT_OUTLINE = 0xFF000000;
+    /** A card or tab under the mouse: its border. A tab not open is dimmed by this. */
+    public static final int BOOK_CARD_HOVER = 0xFFFFFFFF;
+    public static final int BOOK_TAB_DIM = 0x70000000;
+    /** The gallery's empty slot, where a tier has no Stands yet. */
+    public static final int BOOK_EMPTY_SLOT = 0x30705A46;
     /** Small print: a Stand's number, its user, the stat names. */
     public static final int BOOK_SOFT_TEXT = 0xFF6B5B4B;
     /** A Stand you never had: its "???", and its stat card's shape. */

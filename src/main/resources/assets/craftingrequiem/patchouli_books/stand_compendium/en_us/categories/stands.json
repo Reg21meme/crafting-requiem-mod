@@ -1,6 +1,6 @@
 {
   "name": "Stands",
-  "description": "Every Stand, by number. The ones you have never had are only shadows: take one in, and its pages open.",
+  "description": "Every Stand, by tier. The ones you have never had are only shadows: take one in, and its pages open.",
   "icon": "craftingrequiem:empty_stand_disc",
   "sortnum": 1
 }

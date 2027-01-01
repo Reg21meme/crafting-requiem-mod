@@ -9,6 +9,9 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
+import net.minecraft.util.FastColor;
+import net.minecraft.util.Mth;
+import java.util.List;
 import org.joml.Matrix4f;
 import org.joml.Vector2f;
 import vazkii.patchouli.api.IComponentRenderContext;
@@ -94,6 +97,31 @@ final class BookDraw {
         VertexConsumer buffer = graphics.bufferSource().getBuffer(RenderType.gui());
         for (Vector2f corner : new Vector2f[] {a, b, c, d}) {
             buffer.addVertex(matrix, corner.x, corner.y, 0).setColor(colour);
+        }
+    }
+
+    /** A filled convex polygon, corners in order round it. */
+    static void polygon(GuiGraphics graphics, List<Vector2f> corners, int colour) {
+        gradient(graphics, corners, 0f, 1f, colour, colour);
+    }
+
+    /**
+     * A filled convex polygon, its colour going from {@code topColour} at height {@code top} to {@code bottomColour} at
+     * {@code bottom} (drawn as a fan of triangles, each a quad with its last corner twice).
+     */
+    static void gradient(GuiGraphics graphics, List<Vector2f> corners, float top, float bottom, int topColour, int bottomColour) {
+        Matrix4f matrix = graphics.pose().last().pose();
+        VertexConsumer buffer = graphics.bufferSource().getBuffer(RenderType.gui());
+        for (int i = 1; i + 1 < corners.size(); i++) {
+            Vector2f a = corners.get(0);
+            Vector2f b = corners.get(i);
+            Vector2f c = corners.get(i + 1);
+            float cross = (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+            Vector2f[] triangle = cross > 0 ? new Vector2f[] {a, c, b, b} : new Vector2f[] {a, b, c, c};
+            for (Vector2f corner : triangle) {
+                float share = bottom > top ? Mth.clamp((corner.y - top) / (bottom - top), 0f, 1f) : 0f;
+                buffer.addVertex(matrix, corner.x, corner.y, 0).setColor(FastColor.ARGB32.lerp(share, topColour, bottomColour));
+            }
         }
     }
 

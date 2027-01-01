@@ -1,0 +1,13 @@
+{
+  "components": [
+    {
+      "type": "patchouli:custom",
+      "class": "com.reg21meme.jojo.client.book.StandGalleryComponent",
+      "x": 0,
+      "y": 0,
+      "tier": "#tier",
+      "page": "#page",
+      "busts": "#busts"
+    }
+  ]
+}

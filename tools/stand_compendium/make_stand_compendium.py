@@ -33,6 +33,7 @@ ASSETS = os.path.join(RESOURCES, "assets", "craftingrequiem")
 BOOK_JSON = os.path.join(RESOURCES, "data", "craftingrequiem", "patchouli_books", "stand_compendium", "book.json")
 CONTENT = os.path.join(ASSETS, "patchouli_books", "stand_compendium", "en_us")
 ICON_OUT = os.path.join(ASSETS, "textures", "item", "stand_compendium.png")
+TIER_ICON = "textures/gui/stand_compendium/tier_%s.png"  # the gallery's entries' icons
 ITEM_MODEL_OUT = os.path.join(ASSETS, "models", "item", "stand_compendium.json")
 PREVIEW_DIR = os.path.join(ROOT, "previews", "stand_compendium")
 
@@ -71,9 +72,12 @@ def text(title, body):
 
 
 # ---------------------------------------------------------------- the Stands, in ModStands' order (their numbers)
-# stats: Power, Speed, Range, Durability, Precision, Potential, as on the original story's stat cards (A..E, ? or ∞).
-# model: how its model fits Patchouli's entity frame (106x106): GUI units per block, blocks its feet sit above the
-# frame's bottom, blocks behind its origin it turns round (a model that sits back from its origin, like Made in Heaven).
+# tier: its Stand tier, as in ModStands (the game checks). stats: Power, Speed, Range, Durability, Precision, Potential,
+# as on the original story's stat cards (A..E, ? or ∞). model: how its model fits Patchouli's entity frame (106x106):
+# GUI units per block, blocks its feet sit above the frame's bottom, blocks behind its origin it turns round (a model
+# that sits back from its origin, like Made in Heaven). bust: the heights (blocks, before the 0.9375 Stands are drawn
+# at) its gallery card shows, from its chest to just over its head, and how far right (blocks) to move it so its head
+# sits in the middle of the card (Made in Heaven's rider is ahead of its middle).
 STANDS = [
     {
         "id": "king_crimson",
@@ -83,7 +87,9 @@ STANDS = [
         "stats": "A,A,E,?,?,?",
         "basic_attack": "chop",
         "basic_attack_tier": "C",
+        "tier": "A",
         "model": {"scale": 46, "lift": 0.08, "pivot": 0.0},
+        "bust": (0.9, 2.02),
         "pages": [
             text("Chop",
                  key("basic_attack") + " with an empty hand while King Crimson is out. It swipes at what you aim at, "
@@ -142,7 +148,9 @@ STANDS = [
         "stats": "B,\u221e,\u221e,A,C,A",
         "basic_attack": "rapid_strikes",
         "basic_attack_tier": "C",
+        "tier": "S",
         "model": {"scale": 38, "lift": 0.08, "pivot": 0.47},
+        "bust": (1.2, 2.75, -0.3),
         "pages": [
             text("Accelerated Time",
                  "$(l)Passive$()$(br2)While you have Made in Heaven, out or put away, you move "
@@ -211,7 +219,9 @@ STANDS = [
         "stats": "?,?,A,A,?,?",
         "basic_attack": "",
         "basic_attack_tier": "C",
+        "tier": "S",
         "model": {"scale": 44, "lift": 0.08, "pivot": 0.0},
+        "bust": (0.95, 2.3),
         "pages": [
             text("In the Game",
                  "Wonder of U's powers aren't in the game yet.$(br2)For now it comes out when you call it, stands "
@@ -330,6 +340,23 @@ BASICS = [
 ]
 
 
+# ---------------------------------------------------------------- the gallery (client/book/StandGalleryComponent)
+# Its tabs, in order: all of them, then each tier from the top (StandGalleryComponent.TABS).
+TABS = ["all", "s", "a", "b", "c", "d", "f"]
+CARDS_PER_PAGE = 6
+
+
+def gallery_pages(tab):
+    """A tab's pages: its cover, then its cards, six a page (at least one page, empty for a tier with none yet)."""
+    count = sum(1 for stand in STANDS if tab == "all" or stand["tier"].lower() == tab)
+    busts = ";".join("%s:%s=%s,%s,%s,%s" % (MOD, stand["id"], stand["bust"][0], stand["bust"][1], stand["model"]["pivot"],
+                                            stand["bust"][2] if len(stand["bust"]) > 2 else 0) for stand in STANDS)
+    pages = [{"type": MOD + ":stand_gallery", "tier": tab, "page": "cover", "busts": busts}]
+    for page in range(max(1, -(-count // CARDS_PER_PAGE))):
+        pages.append({"type": MOD + ":stand_gallery", "tier": tab, "page": str(page), "busts": busts})
+    return pages
+
+
 # ---------------------------------------------------------------- JSON
 def stand_pages(stand, silhouette):
     """A Stand's pages: its profile, then (once known) its stat card, moves, move pages and facts."""
@@ -396,11 +423,27 @@ def write_book():
     })
     write_json(os.path.join(CONTENT, "categories", "stands.json"), {
         "name": "Stands",
-        "description": "Every Stand, by number. The ones you have never had are only shadows: take one in, and its "
+        "description": "Every Stand, by tier. The ones you have never had are only shadows: take one in, and its "
                        "pages open.",
         "icon": MOD + ":empty_stand_disc",
         "sortnum": 1,
     })
+    write_json(os.path.join(CONTENT, "categories", "stands_by_number.json"), {
+        "name": "By Number",
+        "description": "Every Stand's pages, by number.",
+        "icon": MOD + ":empty_stand_disc",
+        "parent": MOD + ":stands",
+        "sortnum": 0,
+    })
+    for sortnum, tab in enumerate(TABS):
+        write_json(os.path.join(CONTENT, "entries", "gallery", tab + ".json"), {
+            "name": "All Stands" if tab == "all" else "%s Tier" % tab.upper(),
+            "icon": "%s:%s" % (MOD, TIER_ICON % tab),
+            "category": MOD + ":stands",
+            "sortnum": sortnum,
+            "read_by_default": True,
+            "pages": gallery_pages(tab),
+        })
     for sortnum, basic in enumerate(BASICS):
         write_json(os.path.join(CONTENT, "entries", "basics", basic["id"] + ".json"), {
             "name": basic["name"],
@@ -415,7 +458,7 @@ def write_book():
         write_json(os.path.join(CONTENT, "entries", "stands", stand["id"] + ".json"), {
             "name": stand["name"],
             "icon": "%s:%s_disc" % (MOD, stand["id"]),
-            "category": MOD + ":stands",
+            "category": MOD + ":stands_by_number",
             "sortnum": number,
             "read_by_default": True,
             "flag": flag,
@@ -424,7 +467,7 @@ def write_book():
         write_json(os.path.join(CONTENT, "entries", "stands", stand["id"] + "_unknown.json"), {
             "name": "???",
             "icon": MOD + ":empty_stand_disc",
-            "category": MOD + ":stands",
+            "category": MOD + ":stands_by_number",
             "sortnum": number,
             "read_by_default": True,
             "flag": "!" + flag,
@@ -436,6 +479,8 @@ def write_book():
         "StandStatsComponent", stand=1, stats=1, silhouette=1))
     write_json(os.path.join(CONTENT, "templates", "stand_moves.json"), template(
         "StandMovesComponent", stand=1, basic_attack=1, basic_attack_tier=1))
+    write_json(os.path.join(CONTENT, "templates", "stand_gallery.json"), template(
+        "StandGalleryComponent", tier=1, page=1, busts=1))
     longest = max((len(p.get("text", "")), p.get("title") or "") for s in STANDS + BASICS for p in s["pages"]
                   if isinstance(p, dict))
     print("longest page: %d characters (%s)" % longest)
@@ -496,9 +541,92 @@ def write_icon():
     preview.save(os.path.join(PREVIEW_DIR, "icon.png"))
 
 
+# ---------------------------------------------------------------- the gallery's tier icons
+# Each tier's {light, main, dark}: ModColors.BOOK_CARD_* (must match), and S's rainbow (BOOK_PRISM).
+CARD_COLOURS = {
+    "f": (0x8EC2FF, 0x3C82F0, 0x163E9A),
+    "d": (0x9BEF8A, 0x3FC04E, 0x17702A),
+    "c": (0xFFF08A, 0xFFCC1A, 0xA87A00),
+    "b": (0xFFC78A, 0xFF8C1A, 0xA84700),
+    "a": (0xFF8C8C, 0xEE2A3E, 0x8A0F1E),
+    "s": (0xFFFFFF, 0xE4E6F8, 0x8E94C4),
+    "all": (0x5A2A7A, 0x3A1850, 0x1C0A28),
+}
+PRISM = [0xFF4D6A, 0xFF9A3C, 0xFFE14D, 0x5BE36B, 0x4DD2FF, 0x6C7BFF, 0xC36BFF]
+GLYPHS = {
+    "s": [".###.", "#...#", "#....", ".###.", "....#", "#...#", ".###."],
+    "a": [".###.", "#...#", "#...#", "#####", "#...#", "#...#", "#...#"],
+    "b": ["####.", "#...#", "#...#", "####.", "#...#", "#...#", "####."],
+    "c": [".###.", "#...#", "#....", "#....", "#....", "#...#", ".###."],
+    "d": ["####.", "#...#", "#...#", "#...#", "#...#", "#...#", "####."],
+    "f": ["#####", "#....", "#....", "####.", "#....", "#....", "#...."],
+    "all": ["...#...", "..###..", "#######", ".#####.", "..###..", ".##.##.", ".#...#."],  # a star
+}
+
+
+def rgb(colour):
+    return ((colour >> 16) & 0xFF, (colour >> 8) & 0xFF, colour & 0xFF)
+
+
+def mix(a, b, t):
+    return tuple(round(a[i] + (b[i] - a[i]) * t) for i in range(3))
+
+
+def tier_icon(tab):
+    """A tab's 16x16 badge: a rounded box in its colours, striped, its letter (a star for all) in white, outlined."""
+    light, main, dark = (rgb(c) for c in CARD_COLOURS[tab])
+    image = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    for y in range(1, 15):
+        for x in range(1, 15):
+            corner = (x in (1, 14)) and (y in (1, 14))
+            if corner:
+                continue
+            edge = x in (1, 14) or y in (1, 14) or ((x in (2, 13)) and (y in (2, 13)))
+            if edge:
+                colour = dark
+            else:
+                colour = mix(light, main, (y - 2) / 11)
+                if tab == "all":
+                    band = ((x + y) // 3) % 6
+                    colour = mix(colour, rgb(CARD_COLOURS["fdcbas"[band]][1]), 0.75)
+                elif (x + y) % 5 == 0:
+                    colour = mix(colour, (255, 255, 255), 0.3)
+                if tab == "s" and 11 <= x + y <= 17:
+                    colour = mix(colour, rgb(PRISM[(x + y - 11) % len(PRISM)]), 0.55)
+            image.putpixel((x, y), colour + (255,))
+    glyph = GLYPHS[tab]
+    width = len(glyph[0])
+    left = (16 - width) // 2
+    top = 4
+    filled = {(left + gx, top + gy) for gy, row in enumerate(glyph) for gx, ch in enumerate(row) if ch == "#"}
+    outline = {(px + dx, py + dy) for px, py in filled for dx in (-1, 0, 1) for dy in (-1, 0, 1)} - filled
+    for px, py in outline:
+        if 1 <= px <= 14 and 1 <= py <= 14:
+            image.putpixel((px, py), (20, 10, 28, 255))
+    for px, py in filled:
+        image.putpixel((px, py), (255, 255, 255, 255))
+    return image
+
+
+def write_tier_icons():
+    icons = []
+    for tab in TABS:
+        icon = tier_icon(tab)
+        path = os.path.join(ASSETS, *(TIER_ICON % tab).split("/"))
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        icon.save(path)
+        icons.append(icon)
+    preview = Image.new("RGBA", (len(icons) * 136 + 8, 144), (238, 228, 200, 255))
+    for i, icon in enumerate(icons):
+        preview.alpha_composite(icon.resize((128, 128), Image.NEAREST), (8 + i * 136, 8))
+    os.makedirs(PREVIEW_DIR, exist_ok=True)
+    preview.save(os.path.join(PREVIEW_DIR, "tier_icons.png"))
+
+
 def main():
     write_book()
     write_icon()
+    write_tier_icons()
     for path in (BOOK_JSON, CONTENT, ICON_OUT, ITEM_MODEL_OUT, os.path.join(PREVIEW_DIR, "icon.png")):
         print("wrote", os.path.relpath(path, ROOT))
 

@@ -101,6 +101,11 @@ neoForge {
             programArguments.addAll '--quickPlaySingleplayer', 'CR Screenshots', '--width', '1280', '--height', '720'
             systemProperty 'craftingrequiem.screenshotTour', 'true'
             systemProperty 'craftingrequiem.tourStages', providers.gradleProperty('tour').getOrElse('')
+            // -PtourDir=run-tour plays it in a folder of its own (with a copy of run/options.txt), so it can run while
+            // the game is open in run/ (which may have the tour's world open)
+            if (providers.gradleProperty('tourDir').isPresent()) {
+                gameDirectory = project.file(providers.gradleProperty('tourDir').get())
+            }
         }
 
         data {
@@ -216,13 +221,20 @@ idea {
 }
 
 // The screenshot tour plays in a fresh copy of the dev world, so the real one is never touched.
+def tourDir = providers.gradleProperty('tourDir').getOrElse('run')
 def clearTourScreenshots = tasks.register('clearTourScreenshots', Delete) {
-    delete fileTree('run/screenshots') { include 'tour_*.png' }
+    delete fileTree("${tourDir}/screenshots") { include 'tour_*.png' }
+}
+def prepareTourOptions = tasks.register('prepareTourOptions', Copy) {
+    // the same GUI scale and settings as the game's, in a tour folder of its own
+    onlyIf { tourDir != 'run' }
+    from 'run/options.txt'
+    into tourDir
 }
 def prepareScreenshotWorld = tasks.register('prepareScreenshotWorld', Sync) {
-    dependsOn clearTourScreenshots
+    dependsOn clearTourScreenshots, prepareTourOptions
     from 'run/saves/New World'
-    into 'run/saves/CR Screenshots'
+    into "${tourDir}/saves/CR Screenshots"
     exclude 'session.lock'
     // the last tour changed the copy while Gradle wasn't looking, so it can't tell the copy is stale: always copy
     outputs.upToDateWhen { false }

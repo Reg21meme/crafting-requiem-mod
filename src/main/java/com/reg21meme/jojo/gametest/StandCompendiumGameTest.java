@@ -100,6 +100,21 @@ public class StandCompendiumGameTest {
             }
             helper.assertTrue(hasMoves, stand + " has no moves page" + hint);
         }
+        // the gallery: a tab for all and for every tier, each with enough pages of cards for its Stands, and every Stand
+        // framed for its card
+        for (String tab : List.of("all", "s", "a", "b", "c", "d", "f")) {
+            JsonObject gallery = readJson(helper, BOOK + "entries/gallery/" + tab + ".json");
+            long stands = ModStands.REGISTRY.stream().filter(type -> tab.equals("all")
+                    || type.tier().name().equalsIgnoreCase(tab)).count();
+            var pages = gallery.getAsJsonArray("pages");
+            int cardPages = pages.size() - 1;
+            helper.assertTrue(cardPages >= Math.max(1, (stands + 5) / 6), "the " + tab + " tab has " + cardPages
+                    + " pages of cards for " + stands + " Stands (a Stand's tier in STANDS, tools/stand_compendium/make_stand_compendium.py, is wrong?)");
+            String busts = pages.get(0).getAsJsonObject().get("busts").getAsString();
+            for (StandType type : ModStands.REGISTRY) {
+                helper.assertTrue(busts.contains(type.id() + "="), type.id() + " has no card framing (bust) in the gallery");
+            }
+        }
         helper.assertTrue(lang.has("item." + CraftingRequiem.MODID + ".stand_compendium") && lang.has("book." + CraftingRequiem.MODID + ".landing"),
                 "en_us.json has no name or landing text for the Stand Compendium");
         helper.assertTrue(exists("/assets/" + CraftingRequiem.MODID + "/models/item/stand_compendium.json")

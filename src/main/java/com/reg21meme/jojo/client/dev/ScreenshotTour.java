@@ -107,7 +107,7 @@ final class ScreenshotTour {
             new Stage("dummy", 742, 820),
             new Stage("discs", 820, 880),
             new Stage("omamori", 880, 972),
-            new Stage("book", 972, 1108));
+            new Stage("book", 972, 1118));
     private static final Set<String> CHOSEN = chosenStages();
 
     private static int tick = -1;
@@ -425,36 +425,37 @@ final class ScreenshotTour {
                         + dummy.getHealth() + ", armor " + dummy.getArmorValue())));
             }
             // the Stand Compendium: King Crimson and Made in Heaven had, Wonder of U not yet (a "???" silhouette),
-            // then had too
+            // then had too; the gallery's tabs (all, S, and C with no Stands yet) before and after
             case 972 -> bookSetUp(mc, false);
             case 980 -> PatchouliAPI.get().openBookGUI(StandCompendium.BOOK_ID);
             case 990 -> shot(mc, "87_book_landing");
             case 992 -> openBookCategory("stands");
             case 1000 -> shot(mc, "88_book_stands");
-            case 1002 -> openBookEntry("stands/king_crimson", 0);
-            case 1012 -> shot(mc, "89_book_king_crimson_profile");
-            case 1014 -> openBookEntry("stands/king_crimson", 2);
-            case 1020 -> shot(mc, "90_book_king_crimson_moves");
-            case 1022 -> openBookEntry("stands/king_crimson", 12);
-            case 1028 -> shot(mc, "91_book_king_crimson_facts");
-            case 1030 -> openBookEntry("stands/made_in_heaven", 0);
-            case 1040 -> shot(mc, "92_book_made_in_heaven_profile");
-            case 1042 -> openBookEntry("stands/made_in_heaven", 2);
-            case 1048 -> shot(mc, "93_book_made_in_heaven_moves");
-            case 1050 -> openBookEntry("stands/wonder_of_u_unknown", 0);
-            case 1060 -> shot(mc, "94_book_wonder_of_u_unknown");
-            case 1062 -> bookSetUp(mc, true);
-            case 1070 -> openBookEntry("stands/wonder_of_u", 0);
-            case 1080 -> shot(mc, "95_book_wonder_of_u_profile");
-            case 1082 -> openBookEntry("stands/wonder_of_u", 2);
-            case 1088 -> shot(mc, "96_book_wonder_of_u_moves");
-            case 1090 -> openBookEntry("basics/controls", 0);
-            case 1096 -> shot(mc, "97_book_controls");
-            case 1098 -> openBookEntry("basics/getting_a_stand", 2);
-            case 1104 -> shot(mc, "98_book_recipe");
-            case 1106 -> mc.setScreen(null);
-            case 1108 -> LOGGER.info("Screenshot tour: done");
-            case 1110 -> mc.stop();
+            case 1002 -> openBookEntry("gallery/all", 0);
+            case 1003 -> shot(mc, "89a_book_gallery_all_opening"); // the first frames: already idling, no summon
+            case 1014 -> shot(mc, "89_book_gallery_all");
+            case 1016 -> openBookEntry("gallery/s", 0);
+            case 1028 -> shot(mc, "90_book_gallery_s");
+            case 1030 -> openBookEntry("gallery/c", 0);
+            case 1036 -> shot(mc, "91_book_gallery_c");
+            case 1038 -> openBookEntry("stands/king_crimson", 0);
+            case 1039 -> shot(mc, "92a_book_king_crimson_opening");
+            case 1048 -> shot(mc, "92_book_king_crimson_profile");
+            case 1050 -> openBookEntry("stands/king_crimson", 2);
+            case 1056 -> shot(mc, "93_book_king_crimson_moves");
+            case 1058 -> openBookEntry("stands/made_in_heaven", 0);
+            case 1059 -> shot(mc, "94a_book_made_in_heaven_opening");
+            case 1068 -> shot(mc, "94_book_made_in_heaven_profile");
+            case 1070 -> openBookEntry("stands/wonder_of_u_unknown", 0);
+            case 1080 -> shot(mc, "95_book_wonder_of_u_unknown");
+            case 1082 -> bookSetUp(mc, true);
+            case 1090 -> openBookEntry("gallery/s", 0);
+            case 1102 -> shot(mc, "96_book_gallery_s_all_had");
+            case 1104 -> openBookEntry("stands/wonder_of_u", 0);
+            case 1114 -> shot(mc, "97_book_wonder_of_u_profile");
+            case 1116 -> mc.setScreen(null);
+            case 1118 -> LOGGER.info("Screenshot tour: done");
+            case 1120 -> mc.stop();
             default -> {}
         }
     }
