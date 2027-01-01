@@ -3,9 +3,7 @@ package com.reg21meme.jojo.item;
 import com.reg21meme.jojo.stand.StandDiscs;
 import com.reg21meme.jojo.stand.StandManager;
 import com.reg21meme.jojo.stand.StandType;
-import java.util.List;
 import java.util.Optional;
-import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.stats.Stats;
@@ -14,7 +12,6 @@ import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 
 /**
@@ -41,10 +38,5 @@ public class EmptyStandDiscItem extends Item {
         player.awardStat(Stats.ITEM_USED.get(this));
         player.displayClientMessage(Component.translatable("message.craftingrequiem.disc.stored", current.get().displayName()), true);
         return InteractionResultHolder.success(StandDiscs.turnInto(stack, player, StandDiscs.disc(current.get())));
-    }
-
-    @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
-        tooltip.add(Component.translatable("item.craftingrequiem.empty_stand_disc.use").withStyle(ChatFormatting.DARK_GRAY));
     }
 }
