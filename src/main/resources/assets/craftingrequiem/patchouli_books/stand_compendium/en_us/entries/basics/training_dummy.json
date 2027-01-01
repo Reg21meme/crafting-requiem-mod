@@ -2,7 +2,7 @@
   "name": "Training Dummy",
   "icon": "craftingrequiem:training_dummy",
   "category": "craftingrequiem:basics",
-  "sortnum": 4,
+  "sortnum": 3,
   "pages": [
     {
       "type": "patchouli:spotlight",

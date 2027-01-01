@@ -459,8 +459,8 @@ final class ScreenshotTour {
             case 1102 -> shot(mc, "96_book_gallery_s_all_had");
             case 1104 -> openBookEntry("stands/wonder_of_u", 0);
             case 1114 -> shot(mc, "97_book_wonder_of_u_profile");
-            case 1116 -> openBookEntry("basics/what_is_a_stand", 0);
-            case 1122 -> shot(mc, "98_book_what_is_a_stand");
+            case 1116 -> openBookCategory("basics"); // what a Stand is, on its own page
+            case 1122 -> shot(mc, "98_book_stand_basics");
             case 1124 -> openBookEntry("basics/training_dummy", 0);
             case 1130 -> shot(mc, "99_book_training_dummy");
             case 1132 -> openBookCategory("stands_by_number");

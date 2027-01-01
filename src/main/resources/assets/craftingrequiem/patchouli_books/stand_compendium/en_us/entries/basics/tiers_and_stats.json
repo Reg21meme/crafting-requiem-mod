@@ -2,7 +2,7 @@
   "name": "Tiers and Stats",
   "icon": "minecraft:nether_star",
   "category": "craftingrequiem:basics",
-  "sortnum": 3,
+  "sortnum": 2,
   "pages": [
     {
       "type": "patchouli:text",

@@ -2,7 +2,7 @@
   "name": "Getting a Stand",
   "icon": "craftingrequiem:empty_stand_disc",
   "category": "craftingrequiem:basics",
-  "sortnum": 1,
+  "sortnum": 0,
   "pages": [
     {
       "type": "patchouli:text",

@@ -200,20 +200,20 @@ public class StandGalleryComponent implements ICustomComponent {
             BookDraw.centred(graphics, tabName(shownTier).copy().withStyle(ChatFormatting.BOLD), PAGE_WIDTH / 2f, TITLE_Y,
                     ink, PAGE_WIDTH);
         }
-        Component blurb = BookDraw.body(Component.translatable("book.craftingrequiem.gallery.blurb."
-                + (shownTier == null ? "all" : shownTier.name().toLowerCase(Locale.ROOT))), context);
-        int lineY = BLURB_Y;
-        for (FormattedCharSequence line : BookDraw.font().split(blurb, PAGE_WIDTH - 4)) {
-            graphics.drawString(BookDraw.font(), line, 2, lineY, context.getTextColor(), false);
-            lineY += BookDraw.font().lineHeight + 1;
+        if (shownTier != null) { // All Stands has none (the user's ask)
+            Component blurb = BookDraw.body(Component.translatable("book.craftingrequiem.gallery.blurb."
+                    + shownTier.name().toLowerCase(Locale.ROOT)), context);
+            int lineY = BLURB_Y;
+            for (FormattedCharSequence line : BookDraw.font().split(blurb, PAGE_WIDTH - 4)) {
+                graphics.drawString(BookDraw.font(), line, 2, lineY, context.getTextColor(), false);
+                lineY += BookDraw.font().lineHeight + 1;
+            }
         }
-        List<StandType> all = shown();
-        long had = all.stream().filter(type -> CompendiumClient.hadStand(type.id())).count();
-        Component count = all.isEmpty() ? Component.translatable("book.craftingrequiem.gallery.empty")
-                : Component.translatable(all.size() == 1 ? "book.craftingrequiem.gallery.count.one" : "book.craftingrequiem.gallery.count",
-                        all.size(), had);
-        BookDraw.centred(graphics, BookDraw.body(count, context).withStyle(ChatFormatting.ITALIC), PAGE_WIDTH / 2f, COUNT_Y,
-                ModColors.BOOK_SOFT_TEXT, PAGE_WIDTH);
+        // no count of its Stands (the user's ask); only a tier with none says so
+        if (shown().isEmpty()) {
+            BookDraw.centred(graphics, BookDraw.body(Component.translatable("book.craftingrequiem.gallery.empty"), context)
+                    .withStyle(ChatFormatting.ITALIC), PAGE_WIDTH / 2f, COUNT_Y, ModColors.BOOK_SOFT_TEXT, PAGE_WIDTH);
+        }
     }
 
     private static Component tabName(@Nullable StandTier tier) {

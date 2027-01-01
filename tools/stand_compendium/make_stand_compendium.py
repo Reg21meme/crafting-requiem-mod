@@ -243,18 +243,12 @@ STANDS = [
 ]
 
 # ---------------------------------------------------------------- the basics
+# What a Stand is: the Stand Basics category's own page (the user's ask), not an entry.
+WHAT_IS_A_STAND = ("A $(thing)Stand$() is your spirit, given a shape. It fights for you, and only other Stand users can "
+                   "see it.$(br2)Press " + key("summon_stand") + " to call it out. It only attacks while your hand is "
+                   "empty.")
+
 BASICS = [
-    {
-        "id": "what_is_a_stand",
-        "name": "What Is a Stand?",
-        "icon": MOD + ":stand_compendium",
-        "pages": [
-            text("What Is a Stand?",
-                 "A $(thing)Stand$() is your spirit, given a shape. It fights for you, and only other Stand users can "
-                 "see it.$(br2)Press " + key("summon_stand") + " to call it out. It only attacks while your hand is "
-                 "empty."),
-        ],
-    },
     {
         "id": "getting_a_stand",
         "name": "Getting a Stand",
@@ -392,7 +386,7 @@ def write_book():
         shutil.rmtree(CONTENT)  # every file in it is made here: a Stand or page taken out leaves nothing behind
     write_json(os.path.join(CONTENT, "categories", "basics.json"), {
         "name": "Stand Basics",
-        "description": "What a Stand is, how to get one, and how to fight with it.",
+        "description": WHAT_IS_A_STAND,
         "icon": "minecraft:knowledge_book",  # the book's own icon is the Index button's, beside it
         "sortnum": 0,
     })

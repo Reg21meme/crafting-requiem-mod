@@ -1,6 +1,6 @@
 {
   "name": "Stand Basics",
-  "description": "What a Stand is, how to get one, and how to fight with it.",
+  "description": "A $(thing)Stand$() is your spirit, given a shape. It fights for you, and only other Stand users can see it.$(br2)Press $(k:craftingrequiem.summon_stand) to call it out. It only attacks while your hand is empty.",
   "icon": "minecraft:knowledge_book",
   "sortnum": 0
 }
