@@ -543,7 +543,8 @@ _SHARP_EYE = [
     "s...dwwwwwwd....",
     "s.....dddddd....",  #       the lower lid
 ]
-_WIDE_EYE = _SHARP_EYE[:3] + ["s..dwwwwwwwwd...", "s...dwwwwwwd....", "s.....dddddd...."]
+_WIDE_EYE = _SHARP_EYE[:3] + ["s..dwwwwwwwwd..."] * 2 + ["s...dwwwwwwd....", "s.....dddddd...."]  # 4 rows of
+# white: a dot pupil floats in the middle, off the lids, as on the user's sheets
 _ANGLED_BROWS = ["s.bbbbb.........", "s..bbbbbbbbb....", "s.......bbbbbb.."]
 _ARCHED_BROWS = ["s....bbbbbbbb...", "s..bbbbbbbbbbb..", "s.bb............"]
 _DOT = [(8, 0), (9, 0), (8, 1), (9, 1)]   # a small dot pupil, from the eye's first row of white
@@ -565,7 +566,7 @@ BASE_FACE_CANDIDATES = {
         "ss..............",
         "sss.............",
     ] + _JAW},
-    "2 open smile": {"pupil": _pupil(17), "rows": _TOP + _ARCHED_BROWS + ["s..............."] * 2 + _WIDE_EYE + [
+    "2 open smile": {"pupil": _pupil(17), "rows": _TOP + _ARCHED_BROWS + ["s..............."] + _WIDE_EYE + [
         "s..pp.pp.......n",  #       the blush, the nose
         "s.............nn",
         "s.........m.....",  # 26.25 an open smile
@@ -574,15 +575,15 @@ BASE_FACE_CANDIDATES = {
         "ss..........mtuu",
         "sss..........mmm",
     ] + _JAW},
-    "3 laugh": {"pupil": _pupil(16), "rows": _TOP + _ARCHED_BROWS + ["s..............."] + [
+    "3 laugh": {"pupil": _pupil(17), "rows": _TOP + _ARCHED_BROWS + ["s..............."] + [
         "s..dddddddddd...",  # 28.5  wide open
         "s.dddddddddddd..",
         "s..dwwwwwwwwwd..",
         "s..dwwwwwwwwwd..",
+        "s..dwwwwwwwwwd..",
         "s...dwwwwwwwd...",
         "s....ddddddd....",
-        "s..............n",
-        "s.............nn",
+        "s.............nn",  #       the nose
         "s........m......",  # 26.5  laughing, the mouth wide open
         "ss........mmmmmm",
         "ss........mttttt",
@@ -834,7 +835,7 @@ PEC = (0.15, 3.9, 19.1, 23.0, 0.5)   # the chest muscles: |x| from, to; y from, 
 PEC_FRONT = -2.0 - PEC[4]
 
 
-def muscle_shade(colour, face, y, y0, y1, top=1.12, low=0.8):
+def muscle_shade(colour, face, y, y0, y1, top=1.16, low=0.72):
     """A raised muscle over what the body there shows (cloth or skin): lit across its top, in shadow along its
     lower edge and under it."""
     if colour is None:
@@ -1475,13 +1476,15 @@ def arm_bones(side, sign):
         {"name": f"{side}_arm", "parent": "body", "pivot": [5 * sign, 22, 0], "cubes": m([
             cube(paint_arm, [-8, 18, -2], [4, 6, 4]),
             cube(paint_arm_muscle, [-8.3, 21.2, -2.3], [4.6, 3.0, 4.6], bare_only=True),   # the deltoid
-            cube(paint_arm_muscle, [-7.5, 18.5, -2.4], [3.0, 2.6, 0.4]),                   # the biceps
-            cube(paint_arm_muscle, [-7.5, 18.7, 2.0], [3.0, 2.4, 0.35]),                   # the triceps
+            cube(paint_arm_muscle, [-7.6, 18.4, -2.55], [3.2, 2.7, 0.55]),                 # the biceps
+            cube(paint_arm_muscle, [-7.6, 18.6, 2.0], [3.2, 2.5, 0.45]),                   # the triceps
             cube(paint_undersleeve, [-8.2, 20.1, -2.2], [4.4, 2.0, 4.4]),
             cube(paint_sleeve, [-8.35, 21.7, -2.35], [4.7, 2.6, 4.7]),
         ])},
         {"name": f"{side}_forearm", "parent": f"{side}_arm", "pivot": [6 * sign, 18, 0], "cubes": m([
             cube(paint_arm, [-8, 15, -2], [4, 3, 4]),
+            cube(paint_arm_muscle, [-8.35, 16.95, -1.9], [0.35, 1.05, 3.6]),              # the forearm, outside
+            cube(paint_arm_muscle, [-7.5, 16.95, -2.35], [3.0, 1.05, 0.35]),              # ... and in front
             cube(paint_wristband, [-8.3, 15, -2.3], [4.6, 1.9, 4.6], end="top"),
         ])},
         {"name": f"{side}_hand", "parent": f"{side}_forearm", "pivot": [6 * sign, 15, 0], "cubes": m([
