@@ -9,6 +9,7 @@
     "CompositeRenderTypeAccessor",
     "CompositeStateAccessor",
     "EntityGlowColourMixin",
+    "EntityRenderDispatcherMixin",
     "EntityShowSelfMixin",
     "ItemInHandRendererMixin",
     "KeyMappingMixin",

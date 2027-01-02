@@ -345,5 +345,14 @@
   "craftingrequiem.configuration.calamityLightDamage": "Calamity Light Damage",
   "craftingrequiem.configuration.calamityDamage": "Calamity Damage",
   "craftingrequiem.configuration.calamityHeavyDamage": "Calamity Heavy Damage",
-  "craftingrequiem.configuration.calamityBleedTicks": "Calamity Bleed (ticks)"
+  "craftingrequiem.configuration.calamityBleedTicks": "Calamity Bleed (ticks)",
+  "ability.craftingrequiem.akefu_step": "Akefu Step",
+  "message.craftingrequiem.akefu_step.not_chasing": "%s isn't chasing you.",
+  "message.craftingrequiem.akefu_step.no_chaser": "No one there is chasing you.",
+  "message.craftingrequiem.akefu_step.no_room": "No room behind %s.",
+  "craftingrequiem.configuration.akefuStepReach": "Akefu Step Reach",
+  "craftingrequiem.configuration.akefuStepAimDegrees": "Akefu Step Aim Angle",
+  "craftingrequiem.configuration.akefuStepBehindGap": "Akefu Step Behind Gap",
+  "craftingrequiem.configuration.akefuStepCooldownTicks": "Akefu Step Cooldown (ticks)",
+  "craftingrequiem.configuration.akefuStepHiddenTicks": "Akefu Step Hidden Time (ticks)"
 }

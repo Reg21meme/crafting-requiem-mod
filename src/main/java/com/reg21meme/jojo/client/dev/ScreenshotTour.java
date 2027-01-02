@@ -4,6 +4,7 @@ import com.mojang.logging.LogUtils;
 import com.reg21meme.jojo.CraftingRequiem;
 import com.reg21meme.jojo.config.ModCommonConfig;
 import com.reg21meme.jojo.effect.Bleeding;
+import com.reg21meme.jojo.entity.StandEntity;
 import com.reg21meme.jojo.entity.TrainingDummy;
 import com.reg21meme.jojo.item.StandDiscItem;
 import com.reg21meme.jojo.item.Omamori;
@@ -62,6 +63,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 import com.reg21meme.jojo.registry.ModEffects;
+import com.reg21meme.jojo.stand.wonderofu.AkefuStep;
 import com.reg21meme.jojo.stand.wonderofu.BadLuck;
 import com.reg21meme.jojo.stand.wonderofu.Calamity;
 import com.reg21meme.jojo.stand.wonderofu.Surroundings;
@@ -149,6 +151,13 @@ final class ScreenshotTour {
     private static final int MAX_SCENES = 36;
     private static final int CALAMITY_SCENES_AT = CALAMITY_AT + 10 + CALAMITY_CHASE_TICKS;
     private static final int CALAMITY_DONE = CALAMITY_SCENES_AT + SCENE_TICKS * MAX_SCENES + 12;
+    /**
+     * Wonder of U's Akefu Step after Calamity, on Calamity's platform: a husk made to chase the user 10 blocks ahead, Z
+     * pressed (the real key, so the client reports the husk under the crosshair), before, as and after the step; first
+     * from the user's eyes, then from behind them, then from in front.
+     */
+    private static final int AKEFU_AT = CALAMITY_DONE;
+    private static final int AKEFU_DONE = AKEFU_AT + 72;
 
     private static final List<Stage> STAGES = List.of(
             new Stage("rush", 0, 106),
@@ -161,7 +170,8 @@ final class ScreenshotTour {
             new Stage("omamori", 880, 972),
             new Stage("book", 972, BOOK_DONE + 2),
             new Stage("glove", GLOVE_AT, GLOVE_DONE),
-            new Stage("calamity", CALAMITY_AT, CALAMITY_DONE));
+            new Stage("calamity", CALAMITY_AT, CALAMITY_DONE),
+            new Stage("akefu", AKEFU_AT, AKEFU_DONE));
     private static final Set<String> CHOSEN = chosenStages();
 
     private static int tick = -1;
@@ -554,11 +564,12 @@ final class ScreenshotTour {
                 shot(mc, "99h_glove_back");
                 mc.options.setCameraType(CameraType.FIRST_PERSON);
             }
-            case CALAMITY_DONE -> LOGGER.info("Screenshot tour: done");
-            case CALAMITY_DONE + 2 -> mc.stop();
+            case AKEFU_DONE -> LOGGER.info("Screenshot tour: done");
+            case AKEFU_DONE + 2 -> mc.stop();
             default -> {
                 bookPages(mc, tick - SETTLE);
                 calamity(mc, tick - SETTLE);
+                akefu(mc, tick - SETTLE);
             }
         }
     }
@@ -1528,8 +1539,9 @@ final class ScreenshotTour {
                 level.setBlock(pos, state, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
             }
         }
-        level.getEntities((Entity) null, new AABB(platform).inflate(40), entity -> !(entity instanceof Player)) // an enderman teleports far
-                .forEach(Entity::discard);
+        // an enderman teleports far; the user's Stand stays (Akefu Step's second scene needs it out)
+        level.getEntities((Entity) null, new AABB(platform).inflate(40),
+                entity -> !(entity instanceof Player) && !(entity instanceof StandEntity)).forEach(Entity::discard);
     }
 
     private static void place(ServerLevel level, BlockPos pos, Block block) {
@@ -1572,6 +1584,88 @@ final class ScreenshotTour {
                 level.dimension());
         players.broadcastAll(new ClientboundGameEventPacket(ClientboundGameEventPacket.THUNDER_LEVEL_CHANGE, thunder ? 1f : 0f),
                 level.dimension());
+    }
+
+    // ---------------------------------------------------------------- Akefu Step
+
+    /** Blocks between the user and the husk that chases them, for Akefu Step. */
+    private static final double AKEFU_DISTANCE = 10;
+
+    private static void akefu(Minecraft mc, int t) {
+        int s = t - AKEFU_AT;
+        if (s < 0 || t >= AKEFU_DONE) {
+            return;
+        }
+        switch (s) {
+            case 0 -> {
+                holdView = false;
+                mc.options.setCameraType(CameraType.FIRST_PERSON);
+                onServer(mc, player -> {
+                    calamitySetUp(player); // Wonder of U, creative, the platform high over the start
+                    if (StandManager.getSummoned(player) == null) {
+                        StandManager.toggleSummon(player);
+                    }
+                });
+            }
+            case 8 -> akefuScene(mc, CameraType.FIRST_PERSON);
+            case 16 -> shot(mc, "a00_akefu_before");
+            case 18, 50 -> {
+                holdView = false; // the step turns the user round to face the husk's back
+                KeyMapping.click(ModKeyMappings.ability(AbilitySlot.ABILITY_1).getKey());
+            }
+            case 19 -> shot(mc, "a01_akefu_stepping");
+            case 21 -> shot(mc, "a02_akefu_behind");
+            case 25 -> shot(mc, "a03_akefu_after");
+            case 30, 60 -> logAkefu(mc);
+            case 40 -> akefuScene(mc, CameraType.THIRD_PERSON_BACK);
+            case 48 -> shot(mc, "a04_akefu_behind_before");
+            case 51 -> shot(mc, "a05_akefu_behind_stepping");
+            case 53 -> shot(mc, "a06_akefu_behind_behind");
+            case 58 -> shot(mc, "a07_akefu_behind_after");
+            case 62 -> mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
+            case 66 -> shot(mc, "a08_akefu_front_after");
+            case 70 -> mc.options.setCameraType(CameraType.FIRST_PERSON);
+            default -> {}
+        }
+    }
+
+    /**
+     * The platform cleared, the user on it facing -z, no longer hidden, with its cooldowns reset, and a husk (no AI, so
+     * it stands still) {@link #AKEFU_DISTANCE} ahead facing them, made to chase them.
+     */
+    private static void akefuScene(Minecraft mc, CameraType camera) {
+        mc.options.setCameraType(camera);
+        startYaw = 180f;
+        heldPitch = (float) Math.toDegrees(Math.atan2(1.62 - 1.0, AKEFU_DISTANCE));
+        holdView = true;
+        onServer(mc, player -> {
+            ServerLevel level = player.serverLevel();
+            clearScene(level);
+            StandAbilities.resetCooldowns(player);
+            AkefuStep.end(player); // still hidden from the last step, the new husk couldn't make them its target
+            double half = AKEFU_DISTANCE / 2;
+            player.connection.teleport(platform.getX() + 0.5, platform.getY(), platform.getZ() + 0.5 + half, 180f, heldPitch);
+            Mob husk = EntityType.HUSK.create(level);
+            if (husk != null) {
+                husk.moveTo(platform.getX() + 0.5, platform.getY(), platform.getZ() + 0.5 - half, 0f, 0f);
+                husk.setYHeadRot(0f);
+                husk.setYBodyRot(0f);
+                husk.setNoAi(true);
+                level.addFreshEntity(husk);
+                husk.setTarget(player);
+                sceneChaser = husk.getUUID();
+            }
+        });
+    }
+
+    private static void logAkefu(Minecraft mc) {
+        onServer(mc, player -> {
+            Entity husk = player.serverLevel().getEntity(sceneChaser);
+            log("akefu step", "user at " + player.position() + " yaw " + player.getYRot() + ", husk at "
+                    + (husk == null ? "gone" : husk.position()) + ", chasing " + (husk != null && Calamity.isChasing(player, husk))
+                    + ", hidden " + AkefuStep.isHidden(player) + ", ready in "
+                    + (StandManager.data(player).cooldownReadyAt(AkefuStep.SLOT) - player.level().getGameTime()) + " ticks");
+        });
     }
 
     private static void forEachMob(ServerPlayer player, Consumer<Mob> action) {

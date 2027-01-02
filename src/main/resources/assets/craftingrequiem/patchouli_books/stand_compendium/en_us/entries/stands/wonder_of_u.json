@@ -40,6 +40,11 @@
     },
     {
       "type": "patchouli:text",
+      "text": "$(l)$(k:craftingrequiem.ability_1)$() · Tier $(#D4202F)$(l)A$()$(br2)You step behind someone chasing you that you look at, facing their back.$(br2)For $(jojo:seconds:akefuStepHiddenTicks) after, only those who were chasing you can see you, so no one new can start. Whoever you hit sees you again.$(br2)Cooldown $(jojo:seconds:akefuStepCooldownTicks)$(br)Range $(jojo:blocks:akefuStepReach)",
+      "title": "Akefu Step"
+    },
+    {
+      "type": "patchouli:text",
       "text": "Wonder of U is the Stand of $(l)Toru$(), in $(o)JoJolion$(). It walks around as an old man in a bowler hat, $(l)Satoru Akefu$(), head of the TG University Hospital.$(br2)Its name points to $(o)The Wonder of You$(), the song Elvis Presley made famous.",
       "title": "Did You Know?"
     },

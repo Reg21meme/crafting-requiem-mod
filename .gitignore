@@ -36,6 +36,8 @@ bin/
 run/
 run-gametest/
 run-tour/
+run-gametest-*/
+run-tour-*/
 !**/src/**/run/
 **/src/generated/**/.cache/
 repo/

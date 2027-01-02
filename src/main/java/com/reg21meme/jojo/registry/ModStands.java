@@ -19,6 +19,7 @@ import com.reg21meme.jojo.stand.madeinheaven.Afterimages;
 import com.reg21meme.jojo.stand.madeinheaven.UniverseReset;
 import com.reg21meme.jojo.stand.madeinheaven.KnifeThrow;
 import com.reg21meme.jojo.stand.madeinheaven.RapidStrikes;
+import com.reg21meme.jojo.stand.wonderofu.AkefuStep;
 import com.reg21meme.jojo.stand.wonderofu.Calamity;
 import com.reg21meme.jojo.stand.wonderofu.CaneStrikes;
 import java.util.List;
@@ -88,13 +89,15 @@ public final class ModStands {
                     List.of(AcceleratedTime.PASSIVE, Afterimages.PASSIVE), MADE_IN_HEAVEN_GUARD));
 
     /**
-     * Wonder of U, an S-tier Stand: Satoru Akefu's, in a suit and bowler with a cane. So far Cane Strikes (left click)
-     * and Block; no summon sounds, abilities or passive yet (its kit is an idea in FUTURE_STAND_IDEAS.md). Once out it
-     * finishes tipping its hat (its greeting) before it idles.
+     * Wonder of U, an S-tier Stand: Satoru Akefu's, in a suit and bowler with a cane. So far its passive (Calamity), Cane
+     * Strikes (left click), Block and Akefu Step (Z); no summon sounds or other abilities yet (its kit is an idea in
+     * FUTURE_STAND_IDEAS.md). Once out it finishes tipping its hat (its greeting) before it idles.
      */
     public static final DeferredHolder<StandType, StandType> WONDER_OF_U = STANDS.register("wonder_of_u",
             () -> new StandType(StandTier.S, ModEntities.WONDER_OF_U, StandType.Sounds.NONE, CaneStrikes.basicAttack(),
-                    Map.of(), List.of(Calamity.PASSIVE)).withGreeting("greet"));
+                    Map.of(AbilitySlot.ABILITY_1, new StandAbility("akefu_step", AbilityTier.A,
+                            ModCommonConfig.AKEFU_STEP_COOLDOWN::get, false, AkefuStep::use, null, null, AkefuStep::reach)),
+                    List.of(Calamity.PASSIVE)).withGreeting("greet"));
 
     public static void register(IEventBus modEventBus) {
         STANDS.register(modEventBus);

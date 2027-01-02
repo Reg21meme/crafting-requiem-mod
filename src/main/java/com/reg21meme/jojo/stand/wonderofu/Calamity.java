@@ -133,6 +133,26 @@ public final class Calamity implements StandPassive {
         return state == null ? null : state.chases.get(chaser.getUUID());
     }
 
+    /** Whether {@code entity} was chasing the user on the last tick (what Wonder of U's abilities work on). */
+    public static boolean isChasing(Player user, Entity entity) {
+        Chase chase = chase(user, entity);
+        return chase != null && chase.chasing;
+    }
+
+    /** Everyone chasing the user as of the last tick, by UUID (a copy). */
+    public static Set<UUID> chasers(Player user) {
+        User state = USERS.get(user.getUUID());
+        Set<UUID> chasers = new HashSet<>();
+        if (state != null) {
+            state.chases.forEach((id, chase) -> {
+                if (chase.chasing) {
+                    chasers.add(id);
+                }
+            });
+        }
+        return chasers;
+    }
+
     private static void tick(ServerPlayer player, User user) {
         ServerLevel level = player.serverLevel();
         long now = level.getGameTime();
@@ -141,7 +161,8 @@ public final class Calamity implements StandPassive {
         for (LivingEntity entity : level.getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(range),
                 entity -> entity != player && entity.distanceToSqr(player) <= range * range && canChase(player, entity))) {
             Chase chase = user.chases.get(entity.getUUID());
-            if (entity instanceof Player other && looksAt(other, player, range)) {
+            // a player the user is hidden from (Akefu Step) can't start chasing them by guessing where they are
+            if (entity instanceof Player other && !AkefuStep.isHiddenFrom(player, other) && looksAt(other, player, range)) {
                 chase = chase != null ? chase : user.chases.computeIfAbsent(entity.getUUID(), id -> new Chase());
                 chase.lookUntil = now + ModCommonConfig.CALAMITY_LOOK_MEMORY_TICKS.get();
             }

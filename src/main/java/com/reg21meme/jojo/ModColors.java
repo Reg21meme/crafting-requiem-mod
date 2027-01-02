@@ -192,6 +192,8 @@ public final class ModColors {
     public static final int CALAMITY_STREAM_FULL = 0xFF6A1020;
     /** Calamity's raindrops as they go through someone: their blood. */
     public static final int CALAMITY_BLOOD = 0xFF8A0610;
+    /** Wonder of U's Akefu Step: the puff where its user steps from and to (the maroon of its suit). */
+    public static final int AKEFU_STEP_PUFF = 0xFF5A1E2C;
 
     private ModColors() {}
 }

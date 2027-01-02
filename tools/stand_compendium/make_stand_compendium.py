@@ -244,6 +244,11 @@ STANDS = [
                  "knocks back."
                  + footer(cfg("seconds", "wonderOfUCaneCooldownTicks"),
                           cfg("blocks", "reach", "standExtraReach", "wonderOfUCaneExtraReach"))),
+            text("Akefu Step",
+                 head("Z", "A") + "You step behind someone chasing you that you look at, facing their back.$(br2)For "
+                 + cfg("seconds", "akefuStepHiddenTicks") + " after, only those who were chasing you can see you, so no "
+                 "one new can start. Whoever you hit sees you again."
+                 + footer(cfg("seconds", "akefuStepCooldownTicks"), cfg("blocks", "akefuStepReach"))),
         ],
         "facts": [
             "Wonder of U is the Stand of $(l)Toru$(), in $(o)JoJolion$(). It walks around as an old man in a bowler "

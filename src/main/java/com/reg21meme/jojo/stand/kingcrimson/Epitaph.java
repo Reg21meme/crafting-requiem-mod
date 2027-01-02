@@ -300,11 +300,19 @@ public final class Epitaph {
      * never in mid-air behind a flying mob). Returns whether there was room.
      */
     public static boolean moveBehind(ServerPlayer player, Entity attacker) {
+        return moveBehind(player, attacker, ModCommonConfig.EPITAPH_BEHIND_GAP.get());
+    }
+
+    /**
+     * {@link #moveBehind(ServerPlayer, Entity)}, {@code backGap} blocks from the attacker's back (Wonder of U's Akefu
+     * Step has its own).
+     */
+    public static boolean moveBehind(ServerPlayer player, Entity attacker, double backGap) {
         float yaw = attacker instanceof LivingEntity living ? living.getYHeadRot() : attacker.getYRot();
         Vec3 facing = Vec3.directionFromRotation(0f, yaw);
         Vec3 back = facing.reverse();
         Vec3 side = new Vec3(-facing.z, 0, facing.x);
-        double gap = attacker.getBbWidth() / 2 + player.getBbWidth() / 2 + ModCommonConfig.EPITAPH_BEHIND_GAP.get();
+        double gap = attacker.getBbWidth() / 2 + player.getBbWidth() / 2 + backGap;
         Vec3[] directions = {back, back.add(side).normalize(), back.subtract(side).normalize(), side, side.reverse()};
         for (Vec3 direction : directions) {
             for (double up : new double[] {0.0, 0.5, 1.0}) {

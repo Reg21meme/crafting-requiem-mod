@@ -402,6 +402,23 @@ public final class ModCommonConfig {
             .comment("Calamity: how long a cut's (or flying glass's) Bleeding stack lasts, in ticks.")
             .defineInRange("calamityBleedTicks", 100, 1, 2400);
 
+    // Wonder of U's Akefu Step (Z): a step behind the chaser its user looks at, then hidden from everyone else for a while
+    public static final ModConfigSpec.DoubleValue AKEFU_STEP_REACH = BUILDER
+            .comment("Akefu Step: how far away (blocks) the chaser its user looks at can be.")
+            .defineInRange("akefuStepReach", 16.0, 2.0, 64.0);
+    public static final ModConfigSpec.DoubleValue AKEFU_STEP_AIM_DEGREES = BUILDER
+            .comment("Akefu Step: with no chaser right under the crosshair, the chaser nearest it within this many degrees is taken.")
+            .defineInRange("akefuStepAimDegrees", 10.0, 0.0, 45.0);
+    public static final ModConfigSpec.DoubleValue AKEFU_STEP_BEHIND_GAP = BUILDER
+            .comment("Akefu Step: blocks between the chaser's back and its user after the step.")
+            .defineInRange("akefuStepBehindGap", 0.6, 0.0, 3.0);
+    public static final ModConfigSpec.IntValue AKEFU_STEP_COOLDOWN = BUILDER
+            .comment("Akefu Step's cooldown, in ticks (240 = 12 s), from the step.")
+            .defineInRange("akefuStepCooldownTicks", 240, 0, 72000);
+    public static final ModConfigSpec.IntValue AKEFU_STEP_HIDDEN_TICKS = BUILDER
+            .comment("Akefu Step: ticks its user stays hidden from everyone who wasn't chasing them at the step (80 = 4 s). Whoever they hit sees them again.")
+            .defineInRange("akefuStepHiddenTicks", 80, 0, 1200);
+
     // Stand Discs: every Wandering Trader sells one random Stand's disc and Empty Discs, for emerald blocks
     public static final ModConfigSpec.IntValue STAND_DISC_PRICE_F = discPrice("F", 1);
     public static final ModConfigSpec.IntValue STAND_DISC_PRICE_D = discPrice("D", 2);
