@@ -73,13 +73,12 @@ public class StandMovesComponent extends StandPageComponent {
             int cooldown = attack.cooldownTicks().getAsInt();
             rows.add(new Row(keyLabel(ModKeyMappings.BASIC_ATTACK), name, basicAttackTier, CompendiumClient.seconds(cooldown),
                     List.of(name, keyLine(ModKeyMappings.BASIC_ATTACK, "book.craftingrequiem.moves.basic_attack"),
-                            tierLine(basicAttackTier),
                             Component.translatable("book.craftingrequiem.moves.cooldown", CompendiumClient.seconds(cooldown))
                                     .withStyle(ChatFormatting.GRAY))));
         });
         Component block = Component.translatable("ability.craftingrequiem.block");
         rows.add(new Row(keyLabel(ModKeyMappings.BLOCK), block, BLOCK_TIER, "",
-                List.of(block, keyLine(ModKeyMappings.BLOCK, "book.craftingrequiem.moves.hold"), tierLine(BLOCK_TIER))));
+                List.of(block, keyLine(ModKeyMappings.BLOCK, "book.craftingrequiem.moves.hold"))));
         for (AbilitySlot slot : AbilitySlot.values()) {
             Optional<StandAbility> ability = type.ability(slot);
             if (ability.isEmpty()) {
@@ -89,7 +88,7 @@ public class StandMovesComponent extends StandPageComponent {
             KeyMapping key = ModKeyMappings.ability(slot);
             int cooldown = move.cooldownTicks().getAsInt();
             List<Component> tooltip = new ArrayList<>(List.of(move.displayName(),
-                    keyLine(key, "book.craftingrequiem.moves.press"), tierLine(move.tier()),
+                    keyLine(key, "book.craftingrequiem.moves.press"),
                     Component.translatable("book.craftingrequiem.moves.cooldown", CompendiumClient.seconds(cooldown))
                             .withStyle(ChatFormatting.GRAY)));
             if (move.blockBreaker()) {
@@ -102,10 +101,6 @@ public class StandMovesComponent extends StandPageComponent {
 
     private static Component keyLine(KeyMapping key, String text) {
         return Component.translatable(text, key.getTranslatedKeyMessage()).withStyle(ChatFormatting.GRAY);
-    }
-
-    private static Component tierLine(AbilityTier tier) {
-        return Component.translatable("book.craftingrequiem.moves.tier", tier.name()).withStyle(ChatFormatting.GRAY);
     }
 
     /** A key's short label for its little box: "Z", "G", "LMB". */
