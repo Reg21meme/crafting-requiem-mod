@@ -235,8 +235,8 @@ STANDS = [
                  "$(l)Passive$()$(br2)While you have Wonder of U, out or put away, whoever chases you meets bad luck. "
                  "Right beside you it strikes every " + cfg("seconds", "calamityNearTicks") + ", and "
                  + cfg("blocks", "calamityRange") + " away every " + cfg("seconds", "calamityFarTicks") + ".$(br2)It "
-                 "comes from what is around them. A falling anvil, a slip on ice, their own bow. Your pets and allies "
-                 "are spared."),
+                 "comes from what is around them. A falling anvil, a slip on ice, their own bow. Anyone you protect "
+                 "with an $(item)Omamori$() is spared."),
             text("Cane Strikes",
                  head("basic_attack", "C") + "Wonder of U strikes what you aim at with its cane for "
                  + cfg("hearts", "wonderOfUCaneDamage") + ".$(br2)Click again, or hold, for a combo of three. It cuts, "

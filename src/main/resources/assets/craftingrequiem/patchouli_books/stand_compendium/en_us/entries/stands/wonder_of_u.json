@@ -30,7 +30,7 @@
     },
     {
       "type": "patchouli:text",
-      "text": "$(l)Passive$()$(br2)While you have Wonder of U, out or put away, whoever chases you meets bad luck. Right beside you it strikes every $(jojo:seconds:calamityNearTicks), and $(jojo:blocks:calamityRange) away every $(jojo:seconds:calamityFarTicks).$(br2)It comes from what is around them. A falling anvil, a slip on ice, their own bow. Your pets and allies are spared.",
+      "text": "$(l)Passive$()$(br2)While you have Wonder of U, out or put away, whoever chases you meets bad luck. Right beside you it strikes every $(jojo:seconds:calamityNearTicks), and $(jojo:blocks:calamityRange) away every $(jojo:seconds:calamityFarTicks).$(br2)It comes from what is around them. A falling anvil, a slip on ice, their own bow. Anyone you protect with an $(item)Omamori$() is spared.",
       "title": "Calamity"
     },
     {
