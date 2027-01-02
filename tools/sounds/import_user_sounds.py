@@ -263,6 +263,8 @@ SFX = "made_in_heaven/Made In Heaven Moments SFX Only.mp3"  # the user's file of
 PUCCI = "made_in_heaven/Enrico Pucci Every Voiced Manga Lines.mp3"  # the user's file of Pucci's lines
 TORU = "wonder_of_u/ジョジョASBR Jojolion Toru & Wonder of U Manga Voice Lines.mp3"  # the user's file of Toru's lines
 WOU_FX = "wonder_of_u/JJBA Wonder of U Stand Sound Profile (Fan-Made).mp3"  # the user's file of Wonder of U's effects
+TORU_TAUNTS = ("wonder_of_u/Wonder of U and Toru's Taunts Victory Tag-Line Voices JoJo's Bizarre Adventure All-Star Battle R"
+               ".mp3")  # the user's file of Toru's and Wonder of U's taunts and victory lines
 
 IMPORTS = [
     # The user calling King Crimson out. Everyone nearby hears it (StandSounds.playVoice).
@@ -418,18 +420,20 @@ IMPORTS = [
     Import("made_in_heaven.reset_end_voice", "made_in_heaven", VOICE_LUFS, [
         (PUCCI, "reset_end_voice1", section(251.499, 254.622)),  # 4:11.499-4:14.622 (the user's times)
     ]),
-    # Wonder of U's user's lines, cut by the user from their file of Toru's lines (the clip trimmer). Everyone nearby
-    # hears them (StandSounds.playVoice): the summon (one of two, taking turns), Rainfall (C) as it starts, Flow of
-    # Calamity (V) as it starts, and one of two as its disasters strike.
+    # Wonder of U's user's lines, cut by the user from their files of Toru's lines and taunts (the clip trimmer).
+    # Everyone nearby hears them (StandSounds.playVoice), two of each taking turns: the summon, Rainfall (C) as it
+    # starts, Flow of Calamity (V) as it starts, and as its disasters strike.
     Import("wonder_of_u.summon_voice", "wonder_of_u", VOICE_LUFS, [
         (TORU, "summon_voice1", section(233.649, 235.185)),  # 3:53.649-3:55.185 (the user's times)
         (TORU, "summon_voice2", section(260.738, 262.908)),  # 4:20.738-4:22.908 (the user's times)
     ]),
     Import("wonder_of_u.rainfall_voice", "wonder_of_u", VOICE_LUFS, [
         (TORU, "rainfall_voice1", section(235.869, 239.281)),  # 3:55.869-3:59.281 (the user's times)
+        (TORU_TAUNTS, "rainfall_voice2", section(18.864, 22.730)),  # 0:18.864-0:22.730, wou_c1_voice (the user's times)
     ]),
     Import("wonder_of_u.flow_voice", "wonder_of_u", VOICE_LUFS, [
         (TORU, "flow_voice1", section(53.871, 55.322)),  # 0:53.871-0:55.322 (the user's times)
+        (TORU_TAUNTS, "flow_voice2", section(78.442, 82.182)),  # 1:18.442-1:22.182, wou_v2_voice_start (the user's times)
     ]),
     Import("wonder_of_u.flow_end_voice", "wonder_of_u", VOICE_LUFS, [
         (TORU, "flow_end_voice1", section(78.605, 81.783)),  # 1:18.605-1:21.783 (the user's times)
@@ -463,6 +467,10 @@ IMPORTS = [
 ]
 
 # (voice group, effect group) pairs that start at the same moment: checked at the end
+# Voice takes the game plays an effect quieter under, in dB: {voice take: (effect group, dB)}. Must match the game
+# (FlowOfCalamity.EFFECT_UNDER_LONG_LINE, 0.35 = -9.1 dB: the start effect's hit lands in the long line's middle).
+EFFECT_UNDER = {"flow_voice2": ("wonder_of_u.flow_start_effect", -9.1)}
+
 MIX_CHECKS = [("king_crimson.summon_voice", "king_crimson.summon_effect"),
               ("king_crimson.summon_voice", "king_crimson.time_erase_user_effect"),
               ("king_crimson.epitaph_voice", "king_crimson.epitaph_effect"),
@@ -632,8 +640,10 @@ def mix_check(written):
         print(f"mix check: {voice_group} over {effect_group} while both play (want about +{VOICE_HEADROOM:g} dB)")
         for voice_name, voice in written[voice_group]:
             gaps = []
+            under = EFFECT_UNDER.get(voice_name)
+            duck = under[1] if under and under[0] == effect_group else 0.0
             for effect_name, effect in written[effect_group]:
-                gap = loudness(voice) - loudness(effect[:len(voice)])
+                gap = loudness(voice) - loudness(effect[:len(voice)]) - duck
                 gaps.append(f"{effect_name} {gap:+.1f}")
                 if gap < VOICE_HEADROOM - 1.5:
                     print(f"  WARNING: {effect_name} gets close to drowning out {voice_name} ({gap:+.1f} dB)")

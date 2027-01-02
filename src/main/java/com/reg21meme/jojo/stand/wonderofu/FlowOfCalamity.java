@@ -23,6 +23,7 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -70,6 +71,12 @@ public final class FlowOfCalamity {
     static final int FIRST_SPREAD = 10;
     /** A victim's stream for its user: past a full meter (255), so it is drawn thicker. */
     static final int STREAM = 510;
+    /**
+     * The start effect's volume under the long start line (take 2, 3.7 s): the effect's hit, 1 to 2 s in, comes after
+     * the short line but in the middle of the long one, so there it plays 9 dB down (the import script's
+     * {@code EFFECT_UNDER} must match).
+     */
+    static final float EFFECT_UNDER_LONG_LINE = 0.35f;
 
     /** The users with it on, by UUID. Server thread only. */
     private static final Map<UUID, Session> ACTIVE = new LinkedHashMap<>();
@@ -153,8 +160,9 @@ public final class FlowOfCalamity {
         }
         dropAsTarget(player, session);
         send(player, new FlowOfCalamityPayload((int) (session.endsAt - now), false));
-        StandSounds.playVoice(player, ModSounds.WONDER_OF_U_FLOW_VOICE); // the user's line
-        StandSounds.playStandSound(player, ModSounds.WONDER_OF_U_FLOW_START_EFFECT); // under it, for Stand users
+        SoundEvent line = StandSounds.playVoice(player, ModSounds.WONDER_OF_U_FLOW_VOICE); // the user's line
+        float volume = line == ModSounds.WONDER_OF_U_FLOW_VOICE.take(1) ? EFFECT_UNDER_LONG_LINE : 1f;
+        StandSounds.playStandSound(player, ModSounds.WONDER_OF_U_FLOW_START_EFFECT.next(player.getRandom()), volume, 1f);
         return true;
     }
 

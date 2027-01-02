@@ -43,16 +43,18 @@ public final class StandSounds {
 
     /**
      * The player's own voice: everyone in range hears it, Stand user or not. Does nothing for null, or while a line of
-     * theirs has the floor ({@link #isHeldOff}).
+     * theirs has the floor ({@link #isHeldOff}). Returns the take played, or null.
      */
-    public static void playVoice(ServerPlayer speaker, @Nullable SoundTakes voice) {
+    @Nullable
+    public static SoundEvent playVoice(ServerPlayer speaker, @Nullable SoundTakes voice) {
         if (voice == null || isHeldOff(speaker)) {
-            return;
+            return null;
         }
         SoundEvent take = voice.next(speaker.getRandom());
         playForEveryone(speaker, take);
         long now = speaker.serverLevel().getGameTime();
         SAID.put(speaker.getUUID(), new Said(List.of(take), now, now));
+        return take;
     }
 
     /**

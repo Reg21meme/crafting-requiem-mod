@@ -562,5 +562,17 @@
     "sounds": [
       "craftingrequiem:wonder_of_u/akefu_step_voice2"
     ]
+  },
+  "wonder_of_u.rainfall_voice2": {
+    "subtitle": "subtitles.craftingrequiem.wonder_of_u.rainfall_voice",
+    "sounds": [
+      "craftingrequiem:wonder_of_u/rainfall_voice2"
+    ]
+  },
+  "wonder_of_u.flow_voice2": {
+    "subtitle": "subtitles.craftingrequiem.wonder_of_u.flow_voice",
+    "sounds": [
+      "craftingrequiem:wonder_of_u/flow_voice2"
+    ]
   }
 }
