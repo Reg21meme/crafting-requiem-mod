@@ -72,6 +72,8 @@ public final class ModDamageTypes {
     public static final ResourceKey<DamageType> CALAMITY_BACKFIRE = key("calamity_backfire");
     public static final ResourceKey<DamageType> CALAMITY_GUST = key("calamity_gust");
     public static final ResourceKey<DamageType> CALAMITY_WATER = key("calamity_water");
+    /** Flow of Calamity's disaster: the ground gives way under them. */
+    public static final ResourceKey<DamageType> CALAMITY_GROUND = key("calamity_ground");
 
     /** Attacks made by a Stand: Block stops them completely (from the front). */
     public static final TagKey<DamageType> STAND_ATTACK = tag("stand_attack");

@@ -54,10 +54,11 @@ public final class CalamityClient {
             if (chaser == null || !chaser.isAlive() || chaser == mc.player) {
                 continue;
             }
-            float meter = entry.getValue();
-            int count = 1 + (int) (meter * 2.5f);
+            float meter = Math.min(entry.getValue(), 1f);
+            float surge = Math.max(0f, entry.getValue() - 1f); // past full: a victim of Flow of Calamity, thicker
+            int count = 1 + (int) (meter * 2.5f + surge * 4f);
             Vector3f colour = mix(ModColors.CALAMITY_STREAM, ModColors.CALAMITY_STREAM_FULL, meter);
-            DustParticleOptions dust = new DustParticleOptions(colour, 0.7f + 0.6f * meter);
+            DustParticleOptions dust = new DustParticleOptions(colour, 0.7f + 0.6f * meter + 0.4f * surge);
             for (int i = 0; i < count; i++) {
                 double x = chaser.getX() + (random.nextDouble() - 0.5) * chaser.getBbWidth();
                 double y = chaser.getY() + random.nextDouble() * chaser.getBbHeight() * 0.9;

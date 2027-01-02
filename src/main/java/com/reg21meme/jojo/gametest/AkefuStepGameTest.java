@@ -84,6 +84,8 @@ public class AkefuStepGameTest {
     /** Facing a husk (yaw 180, the user's way) and after them, so the spot behind it is further along +z. */
     private static Husk chasingHusk(GameTestHelper helper, Vec3 at, ServerPlayer player) {
         Husk husk = helper.spawnWithNoFreeWill(EntityType.HUSK, at); // husks don't burn
+        // spawnWithNoFreeWill leaves its targeting goals: now and then it went after a villager beside it instead
+        husk.targetSelector.removeAllGoals(goal -> true);
         husk.setTarget(player);
         return husk;
     }

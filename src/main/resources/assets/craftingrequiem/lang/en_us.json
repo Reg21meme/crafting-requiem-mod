@@ -377,5 +377,15 @@
   "craftingrequiem.configuration.rainfallDurationTicks": "Rainfall Duration (ticks)",
   "craftingrequiem.configuration.rainfallCooldownTicks": "Rainfall Cooldown (ticks)",
   "craftingrequiem.configuration.rainfallRadius": "Rainfall Radius",
-  "craftingrequiem.configuration.rainfallMeterRate": "Rainfall Misfortune Speed"
+  "craftingrequiem.configuration.rainfallMeterRate": "Rainfall Misfortune Speed",
+  "ability.craftingrequiem.flow_of_calamity": "Flow of Calamity",
+  "message.craftingrequiem.flow_of_calamity.no_chasers": "No one is chasing you.",
+  "death.attack.craftingrequiem.calamity_ground": "%1$s fell as the ground gave way",
+  "death.attack.craftingrequiem.calamity_ground.player": "%1$s fell as the ground gave way while chasing %2$s",
+  "craftingrequiem.configuration.flowOfCalamityDurationTicks": "Flow of Calamity Duration (ticks)",
+  "craftingrequiem.configuration.flowOfCalamityCooldownTicks": "Flow of Calamity Cooldown (ticks)",
+  "craftingrequiem.configuration.flowOfCalamityRadius": "Flow of Calamity Radius",
+  "craftingrequiem.configuration.flowOfCalamityStartTicks": "Flow of Calamity Starting Gap (ticks)",
+  "craftingrequiem.configuration.flowOfCalamityEndTicks": "Flow of Calamity Final Gap (ticks)",
+  "craftingrequiem.configuration.flowOfCalamityDisasterDamage": "Flow of Calamity Disaster Damage"
 }

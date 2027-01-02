@@ -68,6 +68,8 @@ import com.reg21meme.jojo.registry.ModEffects;
 import com.reg21meme.jojo.stand.wonderofu.AkefuStep;
 import com.reg21meme.jojo.stand.wonderofu.BadLuck;
 import com.reg21meme.jojo.stand.wonderofu.Calamity;
+import com.reg21meme.jojo.stand.wonderofu.Disaster;
+import com.reg21meme.jojo.stand.wonderofu.FlowOfCalamity;
 import com.reg21meme.jojo.stand.wonderofu.ObjectStrike;
 import com.reg21meme.jojo.stand.wonderofu.Rainfall;
 import com.reg21meme.jojo.stand.wonderofu.Surroundings;
@@ -178,6 +180,16 @@ final class ScreenshotTour {
      */
     private static final int RAINFALL_AT = OBJECT_STRIKE_DONE;
     private static final int RAINFALL_DONE = RAINFALL_AT + 184;
+    /**
+     * Wonder of U's Flow of Calamity after Rainfall, on the same platform, cut to 5 s for the tour (in memory): three husks
+     * made to chase the user, V (the real key): the red edge, the bad luck quickening, the disasters at the end; then from
+     * behind the user, V again for the disasters at once; then each of the four disasters on its own, close up.
+     */
+    private static final int FLOW_AT = RAINFALL_DONE;
+    private static final int FLOW_DONE = FLOW_AT + 316;
+    private static final int FLOW_TOUR_DURATION = 100;
+    private static final int FLOW_TOUR_START_GAP = 25;
+    private static final int FLOW_TOUR_END_GAP = 6;
 
     private static final List<Stage> STAGES = List.of(
             new Stage("rush", 0, 106),
@@ -193,7 +205,8 @@ final class ScreenshotTour {
             new Stage("calamity", CALAMITY_AT, CALAMITY_DONE),
             new Stage("akefu", AKEFU_AT, AKEFU_DONE),
             new Stage("objectstrike", OBJECT_STRIKE_AT, OBJECT_STRIKE_DONE),
-            new Stage("rainfall", RAINFALL_AT, RAINFALL_DONE));
+            new Stage("rainfall", RAINFALL_AT, RAINFALL_DONE),
+            new Stage("flowofcalamity", FLOW_AT, FLOW_DONE));
     private static final Set<String> CHOSEN = chosenStages();
 
     private static int tick = -1;
@@ -586,14 +599,15 @@ final class ScreenshotTour {
                 shot(mc, "99h_glove_back");
                 mc.options.setCameraType(CameraType.FIRST_PERSON);
             }
-            case RAINFALL_DONE -> LOGGER.info("Screenshot tour: done");
-            case RAINFALL_DONE + 2 -> mc.stop();
+            case FLOW_DONE -> LOGGER.info("Screenshot tour: done");
+            case FLOW_DONE + 2 -> mc.stop();
             default -> {
                 bookPages(mc, tick - SETTLE);
                 calamity(mc, tick - SETTLE);
                 akefu(mc, tick - SETTLE);
                 objectStrike(mc, tick - SETTLE);
                 rainfall(mc, tick - SETTLE);
+                flowOfCalamity(mc, tick - SETTLE);
             }
         }
     }
@@ -1869,6 +1883,158 @@ final class ScreenshotTour {
                     + ", biome " + player.serverLevel().getBiome(player.blockPosition()).getRegisteredName()
                     + ", " + seen + ", ready in "
                     + (StandManager.data(player).cooldownReadyAt(Rainfall.SLOT) - player.level().getGameTime()) + " ticks");
+        });
+    }
+
+    // ---------------------------------------------------------------- Flow of Calamity
+
+    /** The husks chasing the user in Flow of Calamity's scenes, and the settings the tour cut short (put back at the end). */
+    private static final List<UUID> flowChasers = new ArrayList<>();
+    private static int[] flowSettings;
+
+    private static void flowOfCalamity(Minecraft mc, int t) {
+        int s = t - FLOW_AT;
+        if (s < 0 || t >= FLOW_DONE) {
+            return;
+        }
+        if (s >= 186 && s < 186 + 4 * 30) { // each disaster on its own
+            int i = (s - 186) / 30;
+            int k = (s - 186) % 30;
+            Disaster disaster = Disaster.values()[i];
+            String name = "e" + i + "_" + disaster.name().toLowerCase(java.util.Locale.ROOT);
+            switch (k) {
+                case 0 -> {
+                    flowScene(mc, CameraType.FIRST_PERSON); // from behind, the Stand hid the husk
+                    heldPitch = -10f; // the sky over the husk too
+                    onServer(mc, player -> player.connection.teleport(platform.getX() + 0.5, platform.getY(),
+                            platform.getZ() + 0.5 - AKEFU_DISTANCE / 2 + 5, 180f, heldPitch)); // 5 blocks from the husk
+                }
+                case 6 -> onServer(mc, player -> {
+                    if (player.serverLevel().getEntity(sceneChaser) instanceof LivingEntity husk) {
+                        husk.setOnGround(true); // with no AI it never moves, so it never finds out it stands on the ground
+                        Surroundings where = Surroundings.of(husk);
+                        log("flow of calamity", disaster + " fits " + disaster.fits(where));
+                        disaster.strike(player, where);
+                    }
+                });
+                case 7 -> shot(mc, name + "_1");
+                case 11 -> shot(mc, name + "_2");
+                case 16 -> shot(mc, name + "_3");
+                case 22 -> shot(mc, name + "_4");
+                case 28 -> logFlow(mc);
+                default -> {}
+            }
+            return;
+        }
+        switch (s) {
+            case 0 -> {
+                holdView = false;
+                mc.options.setCameraType(CameraType.FIRST_PERSON);
+                onServer(mc, player -> {
+                    calamitySetUp(player); // Wonder of U, creative, the platform high over the start, clear skies
+                    if (StandManager.getSummoned(player) == null) {
+                        StandManager.toggleSummon(player);
+                    }
+                    flowSettings = new int[] {ModCommonConfig.FLOW_OF_CALAMITY_DURATION.get(),
+                            ModCommonConfig.FLOW_OF_CALAMITY_START_TICKS.get(), ModCommonConfig.FLOW_OF_CALAMITY_END_TICKS.get()};
+                    ModCommonConfig.FLOW_OF_CALAMITY_DURATION.set(FLOW_TOUR_DURATION);
+                    ModCommonConfig.FLOW_OF_CALAMITY_START_TICKS.set(FLOW_TOUR_START_GAP);
+                    ModCommonConfig.FLOW_OF_CALAMITY_END_TICKS.set(FLOW_TOUR_END_GAP);
+                });
+            }
+            case 8 -> flowScene(mc, CameraType.FIRST_PERSON);
+            case 14 -> {
+                shot(mc, "d00_flow_before");
+                logFlow(mc);
+            }
+            case 16, 152, 166 -> KeyMapping.click(ModKeyMappings.ability(AbilitySlot.ULTIMATE).getKey());
+            case 18 -> shot(mc, "d01_flow_start");
+            case 26 -> {
+                shot(mc, "d02_flow_edge");
+                logFlow(mc);
+            }
+            case 40, 52, 64, 76, 88, 100, 108 -> {
+                shot(mc, "d" + String.format("%02d", 3 + (s == 108 ? 6 : (s - 40) / 12)) + "_flow_bad_luck");
+                if (s == 64 || s == 108) {
+                    logFlow(mc);
+                }
+            }
+            case 117 -> shot(mc, "d10_flow_disaster");
+            case 118, 140, 160, 180 -> logFlow(mc);
+            case 119 -> shot(mc, "d11_flow_disaster");
+            case 122 -> shot(mc, "d12_flow_disaster");
+            case 126 -> shot(mc, "d13_flow_disaster");
+            case 132 -> shot(mc, "d14_flow_after");
+            case 146 -> flowScene(mc, CameraType.THIRD_PERSON_BACK);
+            case 158 -> shot(mc, "d15_flow_back_edge");
+            case 167 -> shot(mc, "d16_flow_back_disaster");
+            case 169 -> shot(mc, "d17_flow_back_disaster");
+            case 172 -> shot(mc, "d18_flow_back_disaster");
+            case 176 -> shot(mc, "d19_flow_back_after");
+            case 310 -> {
+                mc.options.setCameraType(CameraType.FIRST_PERSON);
+                onServer(mc, player -> {
+                    StandAbilities.stopToggles(player);
+                    if (flowSettings != null) {
+                        ModCommonConfig.FLOW_OF_CALAMITY_DURATION.set(flowSettings[0]);
+                        ModCommonConfig.FLOW_OF_CALAMITY_START_TICKS.set(flowSettings[1]);
+                        ModCommonConfig.FLOW_OF_CALAMITY_END_TICKS.set(flowSettings[2]);
+                    }
+                });
+            }
+            default -> {}
+        }
+    }
+
+    /**
+     * Akefu Step's scene with two more husks chasing, 3 blocks to each side and 2 nearer, all sturdy (100 health, so the
+     * bad luck leaves them standing for the disasters). The last Flow of Calamity ends first (no husk could target the
+     * user while it ran).
+     */
+    private static void flowScene(Minecraft mc, CameraType camera) {
+        onServer(mc, StandAbilities::stopToggles);
+        akefuScene(mc, camera);
+        onServer(mc, player -> {
+            ServerLevel level = player.serverLevel();
+            flowChasers.clear();
+            if (level.getEntity(sceneChaser) instanceof Mob husk) {
+                sturdy(husk);
+                flowChasers.add(husk.getUUID());
+            }
+            for (int side = -1; side <= 1; side += 2) {
+                Mob husk = EntityType.HUSK.create(level);
+                if (husk != null) {
+                    husk.moveTo(platform.getX() + 0.5 + 3 * side, platform.getY(), platform.getZ() + 0.5 - AKEFU_DISTANCE / 2 + 2, 0f, 0f);
+                    husk.setYHeadRot(0f);
+                    husk.setYBodyRot(0f);
+                    husk.setNoAi(true);
+                    level.addFreshEntity(husk);
+                    sturdy(husk);
+                    husk.setTarget(player);
+                    flowChasers.add(husk.getUUID());
+                }
+            }
+        });
+    }
+
+    private static void sturdy(Mob mob) {
+        mob.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(100);
+        mob.setHealth(100f);
+    }
+
+    private static void logFlow(Minecraft mc) {
+        onServer(mc, player -> {
+            StringBuilder chasers = new StringBuilder();
+            for (UUID id : flowChasers) {
+                Entity entity = player.serverLevel().getEntity(id);
+                chasers.append(entity instanceof LivingEntity living ? living.getHealth() + " health" : "gone")
+                        .append(", victim ").append(entity != null && FlowOfCalamity.isVictim(player, entity))
+                        .append(", bad luck at ").append(entity == null ? List.of() : FlowOfCalamity.strikes(player, entity))
+                        .append(", disaster ").append(entity == null ? null : FlowOfCalamity.lastDisaster(entity)).append("; ");
+            }
+            log("flow of calamity", "on " + FlowOfCalamity.isActive(player) + ", now " + player.level().getGameTime()
+                    + ", chasers: " + chasers + "ready in "
+                    + (StandManager.data(player).cooldownReadyAt(FlowOfCalamity.SLOT) - player.level().getGameTime()) + " ticks");
         });
     }
 

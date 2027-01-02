@@ -464,6 +464,26 @@ public final class ModCommonConfig {
             .comment("Rainfall: how many times as fast its user's chasers' misfortune meters fill while it rains.")
             .defineInRange("rainfallMeterRate", 2.0, 1.0, 10.0);
 
+    // Wonder of U's Flow of Calamity (V): bad luck on everyone who chased its user, faster and faster, then a disaster each
+    public static final ModConfigSpec.IntValue FLOW_OF_CALAMITY_DURATION = BUILDER
+            .comment("Flow of Calamity: how long the bad luck keeps coming before the disasters, in ticks (240 = 12 s).")
+            .defineInRange("flowOfCalamityDurationTicks", 240, 20, 2400);
+    public static final ModConfigSpec.IntValue FLOW_OF_CALAMITY_COOLDOWN = BUILDER
+            .comment("Flow of Calamity's cooldown, in ticks (1200 = 60 s), from when it ends.")
+            .defineInRange("flowOfCalamityCooldownTicks", 1200, 0, 72000);
+    public static final ModConfigSpec.DoubleValue FLOW_OF_CALAMITY_RADIUS = BUILDER
+            .comment("Flow of Calamity: how far from its user (blocks) its victims can be. Those further off are spared meanwhile.")
+            .defineInRange("flowOfCalamityRadius", 32.0, 2.0, 128.0);
+    public static final ModConfigSpec.IntValue FLOW_OF_CALAMITY_START_TICKS = BUILDER
+            .comment("Flow of Calamity: ticks between one victim's bad lucks as it starts (60 = every 3 s).")
+            .defineInRange("flowOfCalamityStartTicks", 60, 1, 1200);
+    public static final ModConfigSpec.IntValue FLOW_OF_CALAMITY_END_TICKS = BUILDER
+            .comment("Flow of Calamity: ticks between one victim's bad lucks by its end (15 = every 0.75 s).")
+            .defineInRange("flowOfCalamityEndTicks", 15, 1, 1200);
+    public static final ModConfigSpec.DoubleValue FLOW_OF_CALAMITY_DISASTER_DAMAGE = BUILDER
+            .comment("Flow of Calamity: the disaster that ends it for each victim, in half-hearts (10 = 5 hearts).")
+            .defineInRange("flowOfCalamityDisasterDamage", 10.0, 0.0, 200.0);
+
     // Stand Discs: every Wandering Trader sells one random Stand's disc and Empty Discs, for emerald blocks
     public static final ModConfigSpec.IntValue STAND_DISC_PRICE_F = discPrice("F", 1);
     public static final ModConfigSpec.IntValue STAND_DISC_PRICE_D = discPrice("D", 2);

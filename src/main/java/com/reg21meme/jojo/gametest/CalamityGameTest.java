@@ -97,7 +97,7 @@ public class CalamityGameTest {
             ModDamageTypes.CALAMITY_TUMBLE, ModDamageTypes.CALAMITY_PRICKLES, ModDamageTypes.CALAMITY_CUT,
             ModDamageTypes.CALAMITY_GLASS, ModDamageTypes.CALAMITY_MINECART, ModDamageTypes.CALAMITY_DOOR,
             ModDamageTypes.CALAMITY_KICK, ModDamageTypes.CALAMITY_BACKFIRE, ModDamageTypes.CALAMITY_GUST,
-            ModDamageTypes.CALAMITY_WATER);
+            ModDamageTypes.CALAMITY_WATER, ModDamageTypes.CALAMITY_GROUND);
 
     // ---------------------------------------------------------------- helpers
 

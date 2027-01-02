@@ -22,6 +22,7 @@ import com.reg21meme.jojo.stand.madeinheaven.RapidStrikes;
 import com.reg21meme.jojo.stand.wonderofu.AkefuStep;
 import com.reg21meme.jojo.stand.wonderofu.Calamity;
 import com.reg21meme.jojo.stand.wonderofu.CaneStrikes;
+import com.reg21meme.jojo.stand.wonderofu.FlowOfCalamity;
 import com.reg21meme.jojo.stand.wonderofu.ObjectStrike;
 import com.reg21meme.jojo.stand.wonderofu.Rainfall;
 import java.util.List;
@@ -91,9 +92,9 @@ public final class ModStands {
                     List.of(AcceleratedTime.PASSIVE, Afterimages.PASSIVE), MADE_IN_HEAVEN_GUARD));
 
     /**
-     * Wonder of U, an S-tier Stand: Satoru Akefu's, in a suit and bowler with a cane. So far its passive (Calamity), Cane
-     * Strikes (left click), Block and Akefu Step (Z); no summon sounds or other abilities yet (its kit is an idea in
-     * FUTURE_STAND_IDEAS.md). Once out it finishes tipping its hat (its greeting) before it idles.
+     * Wonder of U, an S-tier Stand: Satoru Akefu's, in a suit and bowler with a cane. Its passive (Calamity), Cane
+     * Strikes (left click), Block, Akefu Step (Z), Object Strike (X), Rainfall (C) and Flow of Calamity (V); no summon
+     * sounds yet. Once out it finishes tipping its hat (its greeting) before it idles.
      */
     public static final DeferredHolder<StandType, StandType> WONDER_OF_U = STANDS.register("wonder_of_u",
             () -> new StandType(StandTier.S, ModEntities.WONDER_OF_U, StandType.Sounds.NONE, CaneStrikes.basicAttack(),
@@ -103,7 +104,10 @@ public final class ModStands {
                                     ModCommonConfig.OBJECT_STRIKE_COOLDOWN::get, false, ObjectStrike::use, ObjectStrike.TOGGLE,
                                     null, ObjectStrike::reach),
                             AbilitySlot.ABILITY_3, new StandAbility("rainfall", AbilityTier.B,
-                                    ModCommonConfig.RAINFALL_COOLDOWN::get, false, Rainfall::use, Rainfall.TOGGLE)),
+                                    ModCommonConfig.RAINFALL_COOLDOWN::get, false, Rainfall::use, Rainfall.TOGGLE),
+                            AbilitySlot.ULTIMATE, new StandAbility("flow_of_calamity", AbilityTier.S,
+                                    ModCommonConfig.FLOW_OF_CALAMITY_COOLDOWN::get, false, FlowOfCalamity::use,
+                                    FlowOfCalamity.TOGGLE)),
                     List.of(Calamity.PASSIVE)).withGreeting("greet"));
 
     public static void register(IEventBus modEventBus) {

@@ -260,6 +260,12 @@ STANDS = [
                  + cfg("x", "rainfallMeterRate") + " as fast. Out in the open it is always the raindrops. Press "
                  + key("C") + " again to end it."
                  + footer(cfg("seconds", "rainfallCooldownTicks"), cfg("blocks", "rainfallRadius"))),
+            text("Flow of Calamity",
+                 head("V", "S") + "Everyone chasing you meets bad luck, faster and faster, for "
+                 + cfg("seconds", "flowOfCalamityDurationTicks") + ". No mob can make you its target. Anyone who "
+                 "starts chasing you joins them.$(br2)At the end a disaster strikes each of them for "
+                 + cfg("hearts", "flowOfCalamityDisasterDamage") + ". Press " + key("V") + " again to bring it at once."
+                 + footer(cfg("seconds", "flowOfCalamityCooldownTicks"), cfg("blocks", "flowOfCalamityRadius"))),
         ],
         "facts": [
             "Wonder of U is the Stand of $(l)Toru$(), in $(o)JoJolion$(). It walks around as an old man in a bowler "

@@ -55,6 +55,11 @@
     },
     {
       "type": "patchouli:text",
+      "text": "$(l)$(k:craftingrequiem.ultimate)$() · Tier $(#8C8CB4)$(l)S$()$(br2)Everyone chasing you meets bad luck, faster and faster, for $(jojo:seconds:flowOfCalamityDurationTicks). No mob can make you its target. Anyone who starts chasing you joins them.$(br2)At the end a disaster strikes each of them for $(jojo:hearts:flowOfCalamityDisasterDamage). Press $(k:craftingrequiem.ultimate) again to bring it at once.$(br2)Cooldown $(jojo:seconds:flowOfCalamityCooldownTicks)$(br)Range $(jojo:blocks:flowOfCalamityRadius)",
+      "title": "Flow of Calamity"
+    },
+    {
+      "type": "patchouli:text",
       "text": "Wonder of U is the Stand of $(l)Toru$(), in $(o)JoJolion$(). It walks around as an old man in a bowler hat, $(l)Satoru Akefu$(), head of the TG University Hospital.$(br2)Its name points to $(o)The Wonder of You$(), the song Elvis Presley made famous.",
       "title": "Did You Know?"
     },

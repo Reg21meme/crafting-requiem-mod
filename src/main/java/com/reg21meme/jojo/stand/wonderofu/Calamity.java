@@ -136,7 +136,7 @@ public final class Calamity implements StandPassive {
     /** Whether {@code entity} was chasing the user on the last tick (what Wonder of U's abilities work on). */
     public static boolean isChasing(Player user, Entity entity) {
         Chase chase = chase(user, entity);
-        return chase != null && chase.chasing;
+        return chase != null && chase.chasing || FlowOfCalamity.isVictim(user, entity); // its victims still chase them
     }
 
     /** Everyone chasing the user as of the last tick, by UUID (a copy). */
@@ -150,6 +150,7 @@ public final class Calamity implements StandPassive {
                 }
             });
         }
+        chasers.addAll(FlowOfCalamity.victims(user)); // a victim of Flow of Calamity chases them still
         return chasers;
     }
 
@@ -175,6 +176,9 @@ public final class Calamity implements StandPassive {
             seen.add(entity.getUUID());
             chase.chasing = true;
             chase.entityId = entity.getId();
+            if (FlowOfCalamity.isVictim(player, entity)) {
+                continue; // its bad luck comes from Flow of Calamity meanwhile, and the meter stands still
+            }
             chase.meter += Rainfall.meterRate(player) / fillTicks(entity.distanceTo(player), range); // faster in its rain
             if (chase.meter >= 1.0) {
                 chase.meter = 0;
@@ -201,6 +205,7 @@ public final class Calamity implements StandPassive {
                     chasers.put(chase.entityId, Mth.clamp((int) (chase.meter * 255), 0, 255));
                 }
             }
+            FlowOfCalamity.addStreams(player, chasers);
             if (!chasers.equals(user.sent)) {
                 send(player, chasers);
                 user.sent = chasers;

@@ -29,6 +29,7 @@ public class CraftingRequiemClient {
         modEventBus.addListener(EpitaphOverlay::register); // after Time Erase's layer: it goes above it
         modEventBus.addListener(AcceleratedRushOverlay::register); // above Epitaph's
         modEventBus.addListener(RacingClock::register); // above Epitaph's too, so under the rush's (registered after it)
+        modEventBus.addListener(FlowOfCalamityClient::register); // right above Epitaph's, under the clock and the rush
         modEventBus.addListener(UniverseResetClient::register); // above everything
         modEventBus.addListener(RacingClock::registerShards); // the racing clock's shatter, over the reset's flash
         modEventBus.addListener(UniverseResetCracks::addLayers);
