@@ -478,5 +478,77 @@
     "sounds": [
       "craftingrequiem:wonder_of_u/cane_finisher2"
     ]
+  },
+  "wonder_of_u.summon_voice1": {
+    "subtitle": "subtitles.craftingrequiem.wonder_of_u.summon_voice",
+    "sounds": [
+      "craftingrequiem:wonder_of_u/summon_voice1"
+    ]
+  },
+  "wonder_of_u.summon_voice2": {
+    "subtitle": "subtitles.craftingrequiem.wonder_of_u.summon_voice",
+    "sounds": [
+      "craftingrequiem:wonder_of_u/summon_voice2"
+    ]
+  },
+  "wonder_of_u.rainfall_voice1": {
+    "subtitle": "subtitles.craftingrequiem.wonder_of_u.rainfall_voice",
+    "sounds": [
+      "craftingrequiem:wonder_of_u/rainfall_voice1"
+    ]
+  },
+  "wonder_of_u.flow_voice1": {
+    "subtitle": "subtitles.craftingrequiem.wonder_of_u.flow_voice",
+    "sounds": [
+      "craftingrequiem:wonder_of_u/flow_voice1"
+    ]
+  },
+  "wonder_of_u.flow_end_voice1": {
+    "subtitle": "subtitles.craftingrequiem.wonder_of_u.flow_end_voice",
+    "sounds": [
+      "craftingrequiem:wonder_of_u/flow_end_voice1"
+    ]
+  },
+  "wonder_of_u.flow_end_voice2": {
+    "subtitle": "subtitles.craftingrequiem.wonder_of_u.flow_end_voice",
+    "sounds": [
+      "craftingrequiem:wonder_of_u/flow_end_voice2"
+    ]
+  },
+  "wonder_of_u.summon_effect1": {
+    "subtitle": "subtitles.craftingrequiem.wonder_of_u.summon_effect",
+    "sounds": [
+      "craftingrequiem:wonder_of_u/summon_effect1"
+    ]
+  },
+  "wonder_of_u.unsummon_effect1": {
+    "subtitle": "subtitles.craftingrequiem.wonder_of_u.unsummon_effect",
+    "sounds": [
+      "craftingrequiem:wonder_of_u/unsummon_effect1"
+    ]
+  },
+  "wonder_of_u.akefu_step_effect1": {
+    "subtitle": "subtitles.craftingrequiem.wonder_of_u.akefu_step_effect",
+    "sounds": [
+      "craftingrequiem:wonder_of_u/akefu_step_effect1"
+    ]
+  },
+  "wonder_of_u.akefu_step_effect2": {
+    "subtitle": "subtitles.craftingrequiem.wonder_of_u.akefu_step_effect",
+    "sounds": [
+      "craftingrequiem:wonder_of_u/akefu_step_effect2"
+    ]
+  },
+  "wonder_of_u.flow_start_effect1": {
+    "subtitle": "subtitles.craftingrequiem.wonder_of_u.flow_start_effect",
+    "sounds": [
+      "craftingrequiem:wonder_of_u/flow_start_effect1"
+    ]
+  },
+  "wonder_of_u.flow_end_effect1": {
+    "subtitle": "subtitles.craftingrequiem.wonder_of_u.flow_end_effect",
+    "sounds": [
+      "craftingrequiem:wonder_of_u/flow_end_effect1"
+    ]
   }
 }

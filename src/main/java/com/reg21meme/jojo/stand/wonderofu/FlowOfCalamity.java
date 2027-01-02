@@ -4,10 +4,12 @@ import com.reg21meme.jojo.CraftingRequiem;
 import com.reg21meme.jojo.config.ModCommonConfig;
 import com.reg21meme.jojo.entity.StandEntity;
 import com.reg21meme.jojo.network.FlowOfCalamityPayload;
+import com.reg21meme.jojo.registry.ModSounds;
 import com.reg21meme.jojo.stand.AbilityInput;
 import com.reg21meme.jojo.stand.AbilitySlot;
 import com.reg21meme.jojo.stand.StandAbilities;
 import com.reg21meme.jojo.stand.StandAbility;
+import com.reg21meme.jojo.stand.StandSounds;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -151,6 +153,8 @@ public final class FlowOfCalamity {
         }
         dropAsTarget(player, session);
         send(player, new FlowOfCalamityPayload((int) (session.endsAt - now), false));
+        StandSounds.playVoice(player, ModSounds.WONDER_OF_U_FLOW_VOICE); // the user's line
+        StandSounds.playStandSound(player, ModSounds.WONDER_OF_U_FLOW_START_EFFECT); // under it, for Stand users
         return true;
     }
 
@@ -245,6 +249,10 @@ public final class FlowOfCalamity {
             return;
         }
         if (disasters) {
+            if (player.isAlive()) {
+                StandSounds.playVoice(player, ModSounds.WONDER_OF_U_FLOW_END_VOICE); // the user's line, as they strike
+                StandSounds.playStandSound(player, ModSounds.WONDER_OF_U_FLOW_END_EFFECT); // under it, for Stand users
+            }
             for (UUID id : session.victims.keySet()) {
                 if (player.serverLevel().getEntity(id) instanceof LivingEntity victim && victim.isAlive()
                         && within(player, victim, session.radius) && Calamity.canChase(player, victim)) {

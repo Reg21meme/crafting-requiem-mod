@@ -4,10 +4,12 @@ import com.reg21meme.jojo.CraftingRequiem;
 import com.reg21meme.jojo.config.ModCommonConfig;
 import com.reg21meme.jojo.entity.StandEntity;
 import com.reg21meme.jojo.network.RainfallPayload;
+import com.reg21meme.jojo.registry.ModSounds;
 import com.reg21meme.jojo.stand.AbilityInput;
 import com.reg21meme.jojo.stand.AbilitySlot;
 import com.reg21meme.jojo.stand.StandAbilities;
 import com.reg21meme.jojo.stand.StandAbility;
+import com.reg21meme.jojo.stand.StandSounds;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -129,6 +131,7 @@ public final class Rainfall {
                 + ModCommonConfig.RAINFALL_DURATION.get(), ModCommonConfig.RAINFALL_RADIUS.get()));
         raining = List.copyOf(ACTIVE.values());
         tellNear(ACTIVE.get(player.getUUID())); // at once, not on the next tick
+        StandSounds.playVoice(player, ModSounds.WONDER_OF_U_RAINFALL_VOICE); // the user's line
         return true;
     }
 

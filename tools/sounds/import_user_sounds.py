@@ -261,6 +261,8 @@ def toned_like(reference, most_db=5.0, low=120.0, high=14000.0):
 
 SFX = "made_in_heaven/Made In Heaven Moments SFX Only.mp3"  # the user's file of Made in Heaven's sound effects
 PUCCI = "made_in_heaven/Enrico Pucci Every Voiced Manga Lines.mp3"  # the user's file of Pucci's lines
+TORU = "wonder_of_u/ジョジョASBR Jojolion Toru & Wonder of U Manga Voice Lines.mp3"  # the user's file of Toru's lines
+WOU_FX = "wonder_of_u/JJBA Wonder of U Stand Sound Profile (Fan-Made).mp3"  # the user's file of Wonder of U's effects
 
 IMPORTS = [
     # The user calling King Crimson out. Everyone nearby hears it (StandSounds.playVoice).
@@ -416,6 +418,43 @@ IMPORTS = [
     Import("made_in_heaven.reset_end_voice", "made_in_heaven", VOICE_LUFS, [
         (PUCCI, "reset_end_voice1", section(251.499, 254.622)),  # 4:11.499-4:14.622 (the user's times)
     ]),
+    # Wonder of U's user's lines, cut by the user from their file of Toru's lines (the clip trimmer). Everyone nearby
+    # hears them (StandSounds.playVoice): the summon (one of two, taking turns), Rainfall (C) as it starts, Flow of
+    # Calamity (V) as it starts, and one of two as its disasters strike.
+    Import("wonder_of_u.summon_voice", "wonder_of_u", VOICE_LUFS, [
+        (TORU, "summon_voice1", section(233.649, 235.185)),  # 3:53.649-3:55.185 (the user's times)
+        (TORU, "summon_voice2", section(260.738, 262.908)),  # 4:20.738-4:22.908 (the user's times)
+    ]),
+    Import("wonder_of_u.rainfall_voice", "wonder_of_u", VOICE_LUFS, [
+        (TORU, "rainfall_voice1", section(235.869, 239.281)),  # 3:55.869-3:59.281 (the user's times)
+    ]),
+    Import("wonder_of_u.flow_voice", "wonder_of_u", VOICE_LUFS, [
+        (TORU, "flow_voice1", section(53.871, 55.322)),  # 0:53.871-0:55.322 (the user's times)
+    ]),
+    Import("wonder_of_u.flow_end_voice", "wonder_of_u", VOICE_LUFS, [
+        (TORU, "flow_end_voice1", section(78.605, 81.783)),  # 1:18.605-1:21.783 (the user's times)
+        (TORU, "flow_end_voice2", section(263.234, 265.679)),  # 4:23.234-4:25.679 (the user's times)
+    ]),
+    # Wonder of U's effects, cut by the user from their sound profile file (WOU_FX). Only Stand users hear them. Kept
+    # whole (no EFFECT_MAX): the user cut each to its end. Coming out (with the summon voice) and going back in;
+    # Akefu Step (Z), taking turns, as the user lands behind the chaser (only those who can still see them); Flow of
+    # Calamity (V) starting (with its line) and its disasters (with their line).
+    Import("wonder_of_u.summon_effect", "wonder_of_u", EFFECT_LUFS, [
+        (WOU_FX, "summon_effect1", section(4.371, 6.878)),  # 0:04.371-0:06.878 (the user's times)
+    ], window=OVERLAP),
+    Import("wonder_of_u.unsummon_effect", "wonder_of_u", EFFECT_LUFS, [
+        (WOU_FX, "unsummon_effect1", section(16.461, 17.245)),  # 0:16.461-0:17.245 (the user's times)
+    ], window=OVERLAP),
+    Import("wonder_of_u.akefu_step_effect", "wonder_of_u", EFFECT_LUFS, [
+        (WOU_FX, "akefu_step_effect1", section(10.913, 12.217)),  # 0:10.913-0:12.217 (the user's times)
+        (WOU_FX, "akefu_step_effect2", section(18.107, 20.239)),  # 0:18.107-0:20.239 (the user's times)
+    ]),
+    Import("wonder_of_u.flow_start_effect", "wonder_of_u", EFFECT_LUFS, [
+        (WOU_FX, "flow_start_effect1", section(22.760, 25.092)),  # 0:22.760-0:25.092 (the user's times)
+    ], window=OVERLAP),
+    Import("wonder_of_u.flow_end_effect", "wonder_of_u", EFFECT_LUFS, [
+        (WOU_FX, "flow_end_effect1", section(28.303, 32.317)),  # 0:28.303-0:32.317 (the user's times)
+    ], window=OVERLAP),
 ]
 
 # (voice group, effect group) pairs that start at the same moment: checked at the end
@@ -426,7 +465,10 @@ MIX_CHECKS = [("king_crimson.summon_voice", "king_crimson.summon_effect"),
               ("made_in_heaven.summon_voice", "made_in_heaven.summon_effect"),
               ("made_in_heaven.world_voice", "made_in_heaven.world_start"),
               ("made_in_heaven.reset_voice", "made_in_heaven.reset_start"),
-              ("made_in_heaven.reset_end_voice", "made_in_heaven.reset")]
+              ("made_in_heaven.reset_end_voice", "made_in_heaven.reset"),
+              ("wonder_of_u.summon_voice", "wonder_of_u.summon_effect"),
+              ("wonder_of_u.flow_voice", "wonder_of_u.flow_start_effect"),
+              ("wonder_of_u.flow_end_voice", "wonder_of_u.flow_end_effect")]
 
 
 # ---------------------------------------------------------------- loudness (ITU-R BS.1770)

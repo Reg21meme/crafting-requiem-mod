@@ -5,6 +5,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Predicate;
 import javax.annotation.Nullable;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -136,6 +137,22 @@ public final class StandSounds {
                 holder, SoundSource.PLAYERS, source, volume, pitch, level.getRandom().nextLong());
         for (ServerPlayer listener : standUsersInRange(level, source.position(), sound.getRange(volume))) {
             listener.connection.send(packet);
+        }
+    }
+
+    /** A sound made by a Stand, following {@code source}: only the Stand users in range that {@code hears} lets hear it. */
+    public static void playStandSound(Entity source, SoundTakes sound, Predicate<ServerPlayer> hears) {
+        if (!(source.level() instanceof ServerLevel level)) {
+            return;
+        }
+        SoundEvent take = sound.next(source.getRandom());
+        Holder<SoundEvent> holder = BuiltInRegistries.SOUND_EVENT.wrapAsHolder(take);
+        ClientboundSoundEntityPacket packet = new ClientboundSoundEntityPacket(
+                holder, SoundSource.PLAYERS, source, 1f, 1f, level.getRandom().nextLong());
+        for (ServerPlayer listener : standUsersInRange(level, source.position(), take.getRange(1f))) {
+            if (hears.test(listener)) {
+                listener.connection.send(packet);
+            }
         }
     }
 

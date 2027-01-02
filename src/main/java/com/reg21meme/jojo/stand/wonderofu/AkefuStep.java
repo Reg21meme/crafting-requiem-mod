@@ -9,6 +9,7 @@ import com.reg21meme.jojo.registry.ModSounds;
 import com.reg21meme.jojo.stand.AbilityInput;
 import com.reg21meme.jojo.stand.AbilitySlot;
 import com.reg21meme.jojo.stand.StandCombat;
+import com.reg21meme.jojo.stand.StandSounds;
 import com.reg21meme.jojo.stand.kingcrimson.Epitaph;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -23,7 +24,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -47,7 +47,8 @@ import org.joml.Vector3f;
 /**
  * Wonder of U's Akefu Step (Z): its user steps behind the chaser they look at, within {@code akefuStepReach}, the way
  * Epitaph puts King Crimson's user behind an attacker ({@link Epitaph#moveBehind}), with a puff of maroon dust where they
- * leave and where they land (that one for everyone but the user) and a quiet tap of the cane.
+ * leave and where they land (that one for everyone but the user) and its effect as they land (for the Stand users who
+ * can still see them).
  *
  * <p><b>The chaser:</b> the one under the crosshair (as the client reports it, like a strike), else the chaser nearest
  * the crosshair within {@code akefuStepAimDegrees}, in clear sight (aiming exactly at a mob 16 blocks off is hard). Only
@@ -68,9 +69,6 @@ import org.joml.Vector3f;
 @EventBusSubscriber(modid = CraftingRequiem.MODID)
 public final class AkefuStep {
     public static final AbilitySlot SLOT = AbilitySlot.ABILITY_1;
-    /** The cane's tap as the user lands: one of Cane Strikes' hits, quiet and a little higher. */
-    private static final float TAP_VOLUME = 0.3f;
-    private static final float TAP_PITCH = 1.15f;
 
     /** Each hidden user's state, by user. Server thread only. */
     private static final Map<UUID, Hidden> HIDDEN = new HashMap<>();
@@ -118,9 +116,9 @@ public final class AkefuStep {
         }
         puff(player, from, true);
         puff(player, player.position(), false); // in the user's own face it filled their view
-        player.level().playSound(null, player.getX(), player.getY(), player.getZ(),
-                ModSounds.WONDER_OF_U_CANE_HIT.next(player.getRandom()), SoundSource.PLAYERS, TAP_VOLUME, TAP_PITCH);
         hide(player, target);
+        // as they land, following them: only the Stand users who can still see them (it would give them away)
+        StandSounds.playStandSound(player, ModSounds.WONDER_OF_U_AKEFU_STEP_EFFECT, listener -> !isHiddenFrom(player, listener));
         return true;
     }
 

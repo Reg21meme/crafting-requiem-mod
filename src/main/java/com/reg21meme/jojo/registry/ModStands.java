@@ -93,11 +93,13 @@ public final class ModStands {
 
     /**
      * Wonder of U, an S-tier Stand: Satoru Akefu's, in a suit and bowler with a cane. Its passive (Calamity), Cane
-     * Strikes (left click), Block, Akefu Step (Z), Object Strike (X), Rainfall (C) and Flow of Calamity (V); no summon
-     * sounds yet. Once out it finishes tipping its hat (its greeting) before it idles.
+     * Strikes (left click), Block, Akefu Step (Z), Object Strike (X), Rainfall (C) and Flow of Calamity (V). Once out it
+     * finishes tipping its hat (its greeting) before it idles.
      */
     public static final DeferredHolder<StandType, StandType> WONDER_OF_U = STANDS.register("wonder_of_u",
-            () -> new StandType(StandTier.S, ModEntities.WONDER_OF_U, StandType.Sounds.NONE, CaneStrikes.basicAttack(),
+            () -> new StandType(StandTier.S, ModEntities.WONDER_OF_U, new StandType.Sounds(ModSounds.WONDER_OF_U_SUMMON_VOICE,
+                    ModSounds.WONDER_OF_U_SUMMON_EFFECT, ModSounds.WONDER_OF_U_UNSUMMON_EFFECT),
+                    CaneStrikes.basicAttack(),
                     Map.of(AbilitySlot.ABILITY_1, new StandAbility("akefu_step", AbilityTier.A,
                                     ModCommonConfig.AKEFU_STEP_COOLDOWN::get, false, AkefuStep::use, null, null, AkefuStep::reach),
                             AbilitySlot.ABILITY_2, new StandAbility("object_strike", AbilityTier.B,

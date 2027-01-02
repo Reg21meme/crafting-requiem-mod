@@ -210,7 +210,7 @@ Satoru Akefu's Stand (JoJolion). Theme: **you can't chase it.** Anyone who goes 
 ### Look
 The old man in the long coat and hat (Satoru Akefu), from the user's reference pictures. The walking stick is in the references too (in his left hand); the basic attack uses it.
 
-**It is in the game** with its model and animations (summon, idle, unsummon, block), Calamity, its cane, Akefu Step, Object Strike, Rainfall and Flow of Calamity (its whole kit; no summon sounds yet): `python tools/wonder_of_u/make_wonder_of_u.py`, previews in `previews/wonder_of_u/`. See CLAUDE.md, "Wonder of U".
+**It is in the game** with its model and animations (summon, idle, unsummon, block), Calamity, its cane, Akefu Step, Object Strike, Rainfall and Flow of Calamity (its whole kit), with the user's recordings for its summon, Akefu Step, Rainfall and Flow of Calamity: `python tools/wonder_of_u/make_wonder_of_u.py`, previews in `previews/wonder_of_u/`. See CLAUDE.md, "Wonder of U".
 
 ---
 

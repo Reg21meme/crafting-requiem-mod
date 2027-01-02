@@ -125,6 +125,24 @@ public final class ModSounds {
     public static final SoundTakes WONDER_OF_U_CANE_HIT = takes("wonder_of_u.cane_hit", 3);
     /** The finisher's swing landing: a heavier crack. Everyone nearby hears it. */
     public static final SoundTakes WONDER_OF_U_CANE_FINISHER = takes("wonder_of_u.cane_finisher", 2);
+    /** Wonder of U's user calling it out (the user's recordings). Everyone nearby hears it. */
+    public static final SoundTakes WONDER_OF_U_SUMMON_VOICE = takes("wonder_of_u.summon_voice", 2);
+    /** The user's line as Rainfall (C) starts. Everyone nearby hears it. */
+    public static final SoundTakes WONDER_OF_U_RAINFALL_VOICE = takes("wonder_of_u.rainfall_voice", 1);
+    /** The user's line as Flow of Calamity (V) starts. Everyone nearby hears it. */
+    public static final SoundTakes WONDER_OF_U_FLOW_VOICE = takes("wonder_of_u.flow_voice", 1);
+    /** The user's line as Flow of Calamity's disasters strike. Everyone nearby hears it. */
+    public static final SoundTakes WONDER_OF_U_FLOW_END_VOICE = takes("wonder_of_u.flow_end_voice", 2);
+    /** Wonder of U coming out, with the summon voice. Only Stand users hear it. */
+    public static final SoundTakes WONDER_OF_U_SUMMON_EFFECT = takes("wonder_of_u.summon_effect", 1);
+    /** Wonder of U going back in. Only Stand users hear it. */
+    public static final SoundTakes WONDER_OF_U_UNSUMMON_EFFECT = takes("wonder_of_u.unsummon_effect", 1);
+    /** Akefu Step (Z) as its user lands behind the chaser. Only Stand users who can still see them hear it. */
+    public static final SoundTakes WONDER_OF_U_AKEFU_STEP_EFFECT = takes("wonder_of_u.akefu_step_effect", 2);
+    /** Flow of Calamity (V) starting, with its line. Only Stand users hear it. */
+    public static final SoundTakes WONDER_OF_U_FLOW_START_EFFECT = takes("wonder_of_u.flow_start_effect", 1);
+    /** Flow of Calamity's disasters, with their line. Only Stand users hear it. */
+    public static final SoundTakes WONDER_OF_U_FLOW_END_EFFECT = takes("wonder_of_u.flow_end_effect", 1);
 
     private static SoundTakes takes(String name, int count) {
         List<DeferredHolder<SoundEvent, SoundEvent>> takes = new ArrayList<>();
