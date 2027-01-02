@@ -26,7 +26,7 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
- * Wonder of U's Object Strike (X): its damage from the block's TNT resistance (the user's equation); a block torn out,
+ * Wonder of U's Object Strike (Z): its damage from the block's TNT resistance (the user's equation); a block torn out,
  * floating, flung at a chasing pig (its damage, the hole, the drop); what it can't take; one beside the user with nothing
  * in reach; refused at a pig that isn't chasing; dropped unflung, and on G. Its own batch: a throw looks for chasers 24
  * blocks around.

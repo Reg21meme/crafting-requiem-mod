@@ -79,7 +79,7 @@ public class RainfallGameTest {
     public static void wonderOfUHasRainfall(GameTestHelper helper) {
         StandAbility ability = ModStands.WONDER_OF_U.get().ability(Rainfall.SLOT).orElse(null);
         helper.assertTrue(ability != null && ability.name().equals("rainfall"), "Wonder of U's C isn't Rainfall");
-        helper.assertTrue(ability.tier() == AbilityTier.B, "Rainfall isn't tier B");
+        helper.assertTrue(ability.tier() == AbilityTier.A, "Rainfall isn't tier A");
         helper.assertTrue(ability.toggle() != null && !ability.toggle().blocksOthers() && !ability.toggle().attackStopsIt()
                 && ability.toggle().keyStopsIt(), "Rainfall isn't a toggle that blocks nothing and C ends");
         ServerLevel level = helper.getLevel();

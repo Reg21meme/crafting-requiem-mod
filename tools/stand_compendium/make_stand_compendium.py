@@ -244,18 +244,18 @@ STANDS = [
                  "knocks back."
                  + footer(cfg("seconds", "wonderOfUCaneCooldownTicks"),
                           cfg("blocks", "reach", "standExtraReach", "wonderOfUCaneExtraReach"))),
-            text("Akefu Step",
-                 head("Z", "A") + "You step behind someone chasing you that you look at, facing their back.$(br2)For "
-                 + cfg("seconds", "akefuStepHiddenTicks") + " after, only those who were chasing you can see you, so no "
-                 "one new can start. Whoever you hit sees you again."
-                 + footer(cfg("seconds", "akefuStepCooldownTicks"), cfg("blocks", "akefuStepReach"))),
             text("Object Strike",
-                 head("X", "B") + "You tear out the block you look at, or one beside you, and it floats at your side. "
+                 head("Z", "B") + "You tear out the block you look at, or one beside you, and it floats at your side. "
                  "Press again and it flies at someone chasing you.$(br2)The better a block stands up to TNT, the harder "
                  "it hits. Dirt hits for " + cfg("strike", "0.5") + " and obsidian for " + cfg("strike", "1200") + "."
                  + footer(cfg("seconds", "objectStrikeCooldownTicks"), cfg("blocks", "objectStrikeRange"))),
+            text("Akefu Step",
+                 head("X", "A") + "You step behind someone chasing you that you look at, facing their back.$(br2)For "
+                 + cfg("seconds", "akefuStepHiddenTicks") + " after, only those who were chasing you can see you, so no "
+                 "one new can start. Whoever you hit sees you again."
+                 + footer(cfg("seconds", "akefuStepCooldownTicks"), cfg("blocks", "akefuStepReach"))),
             text("Rainfall",
-                 head("C", "B") + "For " + cfg("seconds", "rainfallDurationTicks") + " it rains all around you, and the "
+                 head("C", "A") + "For " + cfg("seconds", "rainfallDurationTicks") + " it rains all around you, and the "
                  "rain moves with you. The real weather never changes.$(br2)Bad luck finds anyone chasing you "
                  + cfg("x", "rainfallMeterRate") + " as fast. Out in the open it is always the raindrops. Press "
                  + key("C") + " again to end it."

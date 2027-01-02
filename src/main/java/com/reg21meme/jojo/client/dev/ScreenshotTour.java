@@ -158,7 +158,7 @@ final class ScreenshotTour {
     private static final int CALAMITY_SCENES_AT = CALAMITY_AT + 10 + CALAMITY_CHASE_TICKS;
     private static final int CALAMITY_DONE = CALAMITY_SCENES_AT + SCENE_TICKS * MAX_SCENES + 12;
     /**
-     * Wonder of U's Akefu Step after Calamity, on Calamity's platform: a husk made to chase the user 10 blocks ahead, Z
+     * Wonder of U's Akefu Step after Calamity, on Calamity's platform: a husk made to chase the user 10 blocks ahead, X
      * pressed (the real key, so the client reports the husk under the crosshair), before, as and after the step; first
      * from the user's eyes, then from behind them, then from in front.
      */
@@ -166,8 +166,8 @@ final class ScreenshotTour {
     private static final int AKEFU_DONE = AKEFU_AT + 72;
     /**
      * Wonder of U's Object Strike after Akefu Step, on the same platform: a husk made to chase the user 10 blocks ahead
-     * and a stone block at their feet two blocks ahead; X (the real key) tears the stone out (shots as it rises and
-     * floats at their left), the view turns to the husk, X again flings it (shots as it flies and hits); first from the
+     * and a stone block at their feet two blocks ahead; Z (the real key) tears the stone out (shots as it rises and
+     * floats at their left), the view turns to the husk, Z again flings it (shots as it flies and hits); first from the
      * user's eyes, then from behind them.
      */
     private static final int OBJECT_STRIKE_AT = AKEFU_DONE;
@@ -1649,7 +1649,7 @@ final class ScreenshotTour {
             case 16 -> shot(mc, "a00_akefu_before");
             case 18, 50 -> {
                 holdView = false; // the step turns the user round to face the husk's back
-                KeyMapping.click(ModKeyMappings.ability(AbilitySlot.ABILITY_1).getKey());
+                KeyMapping.click(ModKeyMappings.ability(AkefuStep.SLOT).getKey());
             }
             case 19 -> shot(mc, "a01_akefu_stepping");
             case 21 -> shot(mc, "a02_akefu_behind");
@@ -1726,7 +1726,7 @@ final class ScreenshotTour {
             }
             case 8, 56 -> objectStrikeScene(mc, s == 8 ? CameraType.FIRST_PERSON : CameraType.THIRD_PERSON_BACK);
             case 16 -> shot(mc, "b00_strike_before");
-            case 18, 64 -> KeyMapping.click(ModKeyMappings.ability(AbilitySlot.ABILITY_2).getKey()); // tear it out
+            case 18, 64 -> KeyMapping.click(ModKeyMappings.ability(ObjectStrike.SLOT).getKey()); // tear it out
             case 19 -> shot(mc, "b01_strike_torn");
             case 22 -> shot(mc, "b02_strike_rising");
             case 27, 70 -> {
@@ -1735,7 +1735,7 @@ final class ScreenshotTour {
             }
             case 29, 72 -> heldPitch = (float) Math.toDegrees(Math.atan2(1.62 - 1.0, AKEFU_DISTANCE)); // at the husk
             case 33 -> shot(mc, "b04_strike_aiming");
-            case 35, 76 -> KeyMapping.click(ModKeyMappings.ability(AbilitySlot.ABILITY_2).getKey()); // fling it
+            case 35, 76 -> KeyMapping.click(ModKeyMappings.ability(ObjectStrike.SLOT).getKey()); // fling it
             case 36 -> shot(mc, "b05_strike_flung");
             case 38, 79 -> shot(mc, s == 38 ? "b06_strike_flying" : "b11_strike_back_flying");
             case 40, 81 -> shot(mc, s == 40 ? "b07_strike_flying_2" : "b12_strike_back_flying_2");

@@ -46,7 +46,7 @@ import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 /**
- * Wonder of U's Object Strike (X). The first press tears a block out of the world (the one its user looks at within
+ * Wonder of U's Object Strike (Z). The first press tears a block out of the world (the one its user looks at within
  * {@code objectStrikeReach}, or with none there one right beside them, never the one under their feet) and it floats
  * beside them ({@link LiftedBlock}). The second press flings it at the chaser they aim at (as Akefu Step picks one: under
  * the crosshair, else the nearest to it within a few degrees, within {@code objectStrikeRange}), curving a little after
@@ -62,14 +62,14 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  * unbreakable blocks, fluids and anything holding one, blocks that hold things (chests, furnaces, signs, ...: anything
  * with a block entity), doors, beds and other two-block things, fire and portals, and anything its user may not break
  * there (spawn protection, adventure mode, a claim that cancels the break). A toggle while it floats: it blocks nothing,
- * X again flings it, G (or the Stand given or cleared), death, a dimension change, a respawn or logout drop it. The
+ * Z again flings it, G (or the Stand given or cleared), death, a dimension change, a respawn or logout drop it. The
  * cooldown starts when it is flung, or when it drops unflung.
  *
  * <p>No Stand move yet.
  */
 @EventBusSubscriber(modid = CraftingRequiem.MODID)
 public final class ObjectStrike {
-    public static final AbilitySlot SLOT = AbilitySlot.ABILITY_2;
+    public static final AbilitySlot SLOT = AbilitySlot.ABILITY_1;
     /** The whoosh as it is flung: one of the cane's swings, lower and heavier. */
     private static final float THROW_VOLUME = 1.0f;
     private static final float THROW_PITCH = 0.6f;
@@ -239,7 +239,7 @@ public final class ObjectStrike {
         return null;
     }
 
-    /** X again: flings the floating block at the chaser the player aims at; refused (it keeps floating) if there is none. */
+    /** Z again: flings the floating block at the chaser the player aims at; refused (it keeps floating) if there is none. */
     static void fling(ServerPlayer player) {
         LiftedBlock block = lifted(player);
         if (block == null) {

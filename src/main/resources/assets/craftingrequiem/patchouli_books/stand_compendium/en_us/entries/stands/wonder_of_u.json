@@ -40,17 +40,17 @@
     },
     {
       "type": "patchouli:text",
-      "text": "$(l)$(k:craftingrequiem.ability_1)$() · Tier $(#D4202F)$(l)A$()$(br2)You step behind someone chasing you that you look at, facing their back.$(br2)For $(jojo:seconds:akefuStepHiddenTicks) after, only those who were chasing you can see you, so no one new can start. Whoever you hit sees you again.$(br2)Cooldown $(jojo:seconds:akefuStepCooldownTicks)$(br)Range $(jojo:blocks:akefuStepReach)",
-      "title": "Akefu Step"
-    },
-    {
-      "type": "patchouli:text",
-      "text": "$(l)$(k:craftingrequiem.ability_2)$() · Tier $(#E06A00)$(l)B$()$(br2)You tear out the block you look at, or one beside you, and it floats at your side. Press again and it flies at someone chasing you.$(br2)The better a block stands up to TNT, the harder it hits. Dirt hits for $(jojo:strike:0.5) and obsidian for $(jojo:strike:1200).$(br2)Cooldown $(jojo:seconds:objectStrikeCooldownTicks)$(br)Range $(jojo:blocks:objectStrikeRange)",
+      "text": "$(l)$(k:craftingrequiem.ability_1)$() · Tier $(#E06A00)$(l)B$()$(br2)You tear out the block you look at, or one beside you, and it floats at your side. Press again and it flies at someone chasing you.$(br2)The better a block stands up to TNT, the harder it hits. Dirt hits for $(jojo:strike:0.5) and obsidian for $(jojo:strike:1200).$(br2)Cooldown $(jojo:seconds:objectStrikeCooldownTicks)$(br)Range $(jojo:blocks:objectStrikeRange)",
       "title": "Object Strike"
     },
     {
       "type": "patchouli:text",
-      "text": "$(l)$(k:craftingrequiem.ability_3)$() · Tier $(#E06A00)$(l)B$()$(br2)For $(jojo:seconds:rainfallDurationTicks) it rains all around you, and the rain moves with you. The real weather never changes.$(br2)Bad luck finds anyone chasing you $(jojo:x:rainfallMeterRate) as fast. Out in the open it is always the raindrops. Press $(k:craftingrequiem.ability_3) again to end it.$(br2)Cooldown $(jojo:seconds:rainfallCooldownTicks)$(br)Range $(jojo:blocks:rainfallRadius)",
+      "text": "$(l)$(k:craftingrequiem.ability_2)$() · Tier $(#D4202F)$(l)A$()$(br2)You step behind someone chasing you that you look at, facing their back.$(br2)For $(jojo:seconds:akefuStepHiddenTicks) after, only those who were chasing you can see you, so no one new can start. Whoever you hit sees you again.$(br2)Cooldown $(jojo:seconds:akefuStepCooldownTicks)$(br)Range $(jojo:blocks:akefuStepReach)",
+      "title": "Akefu Step"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "$(l)$(k:craftingrequiem.ability_3)$() · Tier $(#D4202F)$(l)A$()$(br2)For $(jojo:seconds:rainfallDurationTicks) it rains all around you, and the rain moves with you. The real weather never changes.$(br2)Bad luck finds anyone chasing you $(jojo:x:rainfallMeterRate) as fast. Out in the open it is always the raindrops. Press $(k:craftingrequiem.ability_3) again to end it.$(br2)Cooldown $(jojo:seconds:rainfallCooldownTicks)$(br)Range $(jojo:blocks:rainfallRadius)",
       "title": "Rainfall"
     },
     {

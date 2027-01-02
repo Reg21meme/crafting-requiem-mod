@@ -43,8 +43,8 @@ A JoJo's Bizarre Adventure inspired mod: get a Stand and fight with its powers.
 **Wonder of U**
 - Passive: Calamity
 - Left click: Cane Strikes
-- Z: Akefu Step
-- X: Object Strike
+- Z: Object Strike
+- X: Akefu Step
 - C: Rainfall
 - V: Flow of Calamity
 

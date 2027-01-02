@@ -45,7 +45,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import org.joml.Vector3f;
 
 /**
- * Wonder of U's Akefu Step (Z): its user steps behind the chaser they look at, within {@code akefuStepReach}, the way
+ * Wonder of U's Akefu Step (X): its user steps behind the chaser they look at, within {@code akefuStepReach}, the way
  * Epitaph puts King Crimson's user behind an attacker ({@link Epitaph#moveBehind}), with a puff of maroon dust where they
  * leave and where they land (that one for everyone but the user) and, as they land, the user's line (for everyone who
  * can still see them) and its effect (for the Stand users who can).
@@ -68,7 +68,7 @@ import org.joml.Vector3f;
  */
 @EventBusSubscriber(modid = CraftingRequiem.MODID)
 public final class AkefuStep {
-    public static final AbilitySlot SLOT = AbilitySlot.ABILITY_1;
+    public static final AbilitySlot SLOT = AbilitySlot.ABILITY_2;
 
     /** Each hidden user's state, by user. Server thread only. */
     private static final Map<UUID, Hidden> HIDDEN = new HashMap<>();

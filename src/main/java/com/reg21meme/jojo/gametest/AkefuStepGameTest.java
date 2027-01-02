@@ -23,7 +23,7 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
- * Wonder of U's Akefu Step (Z): refused at anyone who isn't chasing the user, with no cooldown; a step behind a chasing
+ * Wonder of U's Akefu Step (X): refused at anyone who isn't chasing the user, with no cooldown; a step behind a chasing
  * husk, facing its back; the chaser nearest the crosshair when none is right under it; then hidden from everyone who
  * wasn't chasing, until whoever the user hits sees them again and the time runs out. Its own batch: the step looks for
  * chasers 16 blocks around.
