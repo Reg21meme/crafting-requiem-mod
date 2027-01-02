@@ -19,6 +19,7 @@ import com.reg21meme.jojo.stand.madeinheaven.Afterimages;
 import com.reg21meme.jojo.stand.madeinheaven.UniverseReset;
 import com.reg21meme.jojo.stand.madeinheaven.KnifeThrow;
 import com.reg21meme.jojo.stand.madeinheaven.RapidStrikes;
+import com.reg21meme.jojo.stand.wonderofu.Calamity;
 import com.reg21meme.jojo.stand.wonderofu.CaneStrikes;
 import java.util.List;
 import java.util.Map;
@@ -93,7 +94,7 @@ public final class ModStands {
      */
     public static final DeferredHolder<StandType, StandType> WONDER_OF_U = STANDS.register("wonder_of_u",
             () -> new StandType(StandTier.S, ModEntities.WONDER_OF_U, StandType.Sounds.NONE, CaneStrikes.basicAttack(),
-                    Map.of()).withGreeting("greet"));
+                    Map.of(), List.of(Calamity.PASSIVE)).withGreeting("greet"));
 
     public static void register(IEventBus modEventBus) {
         STANDS.register(modEventBus);

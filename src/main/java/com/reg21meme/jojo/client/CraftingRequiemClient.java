@@ -48,6 +48,7 @@ public class CraftingRequiemClient {
         event.registerEntityRenderer(ModEntities.WONDER_OF_U.get(), context -> new StandRenderer(context, "wonder_of_u"));
         event.registerEntityRenderer(ModEntities.MADE_IN_HEAVEN_KNIFE.get(), KnifeRenderer::new);
         event.registerEntityRenderer(ModEntities.TRAINING_DUMMY.get(), TrainingDummyRenderer::new);
+        event.registerEntityRenderer(ModEntities.CALAMITY_OBJECT.get(), CalamityObjectRenderer::new);
     }
 
     private static void registerScreens(RegisterMenuScreensEvent event) {

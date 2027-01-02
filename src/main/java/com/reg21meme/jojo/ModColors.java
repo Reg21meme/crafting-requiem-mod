@@ -181,5 +181,17 @@ public final class ModColors {
     /** A moves page row under the mouse. */
     public static final int BOOK_ROW_HOVER = 0x22000000;
 
+    /** Wonder of U's Calamity: the effects' colours (Twisted Ankle, Cramp). */
+    public static final int TWISTED_ANKLE = 0xFF9A6A3C;
+    public static final int CRAMP = 0xFF3C5FA0;
+    /**
+     * The faint dark stream only Wonder of U's user sees trailing behind whoever chases them: dust from the first colour
+     * (a meter just started) to the second (about to strike).
+     */
+    public static final int CALAMITY_STREAM = 0xFF2A1430;
+    public static final int CALAMITY_STREAM_FULL = 0xFF6A1020;
+    /** Calamity's raindrops as they go through someone: their blood. */
+    public static final int CALAMITY_BLOOD = 0xFF8A0610;
+
     private ModColors() {}
 }

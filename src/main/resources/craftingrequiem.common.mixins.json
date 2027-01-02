@@ -4,6 +4,7 @@
   "package": "com.reg21meme.jojo.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
+    "EnderManInvoker",
     "EntityMixin",
     "LivingEntityAccessor",
     "LivingEntityMixin",

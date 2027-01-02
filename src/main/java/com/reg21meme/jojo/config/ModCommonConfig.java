@@ -367,6 +367,41 @@ public final class ModCommonConfig {
             .comment("Wonder of U's cane reaches as far as any Stand (a block past its user's own reach), plus this many blocks.")
             .defineInRange("wonderOfUCaneExtraReach", 0.0, -2.0, 8.0);
 
+    // Wonder of U's Calamity (its passive): bad luck strikes whoever chases its user
+    public static final ModConfigSpec.DoubleValue CALAMITY_RANGE = BUILDER
+            .comment("Calamity: how far from Wonder of U's user a chaser can be, in blocks.")
+            .defineInRange("calamityRange", 32.0, 4.0, 128.0);
+    public static final ModConfigSpec.IntValue CALAMITY_NEAR_TICKS = BUILDER
+            .comment("Calamity: ticks a chaser right next to the user takes to fill its misfortune meter (80 = every 4 s).")
+            .defineInRange("calamityNearTicks", 80, 10, 2400);
+    public static final ModConfigSpec.IntValue CALAMITY_FAR_TICKS = BUILDER
+            .comment("Calamity: ticks a chaser at the edge of calamityRange takes to fill it (200 = every 10 s).")
+            .defineInRange("calamityFarTicks", 200, 10, 2400);
+    public static final ModConfigSpec.IntValue CALAMITY_DRAIN_TICKS = BUILDER
+            .comment("Calamity: ticks a full meter takes to drain once they stop chasing.")
+            .defineInRange("calamityDrainTicks", 100, 1, 2400);
+    public static final ModConfigSpec.DoubleValue CALAMITY_LOOK_DEGREES = BUILDER
+            .comment("Calamity: a player whose crosshair is within this many degrees of the user is chasing them.")
+            .defineInRange("calamityLookDegrees", 20.0, 1.0, 90.0);
+    public static final ModConfigSpec.IntValue CALAMITY_LOOK_MEMORY_TICKS = BUILDER
+            .comment("Calamity: ticks a look counts for after the player looks away.")
+            .defineInRange("calamityLookMemoryTicks", 60, 0, 1200);
+    public static final ModConfigSpec.IntValue CALAMITY_HIT_MEMORY_TICKS = BUILDER
+            .comment("Calamity: ticks a mob or player that hit the user counts as chasing them.")
+            .defineInRange("calamityHitMemoryTicks", 100, 0, 1200);
+    public static final ModConfigSpec.DoubleValue CALAMITY_LIGHT_DAMAGE = BUILDER
+            .comment("Calamity: the damage of the small bad luck (a trip, a slip, a door).")
+            .defineInRange("calamityLightDamage", 2.0, 0.0, 100.0);
+    public static final ModConfigSpec.DoubleValue CALAMITY_DAMAGE = BUILDER
+            .comment("Calamity: the damage of ordinary bad luck (a flowerpot, a branch, a kick).")
+            .defineInRange("calamityDamage", 4.0, 0.0, 100.0);
+    public static final ModConfigSpec.DoubleValue CALAMITY_HEAVY_DAMAGE = BUILDER
+            .comment("Calamity: the damage of the worst bad luck (an anvil, dripstone, a minecart, raindrops, lightning).")
+            .defineInRange("calamityHeavyDamage", 6.0, 0.0, 100.0);
+    public static final ModConfigSpec.IntValue CALAMITY_BLEED_TICKS = BUILDER
+            .comment("Calamity: how long a cut's (or flying glass's) Bleeding stack lasts, in ticks.")
+            .defineInRange("calamityBleedTicks", 100, 1, 2400);
+
     // Stand Discs: every Wandering Trader sells one random Stand's disc and Empty Discs, for emerald blocks
     public static final ModConfigSpec.IntValue STAND_DISC_PRICE_F = discPrice("F", 1);
     public static final ModConfigSpec.IntValue STAND_DISC_PRICE_D = discPrice("D", 2);

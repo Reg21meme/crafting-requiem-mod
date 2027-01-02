@@ -78,5 +78,7 @@ public final class ModNetwork {
                 com.reg21meme.jojo.client.TrainingDummyClient.onHit(payload));
         registrar.playToClient(AfterimagePayload.TYPE, AfterimagePayload.STREAM_CODEC, (payload, context) ->
                 com.reg21meme.jojo.client.AfterimageClient.onPayload(payload));
+        registrar.playToClient(CalamityChasersPayload.TYPE, CalamityChasersPayload.STREAM_CODEC, (payload, context) ->
+                com.reg21meme.jojo.client.CalamityClient.onPayload(payload));
     }
 }

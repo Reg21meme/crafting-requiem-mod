@@ -41,6 +41,33 @@ public final class ModDamageTypes {
     /** Wonder of U's Cane Strikes, all three blows (the finisher too): a Stand attack, which Block stops. */
     public static final ResourceKey<DamageType> WONDER_OF_U_CANE = key("wonder_of_u_cane");
 
+    /**
+     * Wonder of U's Calamity: bad luck, one damage type each (the death message names it). No attacker and no position
+     * (nobody did it): Block doesn't stop it, Epitaph and Afterimages can't dodge it; the kill still goes to the Wonder
+     * of U user. No knockback (it pushes on its own), and it lands even right after another hit. A cut and flying glass
+     * are Bleeding's causes, in every tag Bleeding is in.
+     */
+    public static final ResourceKey<DamageType> CALAMITY_RAINDROPS = key("calamity_raindrops");
+    public static final ResourceKey<DamageType> CALAMITY_LIGHTNING = key("calamity_lightning");
+    public static final ResourceKey<DamageType> CALAMITY_TRIP = key("calamity_trip");
+    public static final ResourceKey<DamageType> CALAMITY_SNOW = key("calamity_snow");
+    public static final ResourceKey<DamageType> CALAMITY_ANVIL = key("calamity_anvil");
+    public static final ResourceKey<DamageType> CALAMITY_FLOWERPOT = key("calamity_flowerpot");
+    public static final ResourceKey<DamageType> CALAMITY_DRIPSTONE = key("calamity_dripstone");
+    public static final ResourceKey<DamageType> CALAMITY_CAVE_IN = key("calamity_cave_in");
+    public static final ResourceKey<DamageType> CALAMITY_BRANCH = key("calamity_branch");
+    public static final ResourceKey<DamageType> CALAMITY_FALLING_ROCK = key("calamity_falling_rock");
+    public static final ResourceKey<DamageType> CALAMITY_TUMBLE = key("calamity_tumble");
+    public static final ResourceKey<DamageType> CALAMITY_PRICKLES = key("calamity_prickles");
+    public static final ResourceKey<DamageType> CALAMITY_CUT = key("calamity_cut");
+    public static final ResourceKey<DamageType> CALAMITY_GLASS = key("calamity_glass");
+    public static final ResourceKey<DamageType> CALAMITY_MINECART = key("calamity_minecart");
+    public static final ResourceKey<DamageType> CALAMITY_DOOR = key("calamity_door");
+    public static final ResourceKey<DamageType> CALAMITY_KICK = key("calamity_kick");
+    public static final ResourceKey<DamageType> CALAMITY_BACKFIRE = key("calamity_backfire");
+    public static final ResourceKey<DamageType> CALAMITY_GUST = key("calamity_gust");
+    public static final ResourceKey<DamageType> CALAMITY_WATER = key("calamity_water");
+
     /** Attacks made by a Stand: Block stops them completely (from the front). */
     public static final TagKey<DamageType> STAND_ATTACK = tag("stand_attack");
     /** Attacks that go straight through Block and slow the blocker (guard break), e.g. Donut Punch. */

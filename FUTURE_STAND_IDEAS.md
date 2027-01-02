@@ -133,17 +133,60 @@ Satoru Akefu's Stand (JoJolion). Theme: **you can't chase it.** Anyone who goes 
 - **Z, X and V only work on chasers.** Pressed at anyone else, they're refused ("*<name>* isn't chasing you.") and start no cooldown.
 - **Object Strike** leaves a hole where the block was, and the block drops as an item where it smashes. It's a projectile, handled like an arrow: Block halves it, Epitaph sidesteps it, Afterimages let it fly through. It can't take bedrock, water or lava, or blocks that hold items. Damage by block: to decide.
 
-| Where the chaser is | Bad luck |
-|---|---|
-| Out in the rain | The raindrops go through them like bullets |
-| In a thunderstorm | Lightning hits them |
-| Under a cave ceiling | Pointed dripstone breaks off and falls on them |
-| Under open sky | An anvil falls out of nowhere |
-| Near trees | A branch snaps off and falls on them |
-| Near a ledge, water or lava | They trip toward it |
-| Holding an item (players) | It slips out of their hand |
-| Near rails | A minecart comes out of nowhere and slams into them |
-| Anywhere | They trip and fall flat (slowed), or something sharp cuts them (a Bleeding stack) |
+**Calamity, decided with the user** (being built first, before the moves):
+- **Strength: medium.** A chaser right next to you is hit about every 4 s, for 2-3 hearts; further off it takes longer (about every 10 s at 30 blocks). A zombie chasing you dies in about 15 s.
+- **Nothing in the world changes.** The anvil, the dripstone, the branch and the rest fall for real and hurt, then break into particles: no blocks are taken from ceilings or trees, nothing is left behind.
+- **Who counts as chasing you: as planned** (above).
+- **All 38 kinds of bad luck** (the user kept every one). When a chaser's meter fills, one that fits where they are is picked, the more specific the likelier (someone in a cave mostly gets dripstone, not a plain trip), never the same one twice in a row on the same chaser.
+
+| Where | Bad luck | What it does |
+|---|---|---|
+| **Weather** | | |
+| In the rain | Raindrops go through them like bullets (the manga's scene) | ~3 hearts, little bursts of blood |
+| In the rain | They slip on the wet ground | Fall flat, slowed 2 s, ~1 heart |
+| Thunderstorm | Lightning hits them | Lightning's damage and fire, no fire left on the ground |
+| Snowy biome | Snow slides off something above and buries them | Freezing like powder snow, slowed |
+| On ice | They slip and slide away out of control | Pushed several blocks, fall flat |
+| **From above** | | |
+| Open sky | An anvil falls out of nowhere | ~3 hearts |
+| Near a building or village | A flowerpot falls off a windowsill (Akefu's own trick, from the trader line) | ~2 hearts |
+| Under a cave ceiling | Pointed dripstone breaks off | ~3 hearts |
+| Under a cave ceiling | Loose gravel caves in on them | ~2 hearts, buried for a moment |
+| Under trees | A branch snaps off and falls | ~2 hearts |
+| Under trees with bees near | The bees turn on them | Real bees attack them |
+| Nether ceiling | A chunk of netherrack or glowstone breaks off | ~3 hearts |
+| **The ground** | | |
+| Anywhere | They trip and fall flat | Slowed 2 s, ~1 heart |
+| Anywhere | Something sharp cuts them | A Bleeding stack |
+| Anywhere | They twist an ankle | Can't sprint or jump for 4 s |
+| Near a ledge | They trip toward the edge | Pushed off it; the fall does the rest |
+| On a slope or stairs | They tumble down it | Pushed down, ~1 heart |
+| On sand or gravel | It gives way under them | Stuck 2 s like in a cobweb |
+| Near cactus or berry bushes | They stumble into it | Pushed into it |
+| **Water, lava and fire** | | |
+| Near water | They trip in, with a cramp | Pushed in, swimming slowed, air runs out fast |
+| Swimming | A cramp | Swimming slowed, air runs out fast |
+| Near lava | They trip toward it | Pushed toward the lava |
+| Near a campfire, furnace or fire | A spark catches them | On fire 4 s |
+| **Things around them** | | |
+| Near rails | A minecart comes out of nowhere | ~3 hearts, knocked away |
+| Near a door | The door slams into them | ~1 heart, knocked back |
+| Near glass | A pane shatters and the shards cut them | A Bleeding stack (the glass stays whole) |
+| Near horses, llamas or goats | One kicks them (the trader line's llama) | ~2 hearts, knocked away |
+| **What they carry (players)** | | |
+| Holding an item | It slips out of their hand | Dropped a few blocks ahead |
+| Eating or drinking | They choke | The food is wasted |
+| Wearing armor | A strap snaps | One piece loses a chunk of durability |
+| Gliding with an elytra | A wing tears | They stop gliding and drop |
+| Riding | They're thrown off, or their boat springs a leak | Dismounted |
+| **Who they are (mobs)** | | |
+| Skeletons, strays, pillagers | Their shot backfires | Their own arrow hits them |
+| Creepers | They trip and go off early, before reaching you | A blast that breaks no blocks (it can still hurt you if you're close) |
+| Spiders on a wall | They lose their grip | They fall |
+| Phantoms, ghasts, vexes | A gust slams them into the ground or a wall | ~3 hearts |
+| Endermen | A drop of water out of nowhere | It's hurt and teleports away |
+| **The End** | | |
+| The End | Their footing goes near the void | Pushed toward the edge |
 
 ### Omamori (the item that keeps a friend safe)
 - **Built** (the marking: every in-game omamori does it, see CLAUDE.md's Omamori section). Waiting for Wonder of U to read it; the glint and the craft aren't in yet.
@@ -160,7 +203,6 @@ Satoru Akefu's Stand (JoJolion). Theme: **you can't chase it.** Anyone who goes 
 
 ### Still undecided
 - Does everyone see Wonder of U (the manga: it walks around as the hospital director), or only Stand users?
-- Do the disasters change the world (dripstone really breaking off, the ground caving in)?
 - Does an Omamori snap if a protected player hits you?
 - Object Strike's damage by block.
 

@@ -1,0 +1,11 @@
+{
+  "replace": false,
+  "values": [
+    "craftingrequiem:calamity_anvil",
+    "craftingrequiem:calamity_flowerpot",
+    "craftingrequiem:calamity_dripstone",
+    "craftingrequiem:calamity_cave_in",
+    "craftingrequiem:calamity_branch",
+    "craftingrequiem:calamity_falling_rock"
+  ]
+}

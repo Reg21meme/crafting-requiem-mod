@@ -1,6 +1,7 @@
 package com.reg21meme.jojo.registry;
 
 import com.reg21meme.jojo.CraftingRequiem;
+import com.reg21meme.jojo.entity.CalamityObject;
 import com.reg21meme.jojo.entity.StandEntity;
 import com.reg21meme.jojo.entity.ThrownKnife;
 import com.reg21meme.jojo.entity.TrainingDummy;
@@ -34,6 +35,21 @@ public final class ModEntities {
                     .updateInterval(1)
                     .setShouldReceiveVelocityUpdates(false)
                     .build("made_in_heaven_knife"));
+
+    /**
+     * What Wonder of U's Calamity drops or rolls onto a chaser (an anvil, dripstone, a branch, a minecart, ...): a block's
+     * size, never saved, its position sent every tick (the server moves it; see {@link CalamityObject}).
+     */
+    public static final DeferredHolder<EntityType<?>, EntityType<CalamityObject>> CALAMITY_OBJECT =
+            ENTITY_TYPES.register("calamity_object", () -> EntityType.Builder.<CalamityObject>of(CalamityObject::new, MobCategory.MISC)
+                    .sized(0.98f, 0.98f)
+                    .noSave()
+                    .noSummon()
+                    .fireImmune()
+                    .clientTrackingRange(8)
+                    .updateInterval(1)
+                    .setShouldReceiveVelocityUpdates(false)
+                    .build("calamity_object"));
 
     /** The Training Dummy: a player's size and eye height, saved with the world like an armor stand. */
     public static final DeferredHolder<EntityType<?>, EntityType<TrainingDummy>> TRAINING_DUMMY =
