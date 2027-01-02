@@ -231,6 +231,12 @@ STANDS = [
         "model": {"scale": 44, "lift": 0.08, "pivot": 0.0},
         "bust": (0.95, 2.3),
         "pages": [
+            text("Calamity",
+                 "$(l)Passive$()$(br2)While you have Wonder of U, out or put away, whoever chases you meets bad luck. "
+                 "Right beside you it strikes every " + cfg("seconds", "calamityNearTicks") + ", and "
+                 + cfg("blocks", "calamityRange") + " away every " + cfg("seconds", "calamityFarTicks") + ".$(br2)It "
+                 "comes from what is around them. A falling anvil, a slip on ice, their own bow. Your pets and allies "
+                 "are spared."),
             text("Cane Strikes",
                  head("basic_attack", "C") + "Wonder of U strikes what you aim at with its cane for "
                  + cfg("hearts", "wonderOfUCaneDamage") + ".$(br2)Click again, or hold, for a combo of three. It cuts, "
@@ -238,8 +244,6 @@ STANDS = [
                  "knocks back."
                  + footer(cfg("seconds", "wonderOfUCaneCooldownTicks"),
                           cfg("blocks", "reach", "standExtraReach", "wonderOfUCaneExtraReach"))),
-            text("In the Game",
-                 "Wonder of U's calamity isn't in the game yet. For now it fights with its cane."),
         ],
         "facts": [
             "Wonder of U is the Stand of $(l)Toru$(), in $(o)JoJolion$(). It walks around as an old man in a bowler "

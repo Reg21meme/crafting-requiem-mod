@@ -69,6 +69,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.FlowerPotBlock;
 import net.minecraft.world.level.block.LeavesBlock;
+import net.minecraft.world.level.block.LightningRodBlock;
 import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
@@ -721,6 +722,35 @@ public class CalamityGameTest {
             assertHealth(helper, "the minecart", villager, villager.getMaxHealth() - heavy());
             helper.assertTrue(objects(helper).isEmpty(), "the minecart is still there");
             helper.assertBlockPresent(Blocks.RAIL, new BlockPos(0, 1, 0));
+            remove(helper, user);
+            helper.succeed();
+        });
+    }
+
+    /**
+     * A bolt of bad luck only looks like lightning: it still hurts the chaser, but the lightning rod it strikes isn't
+     * powered and the oxidized copper under the rod isn't scraped back to bare copper.
+     */
+    @GameTest(template = "empty_5x10x5", batch = BATCH, timeoutTicks = 40)
+    public static void lightningChangesNothing(GameTestHelper helper) {
+        floor(helper);
+        BlockPos copper = new BlockPos(2, 1, 2);
+        BlockPos rod = copper.above();
+        helper.setBlock(copper, Blocks.OXIDIZED_COPPER);
+        helper.setBlock(rod, Blocks.LIGHTNING_ROD);
+        ServerPlayer user = user(helper, new Vec3(0.5, 1, 0.5));
+        Villager villager = helper.spawnWithNoFreeWill(EntityType.VILLAGER, new Vec3(2.5, 3, 2.5));
+        villager.setNoGravity(true); // on the rod's tip, so the bolt strikes the rod
+        helper.runAfterDelay(2, () -> {
+            Calamity.strike(user, villager, LIGHTNING);
+            assertHealth(helper, "the lightning", villager, villager.getMaxHealth() - heavy()); // before its fire burns
+        });
+        helper.runAfterDelay(6, () -> { // a rod stays powered 8 ticks after a strike
+            helper.assertFalse(helper.getBlockState(rod).getValue(LightningRodBlock.POWERED), "the bolt powered the rod");
+            helper.assertBlockPresent(Blocks.OXIDIZED_COPPER, copper);
+        });
+        helper.runAfterDelay(20, () -> {
+            helper.assertBlockPresent(Blocks.OXIDIZED_COPPER, copper);
             remove(helper, user);
             helper.succeed();
         });

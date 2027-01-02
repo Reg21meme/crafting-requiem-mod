@@ -154,6 +154,8 @@ public enum BadLuck {
     static final int CRAMP_TICKS = 120;
     static final int SPARK_SECONDS = 4;
     static final int LIGHTNING_FIRE_SECONDS = 4;
+    /** The tag on a bolt Calamity calls down, which changes nothing in the world ({@link #isCalamityBolt}). */
+    static final String CALAMITY_BOLT = "craftingrequiem.calamity_bolt";
     /** Ticks past fully frozen that snow leaves them. */
     static final int SNOW_FREEZE_TICKS = 80;
     /** A slammed door swings back after this. */
@@ -379,11 +381,20 @@ public enum BadLuck {
         sound(s.chaser, SoundEvents.PLAYER_SPLASH, 0.4f, 1.4f);
     }
 
+    /**
+     * Whether {@code entity} is a bolt Calamity called down: it only looks like lightning, so it powers no lightning rod,
+     * scrapes no copper, sets off no vibration and counts for no advancement.
+     */
+    public static boolean isCalamityBolt(@Nullable Entity entity) {
+        return entity instanceof LightningBolt && entity.getTags().contains(CALAMITY_BOLT);
+    }
+
     private static void lightning(ServerPlayer user, Surroundings s) {
         LightningBolt bolt = EntityType.LIGHTNING_BOLT.create(s.level);
         if (bolt != null) {
             bolt.moveTo(s.chaser.getX(), s.chaser.getY(), s.chaser.getZ());
             bolt.setVisualOnly(true); // no fire left on the ground, nothing else struck: only them
+            bolt.addTag(CALAMITY_BOLT); // no rod powered, no copper scraped, no vibration, no advancement (LightningBoltMixin)
             s.level.addFreshEntity(bolt);
         }
         Calamity.hurt(user, s.chaser, ModDamageTypes.CALAMITY_LIGHTNING, heavy());

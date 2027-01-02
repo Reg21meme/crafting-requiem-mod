@@ -1,8 +1,8 @@
 """Wonder of U's Calamity: the icons of the effects its bad luck leaves (18x18 pixel art, like Bleeding's).
 
 Writes:
-  textures/mob_effect/twisted_ankle.png  a boot whose ankle is bent, with red pain lines
-  textures/mob_effect/cramp.png          a knotted red muscle over blue water
+  textures/mob_effect/twisted_ankle.png  Steve's leg, its shoe knocked aside at the ankle, with red pain marks
+  textures/mob_effect/cramp.png          Wonder of U's face (the user's ask: its bad luck gives it)
 Preview: previews/calamity/icons.png (12x, on dark and light)."""
 import os
 from PIL import Image
@@ -11,79 +11,108 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 ASSETS = os.path.join(ROOT, "src", "main", "resources", "assets", "craftingrequiem", "textures", "mob_effect")
 PREVIEW_DIR = os.path.join(ROOT, "previews", "calamity")
 
-PALETTE = {
-    ".": (0, 0, 0, 0),
-    "o": (38, 22, 14, 255),     # outline
-    "b": (150, 96, 52, 255),    # boot leather
-    "B": (196, 136, 78, 255),   # its light side
-    "d": (104, 64, 34, 255),    # its dark side
-    "s": (60, 40, 26, 255),     # sole
+PAIN = {
     "r": (224, 36, 36, 255),    # pain
     "R": (255, 120, 90, 255),   # pain, bright
-    "w": (40, 86, 170, 255),    # water
-    "W": (110, 160, 230, 255),  # water, light
-    "f": (200, 228, 255, 255),  # foam
-    "m": (176, 40, 48, 255),    # muscle
-    "M": (232, 92, 92, 255),    # muscle, light
-    "k": (110, 18, 28, 255),    # muscle, dark
+}
+
+# Steve's leg: his blue trousers and grey shoe, the shoe knocked a pixel aside at the ankle
+LEG = {
+    ".": (0, 0, 0, 0),
+    "o": (28, 24, 44, 255),     # outline
+    "C": (80, 84, 180, 255),    # trousers, light edge
+    "c": (58, 62, 150, 255),    # trousers
+    "k": (51, 55, 138, 255),    # the cloth's grain
+    "D": (36, 38, 104, 255),    # trousers, side
+    "G": (150, 150, 150, 255),  # shoe, light edge
+    "g": (112, 112, 112, 255),  # shoe
+    "H": (78, 78, 78, 255),     # shoe, side
+    "F": (62, 62, 62, 255),     # sole
+    **PAIN,
 }
 
 TWISTED_ANKLE = [
     "..................",
-    "......oooooo......",
-    "......oBbbbdo.....",
-    "......oBbbbdo.....",
-    "......oBbbbdo.....",
-    "......oBbbbdo.....",
-    "......oBbbbdo..R..",
-    ".....oBbbbdo.r.r..",
-    ".....oBbbbdo..R.Rr",
-    "....oBbbbbdoRr....",
-    "...oBbbbbbbdoo.Rr.",
-    "..oBbbbbbbbbbdoR..",
-    "..oBbbbbbbbbbbdo.r",
-    "..odddddddddddddo.",
-    "..ossssssssssssso.",
-    "...ooooooooooooo..",
-    "..................",
+    "....oooooooooo....",
+    "....oCccccccDDo...",
+    "....oCckccccDDo...",
+    "....oCccccccDDo...",
+    "....oCccckccDDo...",
+    "....oCccccccDDo...",
+    "....oCkcccccDDo...",
+    "....oCccccccDDo.R.",
+    ".R..oCccckccDDo..r",
+    "r.r.oCccccccDDo.R.",
+    ".R..oCccccccDDoo..",
+    "....ooGgggggHHo.r.",
+    ".r...oGgggggHHo.R.",
+    "..R..oGgggggHHo...",
+    ".....oFFFFFFHHo...",
+    ".....oooooooooo...",
     "..................",
 ]
+
+# Wonder of U's face: its bowler, the gold plates with the round red eyes on top, red rings over the blue-violet
+# core, the red chin block, the side pieces, and its mustard scarf (colours from make_wonder_of_u.py)
+FACE = {
+    ".": (0, 0, 0, 0),
+    "o": (26, 7, 14, 255),      # outline
+    "H": (78, 40, 50, 255),     # hat, light
+    "h": (48, 24, 32, 255),     # hat
+    "j": (33, 15, 22, 255),     # hat, shade
+    "t": (92, 24, 40, 255),     # hatband
+    "b": (20, 8, 13, 255),      # brim
+    "P": (146, 98, 214, 255),   # core, light
+    "p": (112, 68, 184, 255),   # core
+    "q": (56, 32, 110, 255),    # core, dark
+    "E": (236, 118, 102, 255),  # rings, lit
+    "e": (204, 62, 60, 255),    # rings
+    "z": (154, 36, 46, 255),    # rings, shade
+    "G": (255, 216, 108, 255),  # plate, light
+    "g": (244, 178, 62, 255),   # plate
+    "y": (222, 134, 44, 255),   # plate, shade
+    "I": (255, 150, 140, 255),  # eye, shine
+    "i": (222, 30, 40, 255),    # eye
+    "U": (236, 204, 104, 255),  # scarf, light
+    "u": (206, 164, 62, 255),   # scarf
+    "v": (150, 112, 40, 255),   # scarf, shade
+}
 
 CRAMP = [
     "..................",
     "......oooooo......",
-    ".....oMMmmmmo.....",
-    "....oMmkkkkmmo....",
-    "....oMko..okmo....",
-    "....omko.okkmo....",
-    "....omkoomkmo.....",
-    ".....omkkkmo......",
-    "......ommmo.......",
-    ".......ooo........",
-    "..................",
-    "..f....f....f.....",
-    ".fWf..fWf..fWf..f.",
-    "fWwWffWwWffWwWffWf",
-    "wwwwwwwwwwwwwwwwww",
-    "wWwwwwwWwwwwwwWwww",
-    "wwwwwwwwwwwwwwwwww",
-    "..................",
+    ".....oHHhhhho.....",
+    "....oHhhhhhhjo....",
+    "....oHhhhhhhjo....",
+    "....ohhhhhhhjo....",
+    "....otttttttto....",
+    "obbbbbbbbbbbbbbbbo",
+    "..oGIippppppIiyo..",
+    ".ooGiiPPPPPPiiyoo.",
+    "oeoGgEeeeeeeegyoeo",
+    "ozoGgppppppppgyozo",
+    "oeoGgEeeeeeeegyoeo",
+    ".ooGgppEEEEppgyoo.",
+    "..oGgppeeeeppgyo..",
+    "..oGgqqzzzzqqgyo..",
+    ".ouUUuuuuuuuuuuvo.",
+    ".oooooooooooooooo.",
 ]
 
 
-def draw(grid):
+def draw(grid, palette):
     assert len(grid) == 18 and all(len(row) == 18 for row in grid), [len(r) for r in grid]
     img = Image.new("RGBA", (18, 18))
     for y, row in enumerate(grid):
         for x, c in enumerate(row):
-            img.putpixel((x, y), PALETTE[c])
+            img.putpixel((x, y), palette[c])
     return img
 
 
 def main():
     os.makedirs(ASSETS, exist_ok=True)
     os.makedirs(PREVIEW_DIR, exist_ok=True)
-    icons = {"twisted_ankle": draw(TWISTED_ANKLE), "cramp": draw(CRAMP)}
+    icons = {"twisted_ankle": draw(TWISTED_ANKLE, LEG), "cramp": draw(CRAMP, FACE)}
     for name, img in icons.items():
         img.save(os.path.join(ASSETS, name + ".png"))
     scale = 12

@@ -30,13 +30,13 @@
     },
     {
       "type": "patchouli:text",
-      "text": "$(l)$(k:craftingrequiem.basic_attack)$() · Tier $(#C49300)$(l)C$()$(br2)Wonder of U strikes what you aim at with its cane for $(jojo:hearts:wonderOfUCaneDamage).$(br2)Click again, or hold, for a combo of three. It cuts, thrusts, then swings with both hands for $(jojo:hearts:wonderOfUCaneFinisherDamage) and knocks back.$(br2)Cooldown $(jojo:seconds:wonderOfUCaneCooldownTicks)$(br)Range $(jojo:blocks:reach+standExtraReach+wonderOfUCaneExtraReach)",
-      "title": "Cane Strikes"
+      "text": "$(l)Passive$()$(br2)While you have Wonder of U, out or put away, whoever chases you meets bad luck. Right beside you it strikes every $(jojo:seconds:calamityNearTicks), and $(jojo:blocks:calamityRange) away every $(jojo:seconds:calamityFarTicks).$(br2)It comes from what is around them. A falling anvil, a slip on ice, their own bow. Your pets and allies are spared.",
+      "title": "Calamity"
     },
     {
       "type": "patchouli:text",
-      "text": "Wonder of U's calamity isn't in the game yet. For now it fights with its cane.",
-      "title": "In the Game"
+      "text": "$(l)$(k:craftingrequiem.basic_attack)$() · Tier $(#C49300)$(l)C$()$(br2)Wonder of U strikes what you aim at with its cane for $(jojo:hearts:wonderOfUCaneDamage).$(br2)Click again, or hold, for a combo of three. It cuts, thrusts, then swings with both hands for $(jojo:hearts:wonderOfUCaneFinisherDamage) and knocks back.$(br2)Cooldown $(jojo:seconds:wonderOfUCaneCooldownTicks)$(br)Range $(jojo:blocks:reach+standExtraReach+wonderOfUCaneExtraReach)",
+      "title": "Cane Strikes"
     },
     {
       "type": "patchouli:text",

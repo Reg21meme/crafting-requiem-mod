@@ -33,6 +33,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.VanillaGameEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
@@ -333,6 +334,14 @@ public final class Calamity implements StandPassive {
         CalamityChasersPayload payload = CalamityChasersPayload.of(chasers);
         if (player.connection != null && player.connection.hasChannel(payload)) { // not GameTest mock players
             PacketDistributor.sendToPlayer(player, payload);
+        }
+    }
+
+    /** A bolt of bad luck only looks like lightning: no sculk sensor or warden hears it strike. */
+    @SubscribeEvent
+    static void onGameEvent(VanillaGameEvent event) {
+        if (BadLuck.isCalamityBolt(event.getCause())) {
+            event.setCanceled(true);
         }
     }
 

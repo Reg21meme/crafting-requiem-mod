@@ -6,6 +6,8 @@
   "mixins": [
     "EnderManInvoker",
     "EntityMixin",
+    "LightningBoltInvoker",
+    "LightningBoltMixin",
     "LivingEntityAccessor",
     "LivingEntityMixin",
     "MobMixin",

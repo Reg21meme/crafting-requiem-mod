@@ -61,6 +61,31 @@ import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
+import com.reg21meme.jojo.registry.ModEffects;
+import com.reg21meme.jojo.stand.wonderofu.BadLuck;
+import com.reg21meme.jojo.stand.wonderofu.Calamity;
+import com.reg21meme.jojo.stand.wonderofu.Surroundings;
+import java.util.function.BiConsumer;
+import net.minecraft.core.Direction;
+import net.minecraft.network.protocol.game.ClientboundGameEventPacket;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.animal.Bee;
+import net.minecraft.world.entity.animal.horse.Horse;
+import net.minecraft.world.entity.monster.Spider;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.vehicle.Boat;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.LeavesBlock;
+import net.minecraft.world.level.block.RailBlock;
+import net.minecraft.world.level.block.StairBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
+import net.minecraft.world.level.block.state.properties.Half;
+import net.minecraft.world.level.block.state.properties.RailShape;
+import net.minecraft.world.phys.AABB;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -112,6 +137,18 @@ final class ScreenshotTour {
     /** Joseph's Glove after the book: in first person, King Crimson chopping with it on, then in third person. */
     private static final int GLOVE_AT = BOOK_DONE + 2;
     private static final int GLOVE_DONE = GLOVE_AT + 44;
+    /**
+     * Wonder of U's Calamity after the glove: a real chase first (a husk after the user: the dark stream, its meter
+     * filling, then bad luck), then each bad luck that can befall a mob in a scene of its own, struck on purpose.
+     */
+    private static final int CALAMITY_AT = GLOVE_DONE;
+    private static final int CALAMITY_CHASE_TICKS = 70;
+    private static final int SCENE_TICKS = 24;
+    /** Ticks into a scene the bad luck strikes (the scene built and the view still by then). */
+    private static final int SCENE_STRIKE = 5;
+    private static final int MAX_SCENES = 36;
+    private static final int CALAMITY_SCENES_AT = CALAMITY_AT + 10 + CALAMITY_CHASE_TICKS;
+    private static final int CALAMITY_DONE = CALAMITY_SCENES_AT + SCENE_TICKS * MAX_SCENES + 12;
 
     private static final List<Stage> STAGES = List.of(
             new Stage("rush", 0, 106),
@@ -123,7 +160,8 @@ final class ScreenshotTour {
             new Stage("discs", 820, 880),
             new Stage("omamori", 880, 972),
             new Stage("book", 972, BOOK_DONE + 2),
-            new Stage("glove", GLOVE_AT, GLOVE_DONE));
+            new Stage("glove", GLOVE_AT, GLOVE_DONE),
+            new Stage("calamity", CALAMITY_AT, CALAMITY_DONE));
     private static final Set<String> CHOSEN = chosenStages();
 
     private static int tick = -1;
@@ -516,9 +554,12 @@ final class ScreenshotTour {
                 shot(mc, "99h_glove_back");
                 mc.options.setCameraType(CameraType.FIRST_PERSON);
             }
-            case GLOVE_DONE -> LOGGER.info("Screenshot tour: done");
-            case GLOVE_DONE + 2 -> mc.stop();
-            default -> bookPages(mc, tick - SETTLE);
+            case CALAMITY_DONE -> LOGGER.info("Screenshot tour: done");
+            case CALAMITY_DONE + 2 -> mc.stop();
+            default -> {
+                bookPages(mc, tick - SETTLE);
+                calamity(mc, tick - SETTLE);
+            }
         }
     }
 
@@ -1075,6 +1116,462 @@ final class ScreenshotTour {
 
     private static void logMobs(ServerPlayer player) {
         forEachMob(player, mob -> log(mob.getType().getDescription().getString(), mob.getHealth() + " health"));
+    }
+
+    // ---------------------------------------------------------------- Wonder of U's Calamity
+
+    /** One bad luck's scene: what strikes, whom, what is built round them, and where the user watches from. */
+    private static final class CalamityScene {
+        final String name;
+        final BadLuck luck;
+        final EntityType<? extends Mob> type;
+        /** The user stands this far south of the chaser, looking at a point this high over the chaser's feet. */
+        double distance = 5;
+        double lookUp = 1.2;
+        /** The chaser's feet over the platform (on a pillar, in a pool). */
+        double up;
+        /** Which way the chaser faces (its trips go that way): west, across the view, by default. */
+        float yaw = 90f;
+        /** 0 clear, 1 rain, 2 a thunderstorm. */
+        int weather;
+        int[] shots = {2, 7};
+        BiConsumer<ServerLevel, BlockPos> build = (level, at) -> {};
+        BiConsumer<Mob, BlockPos> dress = (mob, at) -> {};
+
+        CalamityScene(String name, BadLuck luck, EntityType<? extends Mob> type) {
+            this.name = name;
+            this.luck = luck;
+            this.type = type;
+        }
+
+        CalamityScene view(double distance, double lookUp) {
+            this.distance = distance;
+            this.lookUp = lookUp;
+            return this;
+        }
+
+        CalamityScene up(double up) {
+            this.up = up;
+            return this;
+        }
+
+        CalamityScene facing(float yaw) {
+            this.yaw = yaw;
+            return this;
+        }
+
+        CalamityScene weather(int weather) {
+            this.weather = weather;
+            return this;
+        }
+
+        CalamityScene shots(int... shots) {
+            this.shots = shots;
+            return this;
+        }
+
+        CalamityScene build(BiConsumer<ServerLevel, BlockPos> build) {
+            this.build = build;
+            return this;
+        }
+
+        CalamityScene dress(BiConsumer<Mob, BlockPos> dress) {
+            this.dress = dress;
+            return this;
+        }
+
+        /** The user's pitch, from their eyes to the point they look at. */
+        float pitch() {
+            return (float) Math.toDegrees(Math.atan2(1.62 - (up + lookUp), distance));
+        }
+    }
+
+    /** Every bad luck that can befall a mob (the four that need a player, and the End's void, are in CalamityGameTest). */
+    private static final List<CalamityScene> SCENES = List.of(
+            new CalamityScene("raindrops", BadLuck.RAINDROPS, EntityType.VILLAGER).weather(1).shots(1, 4),
+            new CalamityScene("lightning", BadLuck.LIGHTNING, EntityType.VILLAGER).weather(2).shots(1, 3, 8),
+            new CalamityScene("wet_slip", BadLuck.WET_SLIP, EntityType.VILLAGER).weather(1).shots(2, 6),
+            new CalamityScene("snow", BadLuck.SNOW, EntityType.VILLAGER).view(8, 2.5).shots(4, 8, 13),
+            new CalamityScene("ice_slip", BadLuck.ICE_SLIP, EntityType.VILLAGER).shots(2, 6, 10)
+                    .build((level, at) -> floor(level, at, 3, 1, Blocks.PACKED_ICE)),
+            new CalamityScene("anvil", BadLuck.ANVIL, EntityType.VILLAGER).view(9, 3.5).shots(5, 10, 15),
+            new CalamityScene("flowerpot", BadLuck.FLOWERPOT, EntityType.VILLAGER).view(8, 2.5).shots(3, 7, 11)
+                    .build((level, at) -> {
+                        for (int x = -3; x <= 3; x++) {
+                            for (int y = 0; y < 5; y++) {
+                                boolean window = y == 2 && Math.abs(x) == 2;
+                                place(level, at.offset(x, y, -2), window ? Blocks.GLASS_PANE : Blocks.SPRUCE_PLANKS);
+                            }
+                        }
+                    }),
+            new CalamityScene("dripstone", BadLuck.DRIPSTONE, EntityType.VILLAGER).view(7, 1.8).shots(1, 3, 8)
+                    .build((level, at) -> ceiling(level, at, Blocks.STONE, Blocks.DRIPSTONE_BLOCK)),
+            new CalamityScene("cave_in", BadLuck.CAVE_IN, EntityType.VILLAGER).view(7, 1.8).shots(1, 3, 8)
+                    .build((level, at) -> ceiling(level, at, Blocks.STONE, Blocks.GRAVEL)),
+            new CalamityScene("falling_rock", BadLuck.FALLING_ROCK, EntityType.VILLAGER).view(7, 1.8).shots(1, 3, 8)
+                    .build((level, at) -> ceiling(level, at, Blocks.NETHERRACK, Blocks.GLOWSTONE)),
+            new CalamityScene("branch", BadLuck.BRANCH, EntityType.VILLAGER).view(8, 2.5).shots(3, 6, 10)
+                    .build((level, at) -> {
+                        BlockPos trunk = at.offset(2, 0, -1);
+                        for (int y = 0; y < 6; y++) {
+                            place(level, trunk.above(y), Blocks.OAK_LOG);
+                        }
+                        BlockState leaves = Blocks.OAK_LEAVES.defaultBlockState().setValue(LeavesBlock.PERSISTENT, true);
+                        for (BlockPos pos : BlockPos.betweenClosed(trunk.offset(-2, 4, -2), trunk.offset(2, 5, 2))) {
+                            if (level.getBlockState(pos).isAir()) {
+                                level.setBlock(pos, leaves, Block.UPDATE_CLIENTS);
+                            }
+                        }
+                    }),
+            new CalamityScene("bees", BadLuck.BEES, EntityType.VILLAGER).view(7, 1.8).shots(3, 10, 18)
+                    .dress((mob, at) -> {
+                        for (int i = 0; i < 3; i++) { // bees of their own mind, nearby
+                            Bee bee = EntityType.BEE.create(mob.level());
+                            if (bee != null) {
+                                bee.moveTo(at.getX() - 2.5 + i, at.getY() + 2.5, at.getZ() - 2.5, 0f, 0f);
+                                mob.level().addFreshEntity(bee);
+                            }
+                        }
+                    }),
+            new CalamityScene("trip", BadLuck.TRIP, EntityType.VILLAGER).shots(2, 6),
+            new CalamityScene("cut", BadLuck.CUT, EntityType.VILLAGER).shots(1, 4),
+            new CalamityScene("twisted_ankle", BadLuck.TWISTED_ANKLE, EntityType.VILLAGER).shots(1, 4),
+            new CalamityScene("ledge", BadLuck.LEDGE, EntityType.VILLAGER).up(4).view(8, 1.0).shots(3, 8, 14)
+                    .build((level, at) -> {
+                        for (int y = 0; y < 4; y++) {
+                            place(level, at.above(y), Blocks.STONE_BRICKS);
+                        }
+                    }),
+            new CalamityScene("tumble", BadLuck.TUMBLE, EntityType.VILLAGER).up(0.5).shots(2, 6)
+                    .build((level, at) -> {
+                        level.setBlock(at, Blocks.STONE_BRICK_STAIRS.defaultBlockState()
+                                .setValue(StairBlock.FACING, Direction.EAST).setValue(StairBlock.HALF, Half.BOTTOM), Block.UPDATE_CLIENTS);
+                        place(level, at.east(), Blocks.STONE_BRICKS);
+                    }),
+            new CalamityScene("sinking", BadLuck.SINKING, EntityType.VILLAGER).shots(2, 10, 18)
+                    .build((level, at) -> floor(level, at, 1, 1, Blocks.SAND)),
+            new CalamityScene("prickly", BadLuck.PRICKLY, EntityType.VILLAGER).shots(3, 8, 12)
+                    .build((level, at) -> {
+                        place(level, at.east(2).below(), Blocks.SAND);
+                        place(level, at.east(2), Blocks.CACTUS);
+                        place(level, at.east(2).above(), Blocks.CACTUS);
+                    }),
+            new CalamityScene("water_trip", BadLuck.WATER_TRIP, EntityType.VILLAGER).shots(3, 8, 14)
+                    .build((level, at) -> pool(level, at.east(2), Blocks.WATER)),
+            new CalamityScene("cramp", BadLuck.CRAMP, EntityType.VILLAGER).up(-2).view(5, 0.5).shots(2, 8, 16)
+                    .build((level, at) -> {
+                        for (BlockPos pos : BlockPos.betweenClosed(at.offset(-1, -3, -1), at.offset(1, -1, 1))) {
+                            level.setBlock(pos, pos.getY() == at.getY() - 3 ? Blocks.STONE.defaultBlockState()
+                                    : Blocks.WATER.defaultBlockState(), Block.UPDATE_CLIENTS);
+                        }
+                    }),
+            new CalamityScene("lava_trip", BadLuck.LAVA_TRIP, EntityType.VILLAGER).shots(3, 8, 14)
+                    .build((level, at) -> pool(level, at.east(2), Blocks.LAVA)),
+            new CalamityScene("spark", BadLuck.SPARK, EntityType.VILLAGER).shots(2, 5, 10)
+                    .build((level, at) -> place(level, at.east(2), Blocks.CAMPFIRE)),
+            new CalamityScene("minecart", BadLuck.MINECART, EntityType.VILLAGER).facing(-90f).view(7, 1.2).shots(1, 2, 3, 4, 8)
+                    .build((level, at) -> {
+                        for (int x = 4; x <= 10; x++) {
+                            level.setBlock(at.west(x), Blocks.RAIL.defaultBlockState()
+                                    .setValue(RailBlock.SHAPE, RailShape.EAST_WEST), Block.UPDATE_CLIENTS);
+                        }
+                    }),
+            new CalamityScene("door", BadLuck.DOOR, EntityType.VILLAGER).shots(1, 3, 8, 16)
+                    .build((level, at) -> {
+                        BlockPos door = at.east();
+                        for (int y = 0; y < 3; y++) {
+                            place(level, door.north().above(y), Blocks.OAK_PLANKS);
+                            place(level, door.south().above(y), Blocks.OAK_PLANKS);
+                        }
+                        place(level, door.above(2), Blocks.OAK_PLANKS);
+                        BlockState state = Blocks.OAK_DOOR.defaultBlockState().setValue(DoorBlock.FACING, Direction.WEST);
+                        level.setBlock(door, state.setValue(DoorBlock.HALF, DoubleBlockHalf.LOWER), Block.UPDATE_CLIENTS);
+                        level.setBlock(door.above(), state.setValue(DoorBlock.HALF, DoubleBlockHalf.UPPER), Block.UPDATE_CLIENTS);
+                    }),
+            new CalamityScene("glass", BadLuck.GLASS, EntityType.VILLAGER).shots(1, 3, 6)
+                    .build((level, at) -> {
+                        BlockPos window = at.east(2);
+                        for (int y = 0; y < 3; y++) {
+                            place(level, window.north().above(y), Blocks.OAK_PLANKS);
+                            place(level, window.south().above(y), Blocks.OAK_PLANKS);
+                        }
+                        place(level, window, Blocks.GLASS);
+                        place(level, window.above(), Blocks.GLASS);
+                        place(level, window.above(2), Blocks.OAK_PLANKS);
+                    }),
+            new CalamityScene("kick", BadLuck.KICK, EntityType.VILLAGER).view(7, 1.2).shots(2, 6, 10, 14)
+                    .dress((mob, at) -> {
+                        Horse horse = EntityType.HORSE.create(mob.level());
+                        if (horse != null) {
+                            horse.moveTo(at.getX() + 3.5, at.getY(), at.getZ() + 0.5, 90f, 0f);
+                            horse.setYBodyRot(90f);
+                            horse.setYHeadRot(90f);
+                            horse.removeFreeWill();
+                            mob.level().addFreshEntity(horse);
+                        }
+                    }),
+            new CalamityScene("thrown_off", BadLuck.THROWN_OFF, EntityType.VILLAGER).shots(1, 4, 8)
+                    .dress((mob, at) -> {
+                        Boat boat = EntityType.BOAT.create(mob.level());
+                        if (boat != null) {
+                            boat.moveTo(mob.getX(), mob.getY(), mob.getZ(), 90f, 0f);
+                            mob.level().addFreshEntity(boat);
+                            mob.startRiding(boat, true);
+                        }
+                    }),
+            new CalamityScene("backfire", BadLuck.BACKFIRE, EntityType.SKELETON).shots(1, 3, 6)
+                    .dress((mob, at) -> {
+                        mob.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.BOW));
+                        mob.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.LEATHER_HELMET)); // no burning in the sun
+                    }),
+            new CalamityScene("creeper", BadLuck.CREEPER, EntityType.CREEPER).view(7, 1.2).shots(3, 9, 11, 14),
+            new CalamityScene("lost_grip", BadLuck.LOST_GRIP, EntityType.SPIDER).up(1.5).shots(1, 4, 8)
+                    .build((level, at) -> {
+                        for (int x = -2; x <= 2; x++) {
+                            for (int y = 0; y < 4; y++) {
+                                place(level, at.offset(x, y, -1), Blocks.COBBLESTONE);
+                            }
+                        }
+                    })
+                    .dress((mob, at) -> {
+                        mob.moveTo(mob.getX(), mob.getY(), at.getZ() + 0.71, mob.getYRot(), 0f); // its back to the wall, not in it
+                        ((Spider) mob).setClimbing(true);
+                        mob.setNoGravity(true); // held on the wall until the strike
+                    }),
+            new CalamityScene("drop_of_water", BadLuck.DROP_OF_WATER, EntityType.ENDERMAN).view(6, 1.8).shots(1, 3, 6),
+            new CalamityScene("gust", BadLuck.GUST, EntityType.BLAZE).up(3).view(7, 1.2).shots(1, 3, 6)
+                    .dress((mob, at) -> mob.setNoGravity(true))); // last: a blaze's smoke hangs in the air a while
+
+    static {
+        if (SCENES.size() > MAX_SCENES) {
+            throw new IllegalStateException("more Calamity scenes than MAX_SCENES");
+        }
+    }
+
+    /** The chaser's feet in the middle of the platform the scenes are built on, high over the start; the chaser. */
+    private static BlockPos platform = BlockPos.ZERO;
+    private static UUID sceneChaser;
+
+    private static void calamity(Minecraft mc, int t) {
+        int s = t - CALAMITY_AT;
+        if (s < 0 || t >= CALAMITY_DONE) {
+            return;
+        }
+        if (s == 0) {
+            holdView = false;
+            mc.options.setCameraType(CameraType.FIRST_PERSON);
+            onServer(mc, ScreenshotTour::calamitySetUp);
+            return;
+        }
+        int chase = t - (CALAMITY_AT + 10);
+        if (chase >= 0 && chase < CALAMITY_CHASE_TICKS) {
+            calamityChase(mc, chase);
+            return;
+        }
+        int k = t - CALAMITY_SCENES_AT;
+        if (k < 0) {
+            return;
+        }
+        int index = k / SCENE_TICKS;
+        if (index < SCENES.size()) {
+            scene(mc, index, k % SCENE_TICKS);
+        } else if (k == SCENES.size() * SCENE_TICKS) {
+            // the two effects on the user, for their icons in the corner
+            startYaw = 0f; // away from the platform's middle, where the last scenes' smoke still hangs
+            heldPitch = 10f;
+            onServer(mc, player -> {
+                clearScene(player.serverLevel());
+                player.connection.teleport(player.getX(), player.getY(), player.getZ(), 0f, 10f);
+                player.addEffect(new MobEffectInstance(ModEffects.TWISTED_ANKLE, 200, 0, false, false, true));
+                player.addEffect(new MobEffectInstance(ModEffects.CRAMP, 200, 0, false, false, true));
+            });
+        } else if (k == SCENES.size() * SCENE_TICKS + 4) {
+            shot(mc, "c99_effect_icons");
+        }
+    }
+
+    /** Wonder of U given (put away: Calamity is on either way), creative, empty hands, a platform high over the start. */
+    private static void calamitySetUp(ServerPlayer player) {
+        ServerLevel level = player.serverLevel();
+        player.setGameMode(GameType.CREATIVE); // no mob goes after the user, but for the husk made to
+        StandManager.giveStand(player, ModStands.WONDER_OF_U.get());
+        player.getInventory().clearContent();
+        player.removeAllEffects();
+        level.setDayTime(6000);
+        weather(level, 0);
+        int top = 0;
+        for (int x = -12; x <= 12; x += 4) {
+            for (int z = -12; z <= 12; z += 4) {
+                top = Math.max(top, level.getHeight(Heightmap.Types.MOTION_BLOCKING, (int) Math.floor(start.x) + x,
+                        (int) Math.floor(start.z) + z));
+            }
+        }
+        platform = BlockPos.containing(start.x, Math.min(Math.max(top + 24, 150), level.getMaxBuildHeight() - 20), start.z);
+        for (BlockPos pos : BlockPos.betweenClosed(platform.offset(-10, -2, -10), platform.offset(10, -1, 10))) {
+            level.setBlock(pos, (pos.getY() == platform.getY() - 1 ? Blocks.SMOOTH_STONE : Blocks.STONE).defaultBlockState(),
+                    Block.UPDATE_CLIENTS);
+        }
+        clearScene(level);
+        LOGGER.info("Screenshot tour: Calamity's platform at {}", platform);
+    }
+
+    /** A husk after the user (made to be: no mob goes after a creative player on its own): its dark stream, then bad luck. */
+    private static void calamityChase(Minecraft mc, int t) {
+        double distance = 7;
+        if (t == 0) {
+            startYaw = 180f;
+            heldPitch = (float) Math.toDegrees(Math.atan2(1.62 - 1.0, distance));
+            holdView = true;
+            onServer(mc, player -> {
+                ServerLevel level = player.serverLevel();
+                clearScene(level);
+                player.connection.teleport(platform.getX() + 0.5, platform.getY(), platform.getZ() + 0.5 + distance, 180f, heldPitch);
+                Mob husk = EntityType.HUSK.create(level);
+                if (husk != null) {
+                    husk.moveTo(platform.getX() + 0.5, platform.getY(), platform.getZ() + 0.5, 0f, 0f);
+                    husk.setYHeadRot(0f);
+                    husk.setYBodyRot(0f);
+                    husk.setNoAi(true); // stays after the user, standing still
+                    level.addFreshEntity(husk);
+                    husk.setTarget(player);
+                    sceneChaser = husk.getUUID();
+                }
+                // a quick meter for the tour (in memory; put back at the end of the chase)
+                ModCommonConfig.CALAMITY_NEAR_TICKS.set(40);
+                ModCommonConfig.CALAMITY_FAR_TICKS.set(60);
+            });
+        } else if (t == 6) {
+            shot(mc, "c00_chase_stream");
+        } else if (t == 30) {
+            shot(mc, "c00_chase_stream_filling");
+            logChase(mc);
+        } else if (t == 48) {
+            shot(mc, "c00_chase_struck");
+            logChase(mc);
+        } else if (t == 60) {
+            shot(mc, "c00_chase_after");
+        } else if (t == CALAMITY_CHASE_TICKS - 1) {
+            onServer(mc, player -> {
+                ModCommonConfig.CALAMITY_NEAR_TICKS.set(80);
+                ModCommonConfig.CALAMITY_FAR_TICKS.set(200);
+            });
+        }
+    }
+
+    private static void logChase(Minecraft mc) {
+        onServer(mc, player -> {
+            Entity chaser = player.serverLevel().getEntity(sceneChaser);
+            Calamity.Chase chase = chaser == null ? null : Calamity.chase(player, chaser);
+            log("calamity chase", chase + (chaser instanceof LivingEntity living ? ", health " + living.getHealth() : ""));
+        });
+    }
+
+    private static void scene(Minecraft mc, int index, int t) {
+        CalamityScene scene = SCENES.get(index);
+        String prefix = String.format("c%02d_%s", index + 1, scene.name);
+        if (t == 0) {
+            startYaw = 180f;
+            heldPitch = scene.pitch();
+            holdView = true;
+            onServer(mc, player -> {
+                ServerLevel level = player.serverLevel();
+                clearScene(level);
+                weather(level, scene.weather);
+                scene.build.accept(level, platform);
+                player.connection.teleport(platform.getX() + 0.5, platform.getY(), platform.getZ() + 0.5 + scene.distance,
+                        180f, scene.pitch());
+                Mob mob = scene.type.create(level);
+                if (mob != null) {
+                    mob.moveTo(platform.getX() + 0.5, platform.getY() + scene.up, platform.getZ() + 0.5, scene.yaw, 0f);
+                    mob.setYHeadRot(scene.yaw);
+                    mob.setYBodyRot(scene.yaw);
+                    mob.removeFreeWill();
+                    mob.setPersistenceRequired();
+                    level.addFreshEntity(mob);
+                    scene.dress.accept(mob, platform);
+                    sceneChaser = mob.getUUID();
+                }
+            });
+        } else if (t == SCENE_STRIKE) {
+            onServer(mc, player -> {
+                if (player.serverLevel().getEntity(sceneChaser) instanceof LivingEntity chaser) {
+                    chaser.setNoGravity(false);
+                    if (chaser instanceof Spider spider) {
+                        spider.setClimbing(true); // its own tick sets it from bumping into the wall, which a still one doesn't
+                    }
+                    boolean fits = scene.luck.fits(Surroundings.of(chaser));
+                    Calamity.strike(player, chaser, scene.luck);
+                    log("calamity " + scene.name, "fits there " + fits + ", health " + chaser.getHealth());
+                }
+            });
+        } else if (t == SCENE_TICKS - 1) {
+            onServer(mc, player -> {
+                Entity chaser = player.serverLevel().getEntity(sceneChaser);
+                log("calamity " + scene.name + " after", chaser instanceof LivingEntity living
+                        ? "health " + living.getHealth() + "/" + living.getMaxHealth() + (living.isAlive() ? "" : " dead")
+                        : "gone");
+            });
+        }
+        for (int shot : scene.shots) {
+            if (t == SCENE_STRIKE + shot) {
+                shot(mc, prefix + "_" + shot);
+            }
+        }
+    }
+
+    /** The scene area back to air over the platform, nothing in it but the user. */
+    private static void clearScene(ServerLevel level) {
+        for (BlockPos pos : BlockPos.betweenClosed(platform.offset(-8, -3, -8), platform.offset(8, 8, 8))) {
+            BlockState state = pos.getY() == platform.getY() - 1 ? Blocks.SMOOTH_STONE.defaultBlockState()
+                    : pos.getY() == platform.getY() - 2 ? Blocks.STONE.defaultBlockState() : Blocks.AIR.defaultBlockState();
+            if (!level.getBlockState(pos).equals(state)) {
+                level.setBlock(pos, state, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+            }
+        }
+        level.getEntities((Entity) null, new AABB(platform).inflate(40), entity -> !(entity instanceof Player)) // an enderman teleports far
+                .forEach(Entity::discard);
+    }
+
+    private static void place(ServerLevel level, BlockPos pos, Block block) {
+        level.setBlock(pos, block.defaultBlockState(), Block.UPDATE_CLIENTS);
+    }
+
+    /** The platform's top under and round {@code at}, {@code rx} by {@code rz} out, made of {@code block}. */
+    private static void floor(ServerLevel level, BlockPos at, int rx, int rz, Block block) {
+        for (BlockPos pos : BlockPos.betweenClosed(at.offset(-rx, -1, -rz), at.offset(rx, -1, rz))) {
+            place(level, pos, block);
+        }
+    }
+
+    /** A cave's ceiling 4 over the platform, 7 by 7, a few blocks of {@code spots} in it. */
+    private static void ceiling(ServerLevel level, BlockPos at, Block block, Block spots) {
+        for (BlockPos pos : BlockPos.betweenClosed(at.offset(-3, 4, -3), at.offset(3, 5, 3))) {
+            boolean spot = (pos.getX() + 2 * pos.getZ()) % 5 == 0 && !(pos.getX() == at.getX() && pos.getZ() == at.getZ());
+            place(level, pos, spot ? spots : block);
+        }
+    }
+
+    /** A 2 by 2 pool of {@code liquid} in the platform's top, from {@code at} east and north. */
+    private static void pool(ServerLevel level, BlockPos at, Block liquid) {
+        for (BlockPos pos : BlockPos.betweenClosed(at.below(), at.offset(1, -1, -1))) {
+            place(level, pos, liquid);
+        }
+    }
+
+    /** Sets the weather at once, for every client too: 0 clear, 1 rain, 2 a thunderstorm. */
+    private static void weather(ServerLevel level, int kind) {
+        boolean rain = kind > 0;
+        boolean thunder = kind > 1;
+        level.setWeatherParameters(rain ? 0 : 12000, rain ? 12000 : 0, rain, thunder);
+        level.setRainLevel(rain ? 1f : 0f);
+        level.setThunderLevel(thunder ? 1f : 0f);
+        var players = level.getServer().getPlayerList();
+        players.broadcastAll(new ClientboundGameEventPacket(rain ? ClientboundGameEventPacket.START_RAINING
+                : ClientboundGameEventPacket.STOP_RAINING, 0f), level.dimension());
+        players.broadcastAll(new ClientboundGameEventPacket(ClientboundGameEventPacket.RAIN_LEVEL_CHANGE, rain ? 1f : 0f),
+                level.dimension());
+        players.broadcastAll(new ClientboundGameEventPacket(ClientboundGameEventPacket.THUNDER_LEVEL_CHANGE, thunder ? 1f : 0f),
+                level.dimension());
     }
 
     private static void forEachMob(ServerPlayer player, Consumer<Mob> action) {
