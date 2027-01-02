@@ -47,8 +47,8 @@ import org.joml.Vector3f;
 /**
  * Wonder of U's Akefu Step (Z): its user steps behind the chaser they look at, within {@code akefuStepReach}, the way
  * Epitaph puts King Crimson's user behind an attacker ({@link Epitaph#moveBehind}), with a puff of maroon dust where they
- * leave and where they land (that one for everyone but the user) and its effect as they land (for the Stand users who
- * can still see them).
+ * leave and where they land (that one for everyone but the user) and, as they land, the user's line (for everyone who
+ * can still see them) and its effect (for the Stand users who can).
  *
  * <p><b>The chaser:</b> the one under the crosshair (as the client reports it, like a strike), else the chaser nearest
  * the crosshair within {@code akefuStepAimDegrees}, in clear sight (aiming exactly at a mob 16 blocks off is hard). Only
@@ -117,7 +117,8 @@ public final class AkefuStep {
         puff(player, from, true);
         puff(player, player.position(), false); // in the user's own face it filled their view
         hide(player, target);
-        // as they land, following them: only the Stand users who can still see them (it would give them away)
+        // as they land, following them: only those who can still see them (it would give them away)
+        StandSounds.playVoice(player, ModSounds.WONDER_OF_U_AKEFU_STEP_VOICE, listener -> !isHiddenFrom(player, listener));
         StandSounds.playStandSound(player, ModSounds.WONDER_OF_U_AKEFU_STEP_EFFECT, listener -> !isHiddenFrom(player, listener));
         return true;
     }

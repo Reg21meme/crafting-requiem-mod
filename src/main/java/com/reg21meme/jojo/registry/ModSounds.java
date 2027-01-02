@@ -133,6 +133,8 @@ public final class ModSounds {
     public static final SoundTakes WONDER_OF_U_FLOW_VOICE = takes("wonder_of_u.flow_voice", 1);
     /** The user's line as Flow of Calamity's disasters strike. Everyone nearby hears it. */
     public static final SoundTakes WONDER_OF_U_FLOW_END_VOICE = takes("wonder_of_u.flow_end_voice", 2);
+    /** The user's line as Akefu Step (Z) lands them behind the chaser. Everyone who can still see them hears it. */
+    public static final SoundTakes WONDER_OF_U_AKEFU_STEP_VOICE = takes("wonder_of_u.akefu_step_voice", 2);
     /** Wonder of U coming out, with the summon voice. Only Stand users hear it. */
     public static final SoundTakes WONDER_OF_U_SUMMON_EFFECT = takes("wonder_of_u.summon_effect", 1);
     /** Wonder of U going back in. Only Stand users hear it. */

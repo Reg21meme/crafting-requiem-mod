@@ -550,5 +550,17 @@
     "sounds": [
       "craftingrequiem:wonder_of_u/flow_end_effect1"
     ]
+  },
+  "wonder_of_u.akefu_step_voice1": {
+    "subtitle": "subtitles.craftingrequiem.wonder_of_u.akefu_step_voice",
+    "sounds": [
+      "craftingrequiem:wonder_of_u/akefu_step_voice1"
+    ]
+  },
+  "wonder_of_u.akefu_step_voice2": {
+    "subtitle": "subtitles.craftingrequiem.wonder_of_u.akefu_step_voice",
+    "sounds": [
+      "craftingrequiem:wonder_of_u/akefu_step_voice2"
+    ]
   }
 }

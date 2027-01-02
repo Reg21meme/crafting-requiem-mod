@@ -56,6 +56,28 @@ public final class StandSounds {
     }
 
     /**
+     * The player's own voice, following them, for only the players in range that {@code hears} lets hear it (Stand user
+     * or not): a line that mustn't give them away to someone they are hidden from. Skipped like {@link #playVoice}.
+     */
+    public static void playVoice(ServerPlayer speaker, SoundTakes voice, Predicate<ServerPlayer> hears) {
+        if (isHeldOff(speaker)) {
+            return;
+        }
+        SoundEvent take = voice.next(speaker.getRandom());
+        Holder<SoundEvent> holder = BuiltInRegistries.SOUND_EVENT.wrapAsHolder(take);
+        ClientboundSoundEntityPacket packet = new ClientboundSoundEntityPacket(
+                holder, SoundSource.PLAYERS, speaker, 1f, 1f, speaker.getRandom().nextLong());
+        double range = take.getRange(1f);
+        for (ServerPlayer listener : speaker.serverLevel().players()) {
+            if (listener.distanceToSqr(speaker) <= range * range && hears.test(listener)) {
+                listener.connection.send(packet);
+            }
+        }
+        long now = speaker.serverLevel().getGameTime();
+        SAID.put(speaker.getUUID(), new Said(List.of(take), now, now));
+    }
+
+    /**
      * Sounds that have the floor (Universe Reset's lines, the user's ask: nothing of theirs plays over them): everyone in
      * range hears them, and for {@code ticks} (as long as they play) the speaker's other lines are skipped. A line they
      * are still saying is cut off first, for everyone near.

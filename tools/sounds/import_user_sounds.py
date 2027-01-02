@@ -435,6 +435,11 @@ IMPORTS = [
         (TORU, "flow_end_voice1", section(78.605, 81.783)),  # 1:18.605-1:21.783 (the user's times)
         (TORU, "flow_end_voice2", section(263.234, 265.679)),  # 4:23.234-4:25.679 (the user's times)
     ]),
+    # Akefu Step (Z): one of two, taking turns, as the user lands behind the chaser (only those who can still see them).
+    Import("wonder_of_u.akefu_step_voice", "wonder_of_u", VOICE_LUFS, [
+        (TORU, "akefu_step_voice1", section(195.743, 198.635)),  # 3:15.743-3:18.635, "dododododada" (the user's times)
+        (TORU, "akefu_step_voice2", section(201.653, 203.563)),  # 3:21.653-3:23.563, "obladi oblada" (the user's times)
+    ]),
     # Wonder of U's effects, cut by the user from their sound profile file (WOU_FX). Only Stand users hear them. Kept
     # whole (no EFFECT_MAX): the user cut each to its end. Coming out (with the summon voice) and going back in;
     # Akefu Step (Z), taking turns, as the user lands behind the chaser (only those who can still see them); Flow of
@@ -467,6 +472,7 @@ MIX_CHECKS = [("king_crimson.summon_voice", "king_crimson.summon_effect"),
               ("made_in_heaven.reset_voice", "made_in_heaven.reset_start"),
               ("made_in_heaven.reset_end_voice", "made_in_heaven.reset"),
               ("wonder_of_u.summon_voice", "wonder_of_u.summon_effect"),
+              ("wonder_of_u.akefu_step_voice", "wonder_of_u.akefu_step_effect"),
               ("wonder_of_u.flow_voice", "wonder_of_u.flow_start_effect"),
               ("wonder_of_u.flow_end_voice", "wonder_of_u.flow_end_effect")]
 
