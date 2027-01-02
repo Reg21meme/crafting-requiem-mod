@@ -103,10 +103,10 @@ final class ScreenshotTour {
      */
     private record Stage(String name, int from, int to) {}
 
-    /** The book stage's text spreads ({@link #BOOK_SPREADS}, 16 of them, 8 ticks each) from here. */
+    /** The book stage's text spreads ({@link #BOOK_SPREADS}, 18 of them, 8 ticks each) from here. */
     private static final int BOOK_PAGES_AT = 1150;
     /** Then Made in Heaven's profile, shot every 30 ticks as its model turns all the way round: it stays in its frame. */
-    private static final int BOOK_SPIN_AT = BOOK_PAGES_AT + 8 * 16;
+    private static final int BOOK_SPIN_AT = BOOK_PAGES_AT + 8 * 18;
     private static final int BOOK_SPIN_SHOTS = 11;
     private static final int BOOK_DONE = BOOK_SPIN_AT + 2 + 30 * BOOK_SPIN_SHOTS;
     /** Joseph's Glove after the book: in first person, King Crimson chopping with it on, then in third person. */
@@ -474,8 +474,8 @@ final class ScreenshotTour {
             case 1114 -> shot(mc, "97_book_wonder_of_u_profile");
             case 1116 -> openBookCategory("basics"); // what a Stand is, on its own page
             case 1122 -> shot(mc, "98_book_stand_basics");
-            case 1124 -> openBookEntry("basics/training_dummy", 0);
-            case 1130 -> shot(mc, "99_book_training_dummy");
+            case 1124 -> openBookCategory("items"); // the Items tab: discs, the glove, omamori, the dummy
+            case 1130 -> shot(mc, "99_book_items");
             case 1132 -> openBookCategory("stands_by_number");
             case 1138 -> shot(mc, "99a_book_every_stand");
             // the Stands page again, a letter typed in its search bar: Patchouli builds its buttons again, and the Every
@@ -939,11 +939,12 @@ final class ScreenshotTour {
     /** The book's text spreads (entry, page), opened one after another from {@link #BOOK_PAGES_AT}, each shot 6 ticks in. */
     private static final String[][] BOOK_SPREADS = {
             {"stands/king_crimson", "2"}, {"stands/king_crimson", "4"}, {"stands/king_crimson", "6"},
-            {"stands/king_crimson", "8"}, {"stands/king_crimson", "10"}, {"stands/king_crimson", "12"},
+            {"stands/king_crimson", "8"},
             {"stands/made_in_heaven", "2"}, {"stands/made_in_heaven", "4"}, {"stands/made_in_heaven", "6"},
             {"stands/made_in_heaven", "8"}, {"stands/made_in_heaven", "10"}, {"stands/made_in_heaven", "12"},
             {"stands/wonder_of_u", "2"}, {"stands/wonder_of_u", "4"}, {"stands/wonder_of_u", "6"},
-            {"basics/blocking", "0"}};
+            {"basics/blocking", "0"}, {"items/stand_discs", "0"}, {"items/joseph_glove", "0"},
+            {"items/omamori", "0"}, {"items/training_dummy", "0"}};
 
     /** The book stage's later ticks: its text spreads, then Made in Heaven turning. */
     private static void bookPages(Minecraft mc, int t) {

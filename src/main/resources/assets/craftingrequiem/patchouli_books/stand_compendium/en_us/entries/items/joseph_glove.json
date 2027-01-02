@@ -1,0 +1,19 @@
+{
+  "name": "Joseph's Glove",
+  "icon": "craftingrequiem:joseph_glove",
+  "category": "craftingrequiem:items",
+  "sortnum": 1,
+  "read_by_default": true,
+  "pages": [
+    {
+      "type": "patchouli:spotlight",
+      "item": "craftingrequiem:joseph_glove",
+      "text": "A plain leather glove. Your Stand still fights while you wear it, as if your hand were empty."
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "craftingrequiem:joseph_glove",
+      "text": "Leather or rabbit hide both work."
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "name": "Omamori",
+  "icon": "craftingrequiem:king_crimson_omamori",
+  "category": "craftingrequiem:items",
+  "sortnum": 2,
+  "read_by_default": true,
+  "pages": [
+    {
+      "type": "patchouli:spotlight",
+      "item": "craftingrequiem:king_crimson_omamori,craftingrequiem:the_hand_omamori,craftingrequiem:sticky_fingers_omamori,craftingrequiem:star_platinum_omamori",
+      "title": "Omamori",
+      "text": "Lucky charms themed after Stands.$(br2)Hold one and look at a mob or player, then right click to protect them from your Wonder of U. They glow green while protected and red while not."
+    }
+  ]
+}

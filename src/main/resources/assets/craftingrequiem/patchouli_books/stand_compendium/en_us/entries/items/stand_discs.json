@@ -1,0 +1,20 @@
+{
+  "name": "Stand Discs",
+  "icon": "craftingrequiem:king_crimson_disc",
+  "category": "craftingrequiem:items",
+  "sortnum": 0,
+  "read_by_default": true,
+  "pages": [
+    {
+      "type": "patchouli:spotlight",
+      "item": "craftingrequiem:king_crimson_disc,craftingrequiem:made_in_heaven_disc,craftingrequiem:wonder_of_u_disc",
+      "title": "Stand Disc",
+      "text": "A $(item)Stand Disc$() holds a Stand. Right click it to take that Stand in. If you already have one, they swap and your old Stand goes into the disc.$(br2)Wandering Traders sell one for every Stand, for emerald blocks by its tier."
+    },
+    {
+      "type": "patchouli:spotlight",
+      "item": "craftingrequiem:empty_stand_disc",
+      "text": "An $(item)Empty Disc$() stores your Stand. You no longer have one, and the disc becomes its Stand Disc.$(br2)Wandering Traders sell these too."
+    }
+  ]
+}

@@ -292,6 +292,52 @@ BASICS = [
                  "fire and bleeding aren't blocked at all."),
         ],
     },
+]
+
+# ---------------------------------------------------------------- the items (the user's ask: a tab of their own)
+# Basic info on each item, not on the Stands (a disc's page is about discs, not its Stand).
+OMAMORI = ["king_crimson", "the_hand", "sticky_fingers", "star_platinum"]  # ModItems.OMAMORI, in its order
+
+ITEMS = [
+    {
+        "id": "stand_discs",
+        "name": "Stand Discs",
+        "icon": MOD + ":" + STANDS[0]["id"] + "_disc",
+        "pages": [
+            # every Stand's disc in turn
+            {"type": "patchouli:spotlight", "item": ",".join("%s:%s_disc" % (MOD, s["id"]) for s in STANDS),
+             "title": "Stand Disc",
+             "text": "A $(item)Stand Disc$() holds a Stand. Right click it to take that Stand in. If you already "
+                     "have one, they swap and your old Stand goes into the disc.$(br2)Wandering Traders sell one for "
+                     "every Stand, for emerald blocks by its tier."},
+            {"type": "patchouli:spotlight", "item": MOD + ":empty_stand_disc",
+             "text": "An $(item)Empty Disc$() stores your Stand. You no longer have one, and the disc becomes its "
+                     "Stand Disc.$(br2)Wandering Traders sell these too."},
+        ],
+    },
+    {
+        "id": "joseph_glove",
+        "name": "Joseph's Glove",
+        "icon": MOD + ":joseph_glove",
+        "pages": [
+            {"type": "patchouli:spotlight", "item": MOD + ":joseph_glove",
+             "text": "A plain leather glove. Your Stand still fights while you wear it, as if your hand were empty."},
+            {"type": "patchouli:crafting", "recipe": MOD + ":joseph_glove",
+             "text": "Leather or rabbit hide both work."},
+        ],
+    },
+    {
+        "id": "omamori",
+        "name": "Omamori",
+        "icon": MOD + ":" + OMAMORI[0] + "_omamori",
+        "pages": [
+            # the four in turn
+            {"type": "patchouli:spotlight", "item": ",".join("%s:%s_omamori" % (MOD, o) for o in OMAMORI),
+             "title": "Omamori",
+             "text": "Lucky charms themed after Stands.$(br2)Hold one and look at a mob or player, then right click "
+                     "to protect them from your Wonder of U. They glow green while protected and red while not."},
+        ],
+    },
     {
         "id": "training_dummy",
         "name": "Training Dummy",
@@ -396,6 +442,12 @@ def write_book():
         "icon": MOD + ":empty_stand_disc",
         "sortnum": 1,
     })
+    write_json(os.path.join(CONTENT, "categories", "items.json"), {
+        "name": "Items",
+        "description": "Items for Stand users.",
+        "icon": MOD + ":joseph_glove",
+        "sortnum": 2,
+    })
     write_json(os.path.join(CONTENT, "categories", "stands_by_number.json"), {
         "name": "Every Stand",
         "description": "",
@@ -419,6 +471,16 @@ def write_book():
             "category": MOD + ":basics",
             "sortnum": sortnum,
             "pages": basic["pages"],
+        })
+    for sortnum, item in enumerate(ITEMS):
+        # read_by_default: Patchouli lists unread entries first, which would shuffle their order
+        write_json(os.path.join(CONTENT, "entries", "items", item["id"] + ".json"), {
+            "name": item["name"],
+            "icon": item["icon"],
+            "category": MOD + ":items",
+            "sortnum": sortnum,
+            "read_by_default": True,
+            "pages": item["pages"],
         })
     for number, stand in enumerate(STANDS, start=1):
         flag = "%s:had_%s" % (MOD, stand["id"])
@@ -449,7 +511,7 @@ def write_book():
         "StandMovesComponent", stand=1, basic_attack=1, basic_attack_tier=1))
     write_json(os.path.join(CONTENT, "templates", "stand_gallery.json"), template(
         "StandGalleryComponent", tier=1, page=1, busts=1))
-    longest = max((len(p.get("text", "")), p.get("title") or "") for s in STANDS + BASICS for p in s["pages"]
+    longest = max((len(p.get("text", "")), p.get("title") or "") for s in STANDS + BASICS + ITEMS for p in s["pages"]
                   if isinstance(p, dict))
     print("longest page: %d characters (%s)" % longest)
 
