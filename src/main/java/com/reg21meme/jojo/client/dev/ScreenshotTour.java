@@ -41,6 +41,7 @@ import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.screens.DeathScreen;
 import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -68,6 +69,7 @@ import com.reg21meme.jojo.stand.wonderofu.AkefuStep;
 import com.reg21meme.jojo.stand.wonderofu.BadLuck;
 import com.reg21meme.jojo.stand.wonderofu.Calamity;
 import com.reg21meme.jojo.stand.wonderofu.ObjectStrike;
+import com.reg21meme.jojo.stand.wonderofu.Rainfall;
 import com.reg21meme.jojo.stand.wonderofu.Surroundings;
 import java.util.function.BiConsumer;
 import net.minecraft.core.Direction;
@@ -168,6 +170,14 @@ final class ScreenshotTour {
      */
     private static final int OBJECT_STRIKE_AT = AKEFU_DONE;
     private static final int OBJECT_STRIKE_DONE = OBJECT_STRIKE_AT + 100;
+    /**
+     * Wonder of U's Rainfall after Object Strike, on the same platform: a husk made to chase the user 10 blocks ahead, C
+     * (the real key) starts the rain (shots as it comes, falling, the sky, the raindrops striking the husk, as it ends);
+     * then a small circle of it seen from in front of the user, outside it; then in a desert and in the snow (the
+     * platform's biome changed round it).
+     */
+    private static final int RAINFALL_AT = OBJECT_STRIKE_DONE;
+    private static final int RAINFALL_DONE = RAINFALL_AT + 184;
 
     private static final List<Stage> STAGES = List.of(
             new Stage("rush", 0, 106),
@@ -182,7 +192,8 @@ final class ScreenshotTour {
             new Stage("glove", GLOVE_AT, GLOVE_DONE),
             new Stage("calamity", CALAMITY_AT, CALAMITY_DONE),
             new Stage("akefu", AKEFU_AT, AKEFU_DONE),
-            new Stage("objectstrike", OBJECT_STRIKE_AT, OBJECT_STRIKE_DONE));
+            new Stage("objectstrike", OBJECT_STRIKE_AT, OBJECT_STRIKE_DONE),
+            new Stage("rainfall", RAINFALL_AT, RAINFALL_DONE));
     private static final Set<String> CHOSEN = chosenStages();
 
     private static int tick = -1;
@@ -575,13 +586,14 @@ final class ScreenshotTour {
                 shot(mc, "99h_glove_back");
                 mc.options.setCameraType(CameraType.FIRST_PERSON);
             }
-            case OBJECT_STRIKE_DONE -> LOGGER.info("Screenshot tour: done");
-            case OBJECT_STRIKE_DONE + 2 -> mc.stop();
+            case RAINFALL_DONE -> LOGGER.info("Screenshot tour: done");
+            case RAINFALL_DONE + 2 -> mc.stop();
             default -> {
                 bookPages(mc, tick - SETTLE);
                 calamity(mc, tick - SETTLE);
                 akefu(mc, tick - SETTLE);
                 objectStrike(mc, tick - SETTLE);
+                rainfall(mc, tick - SETTLE);
             }
         }
     }
@@ -1749,6 +1761,114 @@ final class ScreenshotTour {
                     + ", husk health " + (husk instanceof LivingEntity living ? living.getHealth() : -1f)
                     + ", items " + items + ", ready in "
                     + (StandManager.data(player).cooldownReadyAt(ObjectStrike.SLOT) - player.level().getGameTime()) + " ticks");
+        });
+    }
+
+    // ---------------------------------------------------------------- Rainfall
+
+    private static void rainfall(Minecraft mc, int t) {
+        int s = t - RAINFALL_AT;
+        if (s < 0 || t >= RAINFALL_DONE) {
+            return;
+        }
+        switch (s) {
+            case 0 -> {
+                holdView = false;
+                mc.options.setCameraType(CameraType.FIRST_PERSON);
+                onServer(mc, player -> {
+                    calamitySetUp(player); // Wonder of U, creative, the platform high over the start, clear skies
+                    if (StandManager.getSummoned(player) == null) {
+                        StandManager.toggleSummon(player);
+                    }
+                });
+            }
+            case 8 -> akefuScene(mc, CameraType.FIRST_PERSON); // a husk chasing the user 10 blocks ahead
+            case 14 -> {
+                shot(mc, "c00_rain_before");
+                logRainfall(mc);
+            }
+            case 16, 80 -> KeyMapping.click(ModKeyMappings.ability(AbilitySlot.ABILITY_3).getKey()); // on, then off
+            case 20 -> shot(mc, "c01_rain_starting");
+            case 36 -> {
+                shot(mc, "c02_rain_falling");
+                logRainfall(mc);
+            }
+            case 40 -> heldPitch = -55f; // up at the sky
+            case 44 -> shot(mc, "c03_rain_sky");
+            case 46 -> heldPitch = (float) Math.toDegrees(Math.atan2(1.62 - 1.0, AKEFU_DISTANCE)); // back at the husk
+            case 64, 66, 68, 70, 72, 74 -> shot(mc, "c" + String.format("%02d", 4 + (s - 64) / 2) + "_rain_raindrops");
+            case 78 -> logRainfall(mc);
+            case 84 -> shot(mc, "c10_rain_ending");
+            case 104 -> shot(mc, "c11_rain_over");
+            case 106 -> {
+                akefuScene(mc, CameraType.THIRD_PERSON_FRONT);
+                startRain(mc, 2.5); // a small circle, so the camera in front of the user is outside it
+            }
+            case 130 -> {
+                shot(mc, "c12_rain_edge_front");
+                logRainfall(mc);
+            }
+            case 132 -> {
+                akefuScene(mc, CameraType.THIRD_PERSON_BACK);
+                biome(mc, "desert");
+            }
+            case 136 -> startRain(mc, -1);
+            case 158 -> {
+                shot(mc, "c13_rain_desert");
+                logRainfall(mc);
+            }
+            case 160 -> biome(mc, "snowy_plains");
+            case 172 -> {
+                shot(mc, "c14_rain_snow");
+                logRainfall(mc);
+            }
+            case 174 -> onServer(mc, player -> StandAbilities.stopToggles(player));
+            case 180 -> mc.options.setCameraType(CameraType.FIRST_PERSON);
+            default -> {}
+        }
+    }
+
+    /** Ends the last rain and starts one ({@code radius} blocks, or the setting's for -1), its cooldown reset first. */
+    private static void startRain(Minecraft mc, double radius) {
+        onServer(mc, player -> {
+            StandAbilities.stopToggles(player);
+            StandAbilities.resetCooldowns(player);
+            double setting = ModCommonConfig.RAINFALL_RADIUS.get();
+            if (radius > 0) {
+                ModCommonConfig.RAINFALL_RADIUS.set(radius);
+            }
+            try {
+                log("rainfall", StandAbilities.use(player, Rainfall.SLOT, AbilityInput.NONE));
+            } finally {
+                ModCommonConfig.RAINFALL_RADIUS.set(setting);
+            }
+        });
+    }
+
+    /** The platform's biome, 20 blocks round it, becomes {@code biome}. */
+    private static void biome(Minecraft mc, String biome) {
+        onServer(mc, player -> {
+            MinecraftServer server = player.getServer();
+            server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withLevel(player.serverLevel())
+                    .withPosition(Vec3.atCenterOf(platform)).withPermission(4).withSuppressedOutput(),
+                    "fillbiome ~-20 ~-8 ~-20 ~20 ~8 ~20 minecraft:" + biome);
+        });
+    }
+
+    private static void logRainfall(Minecraft mc) {
+        ClientLevel client = mc.level;
+        BlockPos feet = mc.player.blockPosition();
+        String seen = "client rain " + client.getRainLevel(1f) + ", raining at the feet " + client.isRainingAt(feet.above());
+        onServer(mc, player -> {
+            Entity husk = player.serverLevel().getEntity(sceneChaser);
+            Calamity.Chase chase = husk == null ? null : Calamity.chase(player, husk);
+            log("rainfall", "on " + Rainfall.isActive(player) + ", real rain " + player.serverLevel().getRainLevel(1f)
+                    + ", raining at the feet " + player.serverLevel().isRainingAt(player.blockPosition().above())
+                    + ", husk health " + (husk instanceof LivingEntity living ? living.getHealth() : -1f)
+                    + ", its meter " + (chase == null ? "none" : chase.meter + " last " + chase.last)
+                    + ", biome " + player.serverLevel().getBiome(player.blockPosition()).getRegisteredName()
+                    + ", " + seen + ", ready in "
+                    + (StandManager.data(player).cooldownReadyAt(Rainfall.SLOT) - player.level().getGameTime()) + " ticks");
         });
     }
 

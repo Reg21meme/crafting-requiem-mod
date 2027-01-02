@@ -175,7 +175,7 @@ public final class Calamity implements StandPassive {
             seen.add(entity.getUUID());
             chase.chasing = true;
             chase.entityId = entity.getId();
-            chase.meter += 1.0 / fillTicks(entity.distanceTo(player), range);
+            chase.meter += Rainfall.meterRate(player) / fillTicks(entity.distanceTo(player), range); // faster in its rain
             if (chase.meter >= 1.0) {
                 chase.meter = 0;
                 strike(player, entity, chase);
@@ -254,7 +254,8 @@ public final class Calamity implements StandPassive {
     /** Bad luck strikes {@code chaser}: one that fits where they are. */
     static void strike(ServerPlayer user, LivingEntity chaser, Chase chase) {
         Surroundings where = Surroundings.of(chaser);
-        BadLuck luck = BadLuck.pick(where, chase.last, chaser.getRandom());
+        BadLuck luck = Rainfall.rainsOn(user, chaser) ? BadLuck.RAINDROPS // out in the user's Rainfall: always the raindrops
+                : BadLuck.pick(where, chase.last, chaser.getRandom());
         if (luck != null) {
             chase.last = luck;
             luck.strike(user, where);

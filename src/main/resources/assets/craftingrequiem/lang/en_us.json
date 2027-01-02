@@ -371,5 +371,11 @@
   "craftingrequiem.configuration.objectStrikeSpeed": "Object Strike Speed",
   "craftingrequiem.configuration.objectStrikeKnockback": "Object Strike Knockback",
   "craftingrequiem.configuration.objectStrikeHoldTicks": "Object Strike Float Time (ticks)",
-  "craftingrequiem.configuration.objectStrikeCooldownTicks": "Object Strike Cooldown (ticks)"
+  "craftingrequiem.configuration.objectStrikeCooldownTicks": "Object Strike Cooldown (ticks)",
+  "ability.craftingrequiem.rainfall": "Rainfall",
+  "message.craftingrequiem.rainfall.no_weather": "It can't rain here.",
+  "craftingrequiem.configuration.rainfallDurationTicks": "Rainfall Duration (ticks)",
+  "craftingrequiem.configuration.rainfallCooldownTicks": "Rainfall Cooldown (ticks)",
+  "craftingrequiem.configuration.rainfallRadius": "Rainfall Radius",
+  "craftingrequiem.configuration.rainfallMeterRate": "Rainfall Misfortune Speed"
 }

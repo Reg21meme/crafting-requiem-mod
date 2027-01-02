@@ -39,6 +39,7 @@ public class CraftingRequiemClient {
         modEventBus.addListener(JosephGloveClient::addLayers); // the glove, worn on the arm
         modEventBus.addListener(JosephGloveClient::registerExtensions); // the arm hangs as if empty
         CompendiumClient.init(); // the Stand Compendium: every Stand "???" until the server says otherwise, $(jojo:...)
+        RainfallClient.init(); // Wonder of U's Rainfall: this client's own isRainingAt in its circle
     }
 
     private static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {

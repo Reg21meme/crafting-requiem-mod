@@ -50,6 +50,11 @@
     },
     {
       "type": "patchouli:text",
+      "text": "$(l)$(k:craftingrequiem.ability_3)$() · Tier $(#E06A00)$(l)B$()$(br2)For $(jojo:seconds:rainfallDurationTicks) it rains all around you, and the rain moves with you. The real weather never changes.$(br2)Bad luck finds anyone chasing you $(jojo:x:rainfallMeterRate) as fast. Out in the open it is always the raindrops. Press $(k:craftingrequiem.ability_3) again to end it.$(br2)Cooldown $(jojo:seconds:rainfallCooldownTicks)$(br)Range $(jojo:blocks:rainfallRadius)",
+      "title": "Rainfall"
+    },
+    {
+      "type": "patchouli:text",
       "text": "Wonder of U is the Stand of $(l)Toru$(), in $(o)JoJolion$(). It walks around as an old man in a bowler hat, $(l)Satoru Akefu$(), head of the TG University Hospital.$(br2)Its name points to $(o)The Wonder of You$(), the song Elvis Presley made famous.",
       "title": "Did You Know?"
     },

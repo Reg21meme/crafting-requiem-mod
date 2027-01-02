@@ -254,6 +254,12 @@ STANDS = [
                  "Press again and it flies at someone chasing you.$(br2)The better a block stands up to TNT, the harder "
                  "it hits. Dirt hits for " + cfg("strike", "0.5") + " and obsidian for " + cfg("strike", "1200") + "."
                  + footer(cfg("seconds", "objectStrikeCooldownTicks"), cfg("blocks", "objectStrikeRange"))),
+            text("Rainfall",
+                 head("C", "B") + "For " + cfg("seconds", "rainfallDurationTicks") + " it rains all around you, and the "
+                 "rain moves with you. The real weather never changes.$(br2)Bad luck finds anyone chasing you "
+                 + cfg("x", "rainfallMeterRate") + " as fast. Out in the open it is always the raindrops. Press "
+                 + key("C") + " again to end it."
+                 + footer(cfg("seconds", "rainfallCooldownTicks"), cfg("blocks", "rainfallRadius"))),
         ],
         "facts": [
             "Wonder of U is the Stand of $(l)Toru$(), in $(o)JoJolion$(). It walks around as an old man in a bowler "

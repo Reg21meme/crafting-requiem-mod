@@ -1,6 +1,7 @@
 package com.reg21meme.jojo.client.mixin;
 
 import com.reg21meme.jojo.client.AcceleratedSkyClient;
+import com.reg21meme.jojo.client.RainfallClient;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.util.Mth;
 import org.spongepowered.asm.mixin.Mixin;
@@ -16,7 +17,8 @@ import org.spongepowered.asm.mixin.Mixin;
  *
  * <p>Its weather too: {@code getRainLevel} and {@code getThunderLevel} (overrides of {@code Level}'s; everything that
  * draws rain, snow, the sky's darkening and thunder asks them) give the racing sky's own weather while it has one
- * ({@link AcceleratedSkyClient#rainLevel}); the real levels, which the server's weather packets set, are left alone.
+ * ({@link AcceleratedSkyClient#rainLevel}); the real levels, which the server's weather packets set, are left alone. Near
+ * a Wonder of U's Rainfall the rain level rises to its rain ({@link RainfallClient#rainLevel}).
  */
 @Mixin(ClientLevel.class)
 abstract class ClientLevelMixin {
@@ -27,7 +29,8 @@ abstract class ClientLevelMixin {
 
     public float getRainLevel(float delta) {
         ClientLevel level = (ClientLevel) (Object) this;
-        return AcceleratedSkyClient.rainLevel(delta, Mth.lerp(delta, level.oRainLevel, level.rainLevel));
+        return RainfallClient.rainLevel(delta,
+                AcceleratedSkyClient.rainLevel(delta, Mth.lerp(delta, level.oRainLevel, level.rainLevel)));
     }
 
     public float getThunderLevel(float delta) {

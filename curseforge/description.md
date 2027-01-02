@@ -8,7 +8,7 @@ A JoJo's Bizarre Adventure inspired mod: get a Stand and fight with its powers.
 
 - **King Crimson** (Tier A)
 - **Made in Heaven** (Tier S)
-- **Wonder of U** (Tier S): in the game with its cane combo, its passive, Calamity (whoever chases you meets bad luck), Akefu Step (step behind whoever chases you) and Object Strike (fling a block at them); its other abilities are coming soon
+- **Wonder of U** (Tier S): in the game with its cane combo, its passive, Calamity (whoever chases you meets bad luck), Akefu Step (step behind whoever chases you), Object Strike (fling a block at them) and Rainfall (rain that brings them bad luck); its other abilities are coming soon
 
 ## Coming soon
 
@@ -45,6 +45,7 @@ A JoJo's Bizarre Adventure inspired mod: get a Stand and fight with its powers.
 - Left click: Cane Strikes
 - Z: Akefu Step
 - X: Object Strike
+- C: Rainfall
 
 You can change keys in Controls, under *Crafting Requiem*.
 

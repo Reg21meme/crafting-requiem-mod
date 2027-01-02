@@ -82,5 +82,7 @@ public final class ModNetwork {
                 com.reg21meme.jojo.client.CalamityClient.onPayload(payload));
         registrar.playToClient(AkefuStepPayload.TYPE, AkefuStepPayload.STREAM_CODEC, (payload, context) ->
                 com.reg21meme.jojo.client.AkefuStepClient.onPayload(payload));
+        registrar.playToClient(RainfallPayload.TYPE, RainfallPayload.STREAM_CODEC, (payload, context) ->
+                com.reg21meme.jojo.client.RainfallClient.onPayload(payload));
     }
 }

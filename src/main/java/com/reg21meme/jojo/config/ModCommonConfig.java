@@ -450,6 +450,20 @@ public final class ModCommonConfig {
             .comment("Object Strike's cooldown, in ticks (120 = 6 s), from when the block is flung (or drops unflung).")
             .defineInRange("objectStrikeCooldownTicks", 120, 0, 72000);
 
+    // Wonder of U's Rainfall (C): it rains round its user for a while, only for those near (the real weather never changes)
+    public static final ModConfigSpec.IntValue RAINFALL_DURATION = BUILDER
+            .comment("Rainfall: how long it rains, in ticks (300 = 15 s). C again ends it early.")
+            .defineInRange("rainfallDurationTicks", 300, 20, 6000);
+    public static final ModConfigSpec.IntValue RAINFALL_COOLDOWN = BUILDER
+            .comment("Rainfall's cooldown, in ticks (600 = 30 s), from when the rain ends.")
+            .defineInRange("rainfallCooldownTicks", 600, 0, 72000);
+    public static final ModConfigSpec.DoubleValue RAINFALL_RADIUS = BUILDER
+            .comment("Rainfall: how far round its user it rains (blocks). The rain moves with them.")
+            .defineInRange("rainfallRadius", 32.0, 2.0, 128.0);
+    public static final ModConfigSpec.DoubleValue RAINFALL_METER_RATE = BUILDER
+            .comment("Rainfall: how many times as fast its user's chasers' misfortune meters fill while it rains.")
+            .defineInRange("rainfallMeterRate", 2.0, 1.0, 10.0);
+
     // Stand Discs: every Wandering Trader sells one random Stand's disc and Empty Discs, for emerald blocks
     public static final ModConfigSpec.IntValue STAND_DISC_PRICE_F = discPrice("F", 1);
     public static final ModConfigSpec.IntValue STAND_DISC_PRICE_D = discPrice("D", 2);

@@ -23,6 +23,7 @@ import com.reg21meme.jojo.stand.wonderofu.AkefuStep;
 import com.reg21meme.jojo.stand.wonderofu.Calamity;
 import com.reg21meme.jojo.stand.wonderofu.CaneStrikes;
 import com.reg21meme.jojo.stand.wonderofu.ObjectStrike;
+import com.reg21meme.jojo.stand.wonderofu.Rainfall;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.core.Registry;
@@ -100,7 +101,9 @@ public final class ModStands {
                                     ModCommonConfig.AKEFU_STEP_COOLDOWN::get, false, AkefuStep::use, null, null, AkefuStep::reach),
                             AbilitySlot.ABILITY_2, new StandAbility("object_strike", AbilityTier.B,
                                     ModCommonConfig.OBJECT_STRIKE_COOLDOWN::get, false, ObjectStrike::use, ObjectStrike.TOGGLE,
-                                    null, ObjectStrike::reach)),
+                                    null, ObjectStrike::reach),
+                            AbilitySlot.ABILITY_3, new StandAbility("rainfall", AbilityTier.B,
+                                    ModCommonConfig.RAINFALL_COOLDOWN::get, false, Rainfall::use, Rainfall.TOGGLE)),
                     List.of(Calamity.PASSIVE)).withGreeting("greet"));
 
     public static void register(IEventBus modEventBus) {
