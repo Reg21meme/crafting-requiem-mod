@@ -4,8 +4,9 @@ Run from the repo root:  python tools/wonder_of_u/make_wonder_of_u.py
 
 Design (from the user's reference pictures: the colour page, the manga panels, the figure, the back view, the
 All Star Battle R art, and a close side view and a back-of-head panel of the head)
-  * Satoru Akefu's shape: a tall old man in a dark maroon suit, a bowler hat, a mustard scarf, purple gloves,
-    brown loafers on cream soles, and a walking cane in the left hand. Player sized and player shaped (8x8x8 head, 8x12x4 body,
+  * Satoru Akefu's shape: a tall old man in a dark maroon suit, a bowler hat, a mustard scarf, purple gloves
+    (four red diamonds on each fist's knuckles, one a finger, the user's ask), red ring bands round each lower
+    sleeve (the colour page), brown loafers on cream soles, and a walking cane in the left hand. Player sized and player shaped (8x8x8 head, 8x12x4 body,
     4x12x4 limbs), drawn at the player's 0.9375 like every humanoid Stand.
   * Its head is a round column (stepped circles of boxes) of thin red rings, round like tubes, round a blue-violet
     core that shows between them, all the way up the back to the brim. In front, between two gold plates: three of
@@ -24,9 +25,12 @@ All Star Battle R art, and a close side view and a back-of-head panel of the hea
     in a gold sunburst), then flaring out to the hips in three panels (two front, parting in a V, and one back with a
     vent), each its own bone hung from the waist, so animations can swing them with the legs. Trousers with a
     crease, breaking over the shoes: loafers with a stitched apron and a strap, on a thick cream sole and heel.
-  * The cane: a slim red-brown shaft with a gold collar under the fist and a gold ferrule, its tan crook through the
-    left fist, curling down in front of the knuckles. It is its own bone (and the crook pieces its children), a child
-    of the left hand, tipped a little forward and out so its tip stands beside the left shoe.
+  * The cane: all red (the colour page and the panel from above), a slim shaft with a gold ferrule, its top bent
+    into a handle the left fist closes round: the handle runs through the fist from the index finger to the little
+    finger, the shaft comes down from its front end (in front of the index finger) and its back end turns down a
+    little behind the little finger (the user's ask: held the right way, after a tan hook over the fist). It is its
+    own bone (the handle's pieces its children), a child of the left hand, its pivot where the handle bends into the
+    shaft, tipped a little forward and out so its tip stands beside the left shoe.
   * S-tier, so it glows (StandGlowLayer): the eyes and the brooch gems fully, the gold plates and sunbursts at
     0.4, the rings' lit upper halves faintly.
   * Texture: 2 texels per model pixel, 4 on the faces that need detail (the scarf's print, the plates, the eyes,
@@ -109,10 +113,16 @@ SIDE_DEPTHS = (1.05, 0.12, 0.3)   # ... (base, groove, rim): out past the plates
 BROOCH_X, BROOCH_Y = 2.0, 14.0
 SUN_R, GEM_R = 1.75, 1.0
 SUN_RAYS = 10
+ARM_RINGS = (15.05, 15.85, 16.65)  # the red ring bands round each lower sleeve: their bottoms (forearm's frame)
+ARM_RING_H, ARM_RING_OUT = 0.6, 0.4  # each one's height, and how far it stands out of the sleeve
+KNUCKLE_DIAMONDS = (-1.5, -0.5, 0.5, 1.5)  # the red diamonds on the back of each fist, one a finger (z)
+DIAMOND_Y, DIAMOND_W, DIAMOND_H = 13.0, 0.36, 0.72  # their middle's height, half-width and half-height
 SKIRT_TOP = 12.15              # the suit jacket flares out below the waist ...
 SKIRT_FRONT, SKIRT_BACK = 9.6, 9.4  # ... and ends at the hips (its hem, in front and behind)
 SKIRT_V = 0.42                 # how fast the front opening widens toward the hem (|x| per px down)
-CANE_GRIP = (6.0, 13.5, 0.0)   # the cane bone's pivot, in the left fist
+HANDLE_Y = 13.5               # the cane's handle, through the middle of the left fist from front to back
+CANE_GRIP = (6.0, HANDLE_Y, -2.6)  # the cane bone's pivot: where the handle bends down into the shaft, in front of
+                                   # the fist (on the handle's line, so turning the cane about z keeps it in the fist)
 CANE_TILT = [-3, 0, -7]        # tipped a little forward and out (its tip beside the left shoe)
 
 # ------------------------------------------------------------------ palette
@@ -122,7 +132,6 @@ COAT_SHADE = (62, 20, 32)
 COAT_DEEP = (42, 12, 22)
 COAT_LINE = (26, 7, 14)
 VEST = (50, 16, 27)
-VEST_BUTTON = (150, 112, 70)
 TROUSER = (74, 25, 38)
 HAT_LIGHT = (78, 40, 50)
 HAT = (48, 24, 32)
@@ -166,9 +175,6 @@ CANE_LIGHT = (198, 86, 80)
 CANE = (150, 48, 52)
 CANE_SHADE = (106, 30, 40)
 CANE_DARK = (70, 18, 28)
-HANDLE_LIGHT = (232, 192, 124)
-HANDLE = (196, 146, 84)
-HANDLE_SHADE = (144, 100, 54)
 GEM_LIGHT = (255, 214, 220)
 GEM = (236, 72, 100)
 GEM_SHADE = (176, 36, 70)
@@ -491,19 +497,22 @@ def paint_shoulder(face, x, y, z, c):
     return mix(colour, COAT_LIGHT, 0.12) if y > 23.7 else colour
 
 
-def paint_cuff(face, x, y, z, c):
-    """The sleeve's turned cuff, with two small buttons on the outside."""
-    key = k("cuff", face, x, y, z)
+def paint_arm_ring(face, x, y, z, c):
+    """A red ring band round the lower sleeve, like the head's rings: lit along its top, in shadow underneath, the
+    lit half glowing faintly."""
+    key = k("arm_ring", face, x, y, z)
+    y0 = c["origin"][1]
     if face == "top":
-        return COAT_DEEP
+        return lit(jitter(mix(RING, RING_LIGHT, 0.35), key, 3), RING_GLOW)
     if face == "bottom":
-        return COAT_LINE
-    colour = mix(coat_tone(face, x, y, z, key), COAT_SHADE, 0.3)
-    if outer(face, x) and any(stud(z - bz, y - 15.5, 0.26) for bz in (-0.55, 0.55)):
-        return mix(COAT_DEEP, VEST_BUTTON, 0.6)
-    if y > 15.8:
-        return mix(colour, COAT_LIGHT, 0.25)
-    return colour
+        return RING_DEEP
+    t = (y - y0) / c["size"][1]
+    colour = mix(RING, RING_LIGHT, 0.55) if t > 0.6 else RING if t > 0.3 else RING_SHADE
+    if face == "back":
+        colour = mix(colour, RING_SHADE, 0.3)
+    elif face != "front":
+        colour = mix(colour, RING_SHADE, 0.12)
+    return lit(jitter(colour, key, 3), RING_GLOW if t > 0.3 else 0.0)
 
 
 def paint_brooch_sun(face, x, y, z, c):
@@ -637,8 +646,17 @@ def paint_glove(face, x, y, z, c):
             return GLOVE_DARK                                        # between the knuckles
         return jitter(GLOVE, key, 3)
     if outer(face, x):
-        if y > 12.6 and any(abs(z - sz) < 0.1 for sz in (-0.9, 0.0, 0.9)):
-            return mix(colour, GLOVE_DARK, 0.65)                     # the back's three seams
+        for dz in KNUCKLE_DIAMONDS:                                  # a red diamond on each finger's joint
+            u, v = (z - dz) / DIAMOND_W, (y - DIAMOND_Y) / DIAMOND_H
+            d = abs(u) + abs(v)
+            if d <= 1.0:
+                if d > 0.86:
+                    return RING_DEEP                                 # its edge
+                facet = (RING_LIGHT if u < 0 else mix(RING, RING_LIGHT, 0.45)) if v > 0 else \
+                    (RING if u < 0 else RING_SHADE)                  # four facets, lit from the top left
+                return lit(facet, RING_GLOW)
+        if y > 13.5 and any(abs(z - sz) < 0.1 for sz in (-1.0, 0.0, 1.0)):
+            return mix(colour, GLOVE_DARK, 0.65)                     # the back's three seams, between the fingers
         if y < 12.55:
             return mix(colour, GLOVE_LIGHT, 0.35)                    # the knuckles
     elif inner(face, x):
@@ -1037,20 +1055,12 @@ def paint_ferrule(face, x, y, z, c):
     return GOLD_SHADE if face in ("back", "right") else GOLD
 
 
-def paint_cane_collar(face, x, y, z, c):
-    if face == "top":
-        return GOLD_LIGHT
-    if face == "bottom":
-        return GOLD_DARK
-    return GOLD_LIGHT if y > c["origin"][1] + 0.45 else GOLD_SHADE if face in ("back", "right") else GOLD
-
-
-def paint_crook(face, x, y, z, c):
-    """The cane's tan crook (a segment: local top is the outside of the curl)."""
-    key = k("crook", face, x, y, z)
+def paint_handle(face, x, y, z, c):
+    """The cane's red handle, the same wood as the shaft (a segment: local top is the outside of the bend)."""
+    key = k("handle", face, x, y, z)
     if face in ("front", "back"):
-        return HANDLE_SHADE
-    colour = {"top": HANDLE_LIGHT, "bottom": HANDLE_SHADE, "right": HANDLE, "left": HANDLE}[face]
+        return CANE_SHADE
+    colour = {"top": mix(CANE, CANE_LIGHT, 0.5), "bottom": CANE_SHADE, "right": CANE, "left": CANE}[face]
     return jitter(colour, key, 4)
 
 
@@ -1067,10 +1077,11 @@ def arm_bones(side, sign):
         ])},
         {"name": f"{side}_forearm", "parent": f"{side}_arm", "pivot": [6 * sign, 18, 0], "cubes": m([
             cube(paint_sleeve, [-8, 15, -2], [4, 3, 4]),
-            cube(paint_cuff, [-8.25, 15, -2.25], [4.5, 1.0, 4.5]),
-        ])},
+        ] + [cube(paint_arm_ring, [-8 - ARM_RING_OUT, y0, -2 - ARM_RING_OUT],
+                  [4 + 2 * ARM_RING_OUT, ARM_RING_H, 4 + 2 * ARM_RING_OUT], hd={"front": HD, "back": HD, "right": HD})
+             for y0 in ARM_RINGS])},
         {"name": f"{side}_hand", "parent": f"{side}_forearm", "pivot": [6 * sign, 15, 0], "cubes": m([
-            cube(paint_glove, [-8, 12, -2], [4, 3, 4]),
+            cube(paint_glove, [-8, 12, -2], [4, 3, 4], hd={"right": 8}),  # its back: the diamonds
             cube(paint_glove_cuff, [-8.15, 14.2, -2.15], [4.3, 0.9, 4.3]),
             cube(paint_thumb, [-4.7, 12.7, -2.55], [0.95, 1.35, 0.8]),
         ])},
@@ -1297,17 +1308,20 @@ def build_bones():
 
     bones += arm_bones("right", -1) + arm_bones("left", 1)
 
-    # ---- the cane, in the left fist: a bone of its own, tipped forward and out; its crook pieces are its children
+    # ---- the cane, in the left fist: a bone of its own, tipped forward and out; its handle pieces are its children
     gx, gy, gz = CANE_GRIP
     bones.append({"name": "cane", "parent": "left_hand", "pivot": [gx, gy, gz], "rotation": list(CANE_TILT), "cubes": [
-        cube(paint_cane, [gx - 0.375, -0.2, gz - 0.375], [0.75, gy - 0.2 + 0.2, 0.75]),
+        cube(paint_cane, [gx - 0.375, -0.2, gz - 0.375], [0.75, gy - 0.8 + 0.2, 0.75]),
         cube(paint_ferrule, [gx - 0.45, -0.2, gz - 0.45], [0.9, 0.85, 0.9]),
-        cube(paint_cane_collar, [gx - 0.5, 11.0, gz - 0.5], [1.0, 0.7, 1.0]),
     ]})
-    crook = bezier([(gx, 13.0, 0.6), (gx, 14.6, 0.8), (gx, 15.1, -4.7), (gx, 11.9, -3.9)], 7)
-    for i in range(len(crook) - 1):
-        bones.append(segment(f"cane_crook_{i}", crook[i], crook[i + 1], 0.8, 0.8, paint_crook,
-                             normal=(1, 0, 0), overlap=0.35, parent="cane"))
+    # the handle: bent over from the shaft's top into the fist, straight through it, its end turned down behind the
+    # little finger
+    bend = bezier([(gx, gy - 1.0, gz), (gx, gy, gz), (gx, gy, gz), (gx, gy, gz + 1.1)], 4)
+    tail = bezier([(gx, gy, 2.0), (gx, gy, 2.75), (gx, gy - 0.15, 3.05), (gx, gy - 0.75, 3.0)], 4)
+    handle = bend + tail
+    for i in range(len(handle) - 1):
+        bones.append(segment(f"cane_crook_{i}", handle[i], handle[i + 1], 0.75, 0.75, paint_handle,
+                             normal=(1, 0, 0), overlap=0.3, parent="cane"))
 
     bones += leg_bones("right", -1) + leg_bones("left", 1)
     return bones
@@ -1429,14 +1443,14 @@ def crook_end(bones, pose=None):
 
 
 def check(bones):
-    """The cane stands on the ground beside the left shoe, its crook curls out in front of the fist, every right
+    """The cane stands on the ground beside the left shoe, its handle comes out behind the fist's little finger, every right
     limb bone has its left twin."""
     tip = cane_tip(bones)
     assert -0.6 < tip[1] < 0.6, ("the cane's tip isn't on the ground", tip)
     assert tip[0] > 4.5, ("the cane's tip is in the left shoe", tip)
     end = crook_end(bones)
-    assert end[2] < -2.2 and 11.5 < end[1] < 14.0, ("the crook doesn't curl out in front of the fist", end)
-    print(f"cane tip at {np.round(tip, 2)}, crook ends at {np.round(end, 2)}")
+    assert end[2] > 2.4 and 11.5 < end[1] < 13.2, ("the handle doesn't come out behind the little finger", end)
+    print(f"cane tip at {np.round(tip, 2)}, the handle ends at {np.round(end, 2)}")
     pts = outline_points(head_obstacles())
     for side, place in plate_places().items():
         s = -1 if side == "right" else 1
@@ -1479,16 +1493,24 @@ def lean_pose():
 
 
 def plant_cane(bones, pose, target=(8.2, 0.0, -0.8)):
-    """The cane's extra turn (x, z degrees) in a pose that stands its tip on `target`, found by a grid search."""
+    """The cane's extra turn (x, z degrees), and as little extra bend of the left wrist (x) as it needs, in a pose
+    that stands its tip on the ground as near `target` as it reaches, found by a grid search. (The cane's pivot is in
+    front of the fist, where the handle bends into the shaft, so the wrist's bend raises or lowers it.)"""
+    hand = pose.get("left_hand", {"rotation": [0, 0, 0]})["rotation"]
     best = None
-    for rx in range(-30, 61, 2):
-        for rz in range(-30, 31, 2):
-            tried = dict(pose, cane={"rotation": [rx, 0, rz]})
-            miss = float(np.linalg.norm(cane_tip(bones, tried) - np.asarray(target)))
-            if best is None or miss < best[0]:
-                best = (miss, rx, rz)
-    _, rx, rz = best
-    return dict(pose, cane={"rotation": [rx, 0, rz]})
+    for hx in range(-30, 31, 3):
+        for rx in range(-30, 61, 2):
+            for rz in range(-30, 31, 2):
+                tried = dict(pose, cane={"rotation": [rx, 0, rz]},
+                             left_hand={"rotation": [hand[0] + hx, hand[1], hand[2]]})
+                tip = cane_tip(bones, tried)
+                miss = abs(float(tip[1]) - target[1])                # on the ground
+                score = miss + 0.15 * float(np.hypot(tip[0] - target[0], tip[2] - target[2])) + 0.004 * abs(hx)
+                if best is None or score < best[0]:
+                    best = (score, miss, hx, rx, rz, tip)
+    _, miss, hx, rx, rz, tip = best
+    assert miss < 0.3 and tip[0] > 4.5, ("the cane can't reach the ground beside the shoe", miss, tip)
+    return dict(pose, cane={"rotation": [rx, 0, rz]}, left_hand={"rotation": [hand[0] + hx, hand[1], hand[2]]})
 
 
 # ------------------------------------------------------------------ animations
@@ -1532,7 +1554,7 @@ PINCH = 0.45                                   # how far the hand may close over
 # what must stay out of the hat, as boxes (x0, x1, y0, y1, z0, z1) in their bone's own frame: the right hand (with
 # its cuff and thumb) and forearm (with its cuff)
 ARM_BOXES = {"right_hand": [(-8.15, -3.85, 12.0, 15.1, -2.15, 2.15), (-4.7, -3.75, 12.7, 14.05, -2.55, -1.75)],
-             "right_forearm": [(-8.25, -3.75, 15.0, 18.0, -2.25, 2.25)]}
+             "right_forearm": [(-8.4, -3.6, 15.0, 18.0, -2.4, 2.4)]}
 # and what they must stay out of: the crown and its dome (hat's frame), the head with its plates, eyes and side pieces
 # (head's frame); the brim is a round plate they may only pinch
 CROWN_BOXES = [(-4.4, 4.4, BRIM_Y + 0.75, BRIM_Y + 3.75, -4.4, 4.4), (-3.95, 3.95, BRIM_Y + 3.75, BRIM_Y + 4.45, -3.95, 3.95),
@@ -1941,14 +1963,9 @@ def build_poses(bones):
                                  "left_shin": {"rotation": [-6, 0, 0]}})
     grip = np.array([3.2, 21.6, -8.0])
     shaft = CANE_GRIP[1] + 0.2                      # grip to tip
-    guard = solve(bones, posed({"left_arm": {"rotation": [-80, 0, 10]}, "left_forearm": {"rotation": [-40, 0, 0]},
-                                "left_hand": {"rotation": [0, 0, 0]}}, guard_base),
-                  [("left_arm", 0), ("left_arm", 1), ("left_arm", 2), ("left_forearm", 0), ("left_hand", 0),
-                   ("left_hand", 1), ("left_hand", 2)],
-                  [("cane", CANE_GRIP, grip, 1.0)])
-    guard = solve(bones, posed({"cane": {"rotation": [0, 0, 0]}}, guard),
-                  [("cane", 0), ("cane", 1), ("cane", 2)],
-                  [("cane", (CANE_GRIP[0], -0.2, CANE_GRIP[2]), grip + [-shaft, -0.4, 0.3], 1.0)])
+    # the left fist and the cane together: the cane's pivot is where its handle bends into the shaft, in front of
+    # the fist, so the fist's turn decides where the shaft goes
+    guard = hold_cane(bones, guard_base, grip, [-shaft, -0.4, 0.3], arm=([-80, 0, 10], -40, [0, 0, 0]))
     on_shaft = grip + np.array([-shaft * 0.72, -0.3, 0.2])
     guard = solve(bones, posed({"right_arm": {"rotation": [-80, 0, -10]}, "right_forearm": {"rotation": [-40, 0, 0]}},
                                guard),
