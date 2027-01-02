@@ -89,7 +89,7 @@ public enum Disaster {
     /**
      * What a disaster deals {@code victim}: {@code flowOfCalamityDisasterDamage} plus
      * {@code flowOfCalamityDisasterHealthShare} of their own max health, so big foes fall harder (the user's pick: 5
-     * hearts + 25%).
+     * hearts + 50%).
      */
     public static double damage(LivingEntity victim) {
         return ModCommonConfig.FLOW_OF_CALAMITY_DISASTER_DAMAGE.get()
