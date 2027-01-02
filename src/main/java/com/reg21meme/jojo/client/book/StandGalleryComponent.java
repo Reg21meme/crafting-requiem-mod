@@ -233,14 +233,6 @@ public class StandGalleryComponent implements ICustomComponent {
             StandType type = cards.get(slot);
             boolean hovered = context.isAreaHovered(mouseX, mouseY, x + cardX, y + cardY, CARD_WIDTH, CARD_HEIGHT);
             drawCard(graphics, context, type, cardX, cardY - (hovered ? 1 : 0), hovered, partialTick);
-            if (hovered) {
-                boolean had = CompendiumClient.hadStand(type.id());
-                context.setHoverTooltipComponents(List.of(
-                        had ? type.displayName().copy().withStyle(style -> style.withColor(TierLook.ink(type.tier())))
-                                : Component.literal("???"),
-                        Component.translatable("book.craftingrequiem.gallery.card", StandDiscs.number(type), type.tier().name())
-                                .withStyle(ChatFormatting.GRAY)));
-            }
         }
     }
 
