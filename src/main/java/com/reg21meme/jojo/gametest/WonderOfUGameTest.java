@@ -38,7 +38,7 @@ public class WonderOfUGameTest {
         helper.getLevel().getServer().getPlayerList().remove(player);
     }
 
-    /** Wonder of U's basic attack is Cane Strikes: three blows, the last a finisher, reaching like any Stand's. */
+    /** Wonder of U's basic attack is Cane Strikes: three blows, the last a finisher, reaching half a block past any Stand's (the cane). */
     @GameTest(template = "empty_3x3x3")
     public static void wonderOfUHasCaneStrikes(GameTestHelper helper) {
         StandType type = ModStands.WONDER_OF_U.get();
@@ -51,8 +51,11 @@ public class WonderOfUGameTest {
         helper.assertTrue(type.greeting().orElse("").equals("greet"), "Wonder of U doesn't greet after its summon");
         ServerPlayer player = standUser(helper);
         double reach = attack.reach().applyAsDouble(player);
-        helper.assertTrue(Math.abs(reach - StandCombat.standReach(player)) < 1.0e-6,
-                "the cane reaches " + reach + ", not a Stand's " + StandCombat.standReach(player));
+        double expected = StandCombat.standReach(player) + ModCommonConfig.WONDER_OF_U_CANE_EXTRA_REACH.get();
+        helper.assertTrue(Math.abs(reach - expected) < 1.0e-6,
+                "the cane reaches " + reach + ", not " + expected + " (a Stand's " + StandCombat.standReach(player) + " + its extra)");
+        helper.assertTrue(Math.abs(ModCommonConfig.WONDER_OF_U_CANE_EXTRA_REACH.getDefault() - 0.5) < 1.0e-6,
+                "the cane's extra reach isn't half a block by default (4.5 in all)");
         removePlayer(helper, player);
         helper.succeed();
     }

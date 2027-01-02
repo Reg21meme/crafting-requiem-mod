@@ -40,7 +40,7 @@ public final class CaneStrikes {
                 .withOnHit(CaneStrikes::onHit);
     }
 
-    /** A block past the user's own melee reach, like every Stand's, plus {@code wonderOfUCaneExtraReach} (0). */
+    /** A block past the user's own melee reach, like every Stand's, plus {@code wonderOfUCaneExtraReach} (0.5: the cane's length). */
     public static double reach(net.minecraft.world.entity.player.Player user) {
         return StandCombat.standReach(user) + ModCommonConfig.WONDER_OF_U_CANE_EXTRA_REACH.get();
     }

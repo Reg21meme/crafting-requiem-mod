@@ -364,8 +364,8 @@ public final class ModCommonConfig {
             .defineInRange("wonderOfUCaneRestTicks", 10, 0, 400);
 
     public static final ModConfigSpec.DoubleValue WONDER_OF_U_CANE_EXTRA_REACH = BUILDER
-            .comment("Wonder of U's cane reaches as far as any Stand (a block past its user's own reach), plus this many blocks.")
-            .defineInRange("wonderOfUCaneExtraReach", 0.0, -2.0, 8.0);
+            .comment("Wonder of U's cane reaches as far as any Stand (a block past its user's own reach), plus this many blocks (0.5: 4.5 in all, the cane's length).")
+            .defineInRange("wonderOfUCaneExtraReach", 0.5, -2.0, 8.0);
 
     // Wonder of U's Calamity (its passive): bad luck strikes whoever chases its user
     public static final ModConfigSpec.DoubleValue CALAMITY_RANGE = BUILDER
