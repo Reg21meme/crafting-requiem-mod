@@ -326,8 +326,7 @@ ITEMS = [
         "pages": [
             {"type": "patchouli:spotlight", "item": MOD + ":joseph_glove",
              "text": "A plain leather glove. Your Stand still fights while you wear it, as if your hand were empty."},
-            {"type": "patchouli:crafting", "recipe": MOD + ":joseph_glove",
-             "text": "Leather or rabbit hide both work."},
+            {"type": "patchouli:crafting", "recipe": MOD + ":joseph_glove"},
         ],
     },
     {
