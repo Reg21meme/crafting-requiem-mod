@@ -272,9 +272,6 @@ STANDS = [
             "Wonder of U is the Stand of $(l)Toru$(), in $(o)JoJolion$(). It walks around as an old man in a bowler "
             "hat, $(l)Satoru Akefu$(), head of the TG University Hospital.$(br2)Its name points to $(o)The Wonder of "
             "You$(), the song Elvis Presley made famous.",
-            "Its power is $(l)calamity$(). Whoever pursues it, or even means to, meets misfortune from anything nearby. "
-            "A raindrop, a kerb or a pencil can kill. It works on its own, from far away.$(br2)The only way to face it "
-            "is not to chase it at all.",
         ],
     },
 ]
