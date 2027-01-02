@@ -73,6 +73,8 @@ import com.reg21meme.jojo.stand.wonderofu.FlowOfCalamity;
 import com.reg21meme.jojo.stand.wonderofu.ObjectStrike;
 import com.reg21meme.jojo.stand.wonderofu.Rainfall;
 import com.reg21meme.jojo.stand.wonderofu.Surroundings;
+import com.reg21meme.jojo.stand.madeinheaven.AcceleratedWorld;
+import com.reg21meme.jojo.stand.madeinheaven.WaterRunning;
 import java.util.function.BiConsumer;
 import net.minecraft.core.Direction;
 import net.minecraft.network.protocol.game.ClientboundGameEventPacket;
@@ -190,6 +192,12 @@ final class ScreenshotTour {
     private static final int FLOW_TOUR_DURATION = 100;
     private static final int FLOW_TOUR_START_GAP = 25;
     private static final int FLOW_TOUR_END_GAP = 6;
+    /**
+     * Made in Heaven running over water during C: a pool on a platform high over the start, walked onto, stood on, sprinted
+     * across (splashes), crouched into, jumped back out of, then C ended (they sink in).
+     */
+    private static final int WATER_AT = FLOW_DONE;
+    private static final int WATER_DONE = WATER_AT + 96;
 
     private static final List<Stage> STAGES = List.of(
             new Stage("rush", 0, 106),
@@ -206,7 +214,8 @@ final class ScreenshotTour {
             new Stage("akefu", AKEFU_AT, AKEFU_DONE),
             new Stage("objectstrike", OBJECT_STRIKE_AT, OBJECT_STRIKE_DONE),
             new Stage("rainfall", RAINFALL_AT, RAINFALL_DONE),
-            new Stage("flowofcalamity", FLOW_AT, FLOW_DONE));
+            new Stage("flowofcalamity", FLOW_AT, FLOW_DONE),
+            new Stage("water", WATER_AT, WATER_DONE));
     private static final Set<String> CHOSEN = chosenStages();
 
     private static int tick = -1;
@@ -599,8 +608,8 @@ final class ScreenshotTour {
                 shot(mc, "99h_glove_back");
                 mc.options.setCameraType(CameraType.FIRST_PERSON);
             }
-            case FLOW_DONE -> LOGGER.info("Screenshot tour: done");
-            case FLOW_DONE + 2 -> mc.stop();
+            case WATER_DONE -> LOGGER.info("Screenshot tour: done");
+            case WATER_DONE + 2 -> mc.stop();
             default -> {
                 bookPages(mc, tick - SETTLE);
                 calamity(mc, tick - SETTLE);
@@ -608,6 +617,7 @@ final class ScreenshotTour {
                 objectStrike(mc, tick - SETTLE);
                 rainfall(mc, tick - SETTLE);
                 flowOfCalamity(mc, tick - SETTLE);
+                water(mc, tick - SETTLE);
             }
         }
     }
@@ -2055,6 +2065,113 @@ final class ScreenshotTour {
                 action.accept(player);
             }
         });
+    }
+
+    // ---------------------------------------------------------------- running over water
+
+    private static void water(Minecraft mc, int t) {
+        int s = t - WATER_AT;
+        if (s < 0 || t >= WATER_DONE) {
+            return;
+        }
+        switch (s) {
+            case 0 -> {
+                holdView = false;
+                mc.options.setCameraType(CameraType.FIRST_PERSON);
+                onServer(mc, ScreenshotTour::waterSetUp);
+            }
+            case 6 -> { // on the pool's south rim facing it, C on
+                startYaw = 180f;
+                heldPitch = 20f;
+                holdView = true;
+                onServer(mc, player -> {
+                    player.connection.teleport(platform.getX() + 0.5, platform.getY(), platform.getZ() + 9.5, 180f, 20f);
+                    log("water C", StandAbilities.use(player, AbilitySlot.ABILITY_3, AbilityInput.NONE));
+                });
+            }
+            case 10 -> mc.options.keyUp.setDown(true); // walking onto it
+            case 14 -> mc.options.keyUp.setDown(false);
+            case 20 -> {
+                logWater(mc, "standing");
+                shot(mc, "w00_water_standing");
+            }
+            case 22 -> mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
+            case 28 -> shot(mc, "w01_water_front");
+            case 30 -> {
+                mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+                heldPitch = 12f;
+            }
+            case 36 -> { // sprinting across to the wall on the far rim
+                mc.options.keyUp.setDown(true);
+                mc.options.keySprint.setDown(true);
+            }
+            case 38 -> {
+                shot(mc, "w02_water_sprinting");
+                logWater(mc, "sprinting");
+            }
+            case 40 -> stopRunning(mc);
+            case 46 -> { // back onto the middle of it
+                heldPitch = 20f;
+                onServer(mc, player -> player.connection.teleport(platform.getX() + 0.5, platform.getY() - 1 + 8 / 9.0 + 0.01,
+                        platform.getZ() + 0.5, 180f, 20f));
+            }
+            case 52 -> logWater(mc, "back on it");
+            case 54 -> mc.options.keyShift.setDown(true); // crouching lets them sink in
+            case 58 -> mc.options.keyShift.setDown(false);
+            case 62 -> {
+                shot(mc, "w03_water_sunk");
+                logWater(mc, "sunk");
+            }
+            case 64 -> mc.options.keyJump.setDown(true); // holding jump brings them back up onto it
+            case 80 -> mc.options.keyJump.setDown(false);
+            case 86 -> {
+                shot(mc, "w04_water_jumped_out");
+                logWater(mc, "jumped out");
+            }
+            case 88 -> onServer(mc, player -> log("water C again", StandAbilities.use(player, AbilitySlot.ABILITY_3,
+                    AbilityInput.NONE)));
+            case 94 -> {
+                shot(mc, "w05_water_after_c");
+                logWater(mc, "after C");
+                holdView = false;
+                mc.options.setCameraType(CameraType.FIRST_PERSON);
+            }
+            default -> {}
+        }
+    }
+
+    /**
+     * Calamity's platform high over the start, holding a pool 15 blocks across and 3 deep with a stone rim round it and a
+     * wall on its far (north) edge, and the user with Made in Heaven out.
+     */
+    private static void waterSetUp(ServerPlayer player) {
+        calamitySetUp(player);
+        ServerLevel level = player.serverLevel();
+        StandManager.giveStand(player, ModStands.MADE_IN_HEAVEN.get());
+        if (StandManager.getSummoned(player) == null) {
+            StandManager.toggleSummon(player);
+        }
+        StandAbilities.resetCooldowns(player);
+        for (BlockPos pos : BlockPos.betweenClosed(platform.offset(-10, -4, -10), platform.offset(10, -1, 10))) {
+            boolean pool = Math.abs(pos.getX() - platform.getX()) <= 7 && Math.abs(pos.getZ() - platform.getZ()) <= 7
+                    && pos.getY() >= platform.getY() - 3;
+            level.setBlock(pos, (pool ? Blocks.WATER : Blocks.STONE).defaultBlockState(), Block.UPDATE_CLIENTS);
+        }
+        for (int x = -10; x <= 10; x++) {
+            for (int y = 0; y <= 2; y++) {
+                level.setBlock(platform.offset(x, y, -10), Blocks.STONE.defaultBlockState(), Block.UPDATE_CLIENTS);
+            }
+        }
+        log("water pool", platform);
+    }
+
+    private static void logWater(Minecraft mc, String what) {
+        log("water " + what + " (client)", String.format(java.util.Locale.ROOT,
+                "y %.3f (surface %.3f), on ground %s, in water %s, runs on water %s", mc.player.getY(),
+                platform.getY() - 1 + 8 / 9.0, mc.player.onGround(), mc.player.isInWater(), WaterRunning.runsOnWater(mc.player)));
+        onServer(mc, player -> log("water " + what + " (server)", String.format(java.util.Locale.ROOT,
+                "y %.3f, C %s, runs on water %s", player.getY(), AcceleratedWorld.isActive(player),
+                WaterRunning.runsOnWater(player))));
     }
 
     private static void log(String what, Object result) {

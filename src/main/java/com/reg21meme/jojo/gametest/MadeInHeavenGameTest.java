@@ -27,8 +27,10 @@ import com.reg21meme.jojo.stand.madeinheaven.Afterimages;
 import com.reg21meme.jojo.stand.madeinheaven.KnifeThrow;
 import com.reg21meme.jojo.stand.madeinheaven.RapidStrikes;
 import com.reg21meme.jojo.stand.madeinheaven.UniverseReset;
+import com.reg21meme.jojo.stand.madeinheaven.WaterRunning;
 import java.util.List;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -53,6 +55,8 @@ import net.minecraft.world.level.block.SweetBerryBushBlock;
 import net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -819,6 +823,56 @@ public class MadeInHeavenGameTest {
             StandAbilities.Result result = acceleratedWorld(player);
             helper.assertTrue(result == StandAbilities.Result.ON_COOLDOWN, "C right after it ended gave " + result);
             removePlayer(helper, player);
+            helper.succeed();
+        });
+    }
+
+    /** How high a block's collision shape reaches for this player, 0 for none. */
+    private static double collisionTop(ServerPlayer player, BlockPos pos) {
+        VoxelShape shape = player.level().getBlockState(pos).getCollisionShape(player.level(), pos, CollisionContext.of(player));
+        return shape.isEmpty() ? 0 : shape.max(Direction.Axis.Y);
+    }
+
+    /**
+     * During Accelerated World its user runs over water: a water source's surface (8/9 of a block) holds them, but not
+     * before C, not while they crouch, not from under it, not someone without it, and not once C ends; landing on it
+     * breaks a fall, as water does.
+     */
+    @GameTest(template = "empty_3x3x3", timeoutTicks = SPAWN_INVULNERABLE_TICKS + 20)
+    public static void runsOnWaterDuringAcceleratedWorld(GameTestHelper helper) {
+        BlockPos water = new BlockPos(1, 0, 1);
+        helper.setBlock(water, Blocks.WATER);
+        BlockPos pos = helper.absolutePos(water);
+        ServerPlayer player = standUser(helper, new Vec3(1.5, 1, 1.5), 0f, ModStands.MADE_IN_HEAVEN.get());
+        ServerPlayer other = helper.makeMockServerPlayerInLevel();
+        Vec3 on = new Vec3(pos.getX() + 0.5, pos.getY() + 8 / 9.0, pos.getZ() + 0.5);
+        other.moveTo(on.x, on.y + 0.2, on.z, 0f, 0f);
+        other.setGameMode(GameType.SURVIVAL);
+        helper.runAfterDelay(2, () -> {
+            helper.assertTrue(collisionTop(player, pos) == 0, "water holds its user before C");
+            helper.assertTrue(acceleratedWorld(player) == StandAbilities.Result.USED, "Accelerated World was not used");
+            double top = collisionTop(player, pos);
+            helper.assertTrue(Math.abs(top - 8 / 9.0) < 1.0e-6, "the water holds its user at " + top + ", not its surface");
+            helper.assertTrue(collisionTop(other, pos) == 0, "water holds someone without Accelerated World");
+            player.setShiftKeyDown(true);
+            helper.assertTrue(collisionTop(player, pos) == 0, "water holds its user while they crouch");
+            player.setShiftKeyDown(false);
+            player.setPos(on.x, pos.getY() + 0.5, on.z);
+            helper.assertTrue(collisionTop(player, pos) == 0, "water holds its user from under its surface");
+            player.setPos(on.x, on.y, on.z);
+            helper.assertTrue(WaterRunning.onWater(player), "standing on the water doesn't count as on it");
+        });
+        helper.runAfterDelay(SPAWN_INVULNERABLE_TICKS + 5, () -> {
+            other.setPos(on.x, on.y, on.z);
+            player.causeFallDamage(10, 1, player.damageSources().fall());
+            helper.assertTrue(player.getHealth() == player.getMaxHealth(), "landing on the water hurt its user: "
+                    + player.getHealth());
+            other.causeFallDamage(10, 1, other.damageSources().fall());
+            helper.assertTrue(other.getHealth() < other.getMaxHealth(), "the same fall didn't hurt someone without it");
+            helper.assertTrue(acceleratedWorld(player) == StandAbilities.Result.STOPPED, "C again did not end it");
+            helper.assertTrue(collisionTop(player, pos) == 0, "water still holds its user after C");
+            removePlayer(helper, player);
+            removePlayer(helper, other);
             helper.succeed();
         });
     }
