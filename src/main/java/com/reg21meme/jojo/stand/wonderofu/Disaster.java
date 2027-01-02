@@ -36,7 +36,7 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * The big disaster that ends Wonder of U's Flow of Calamity for each of its victims: one that fits where they are,
- * picked at random among those that do, for {@code flowOfCalamityDisasterDamage} with no attacker (like bad luck: the
+ * picked at random among those that do, for {@link #damage} (a base plus a share of their max health) with no attacker (like bad luck: the
  * kill goes to the user). Like all of Calamity, nothing in the world changes: what falls is {@link CalamityObject}s that
  * break into particles, the bolts are visual only (and {@code LightningBoltMixin} stops the rest), the ground only looks
  * as if it gives way. Only one of the things that fall deals the damage; the rest are the storm round it.
@@ -86,8 +86,14 @@ public enum Disaster {
         return fitting.isEmpty() ? GROUND_GIVES_WAY : fitting.get(random.nextInt(fitting.size()));
     }
 
-    static double damage() {
-        return ModCommonConfig.FLOW_OF_CALAMITY_DISASTER_DAMAGE.get();
+    /**
+     * What a disaster deals {@code victim}: {@code flowOfCalamityDisasterDamage} plus
+     * {@code flowOfCalamityDisasterHealthShare} of their own max health, so big foes fall harder (the user's pick: 5
+     * hearts + 25%).
+     */
+    public static double damage(LivingEntity victim) {
+        return ModCommonConfig.FLOW_OF_CALAMITY_DISASTER_DAMAGE.get()
+                + ModCommonConfig.FLOW_OF_CALAMITY_DISASTER_HEALTH_SHARE.get() * victim.getMaxHealth();
     }
 
     @Nullable
@@ -108,7 +114,7 @@ public enum Disaster {
                 .setValue(PointedDripstoneBlock.TIP_DIRECTION, Direction.DOWN)
                 .setValue(PointedDripstoneBlock.THICKNESS, DripstoneThickness.TIP);
         CalamityObject.spawn(s.level, from, tip, CalamityObject.FALLING, false, s.chaser, target -> {
-            Calamity.hurt(user, target, ModDamageTypes.CALAMITY_DRIPSTONE, damage());
+            Calamity.hurt(user, target, ModDamageTypes.CALAMITY_DRIPSTONE, damage(target));
             sound(s.level, target.position(), SoundEvents.POINTED_DRIPSTONE_LAND, 1.2f, 0.8f);
         });
         around(s, from, tip, s.ceiling != null);
@@ -119,7 +125,7 @@ public enum Disaster {
 
     private static void lightning(ServerPlayer user, Surroundings s) {
         bolt(s.level, s.chaser.position());
-        Calamity.hurt(user, s.chaser, ModDamageTypes.CALAMITY_LIGHTNING, damage());
+        Calamity.hurt(user, s.chaser, ModDamageTypes.CALAMITY_LIGHTNING, damage(s.chaser));
         s.chaser.igniteForSeconds(BadLuck.LIGHTNING_FIRE_SECONDS);
         RandomSource random = s.chaser.getRandom();
         Vec3 middle = s.chaser.position();
@@ -149,7 +155,7 @@ public enum Disaster {
             return;
         }
         CalamityObject.spawn(s.level, from, anvil(s.chaser.getRandom()), CalamityObject.FALLING, false, s.chaser, target -> {
-            Calamity.hurt(user, target, ModDamageTypes.CALAMITY_ANVIL, damage());
+            Calamity.hurt(user, target, ModDamageTypes.CALAMITY_ANVIL, damage(target));
             Stun.apply(target, BadLuck.BURIED_TICKS);
             sound(s.level, target.position(), SoundEvents.ANVIL_LAND, 1.2f, 0.8f);
         });
@@ -183,7 +189,7 @@ public enum Disaster {
         s.level.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, chaser.getX(), chaser.getY(), chaser.getZ(), 6, 0.6, 0.1, 0.6, 0.01);
         sound(s.level, chaser.position(), SoundEvents.GENERIC_EXPLODE.value(), 0.6f, 0.5f);
         sound(s.level, chaser.position(), SoundEvents.GRAVEL_BREAK, 1.5f, 0.5f);
-        Calamity.hurt(user, chaser, ModDamageTypes.CALAMITY_GROUND, damage());
+        Calamity.hurt(user, chaser, ModDamageTypes.CALAMITY_GROUND, damage(chaser));
         Stun.apply(chaser, STUCK_TICKS);
         chaser.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, STUCK_TICKS + 40, 2, false, false, true));
         chaser.setDeltaMovement(chaser.getDeltaMovement().multiply(0, 1, 0).add(0, -0.4, 0));

@@ -9,6 +9,7 @@ import com.reg21meme.jojo.stand.StandAbilities;
 import com.reg21meme.jojo.stand.StandAbility;
 import com.reg21meme.jojo.stand.StandManager;
 import com.reg21meme.jojo.stand.wonderofu.Calamity;
+import com.reg21meme.jojo.stand.wonderofu.Disaster;
 import com.reg21meme.jojo.stand.wonderofu.FlowOfCalamity;
 import java.util.List;
 import net.minecraft.gametest.framework.GameTest;
@@ -163,9 +164,13 @@ public class FlowOfCalamityGameTest {
             golem.setTarget(null);
         });
         helper.runAfterDelay(2 + DURATION + 40, () -> {
-            helper.assertTrue(golem.getHealth() < before[0] - 4,
+            double expected = ModCommonConfig.FLOW_OF_CALAMITY_DISASTER_DAMAGE.get()
+                    + ModCommonConfig.FLOW_OF_CALAMITY_DISASTER_HEALTH_SHARE.get() * golem.getMaxHealth();
+            helper.assertTrue(Math.abs(Disaster.damage(golem) - expected) < 1.0e-6,
+                    "a disaster deals the golem " + Disaster.damage(golem) + ", not " + expected);
+            helper.assertTrue(golem.getHealth() <= before[0] - expected + 0.01, // bad luck still falling only adds to it
                     "the disaster (" + FlowOfCalamity.lastDisaster(golem) + ") took the golem from " + before[0]
-                            + " to " + golem.getHealth());
+                            + " to " + golem.getHealth() + ", not by " + expected);
             removePlayer(helper, player);
             helper.succeed();
         });

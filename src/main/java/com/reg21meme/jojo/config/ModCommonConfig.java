@@ -481,8 +481,11 @@ public final class ModCommonConfig {
             .comment("Flow of Calamity: ticks between one victim's bad lucks by its end (15 = every 0.75 s).")
             .defineInRange("flowOfCalamityEndTicks", 15, 1, 1200);
     public static final ModConfigSpec.DoubleValue FLOW_OF_CALAMITY_DISASTER_DAMAGE = BUILDER
-            .comment("Flow of Calamity: the disaster that ends it for each victim, in half-hearts (10 = 5 hearts).")
+            .comment("Flow of Calamity: the disaster that ends it for each victim, in half-hearts (10 = 5 hearts), before the share of their own max health on top (flowOfCalamityDisasterHealthShare).")
             .defineInRange("flowOfCalamityDisasterDamage", 10.0, 0.0, 200.0);
+    public static final ModConfigSpec.DoubleValue FLOW_OF_CALAMITY_DISASTER_HEALTH_SHARE = BUILDER
+            .comment("Flow of Calamity: the share of each victim's max health its disaster adds (0.25 = a quarter: a player or zombie takes 7.5 hearts, an iron golem 17.5, a warden 67.5).")
+            .defineInRange("flowOfCalamityDisasterHealthShare", 0.25, 0.0, 2.0);
 
     // Stand Discs: every Wandering Trader sells one random Stand's disc and Empty Discs, for emerald blocks
     public static final ModConfigSpec.IntValue STAND_DISC_PRICE_F = discPrice("F", 1);

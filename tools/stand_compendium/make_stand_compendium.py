@@ -264,7 +264,8 @@ STANDS = [
                  head("V", "S") + "Everyone chasing you meets bad luck, faster and faster, for "
                  + cfg("seconds", "flowOfCalamityDurationTicks") + ". No mob can make you its target. Anyone who "
                  "starts chasing you joins them.$(br2)At the end a disaster strikes each of them for "
-                 + cfg("hearts", "flowOfCalamityDisasterDamage") + ". Press " + key("V") + " again to bring it at once."
+                 + cfg("hearts", "flowOfCalamityDisasterDamage") + " plus " + cfg("percent", "flowOfCalamityDisasterHealthShare")
+                 + " of their max health. Press " + key("V") + " again to bring it at once."
                  + footer(cfg("seconds", "flowOfCalamityCooldownTicks"), cfg("blocks", "flowOfCalamityRadius"))),
         ],
         "facts": [
