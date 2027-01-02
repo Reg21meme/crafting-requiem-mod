@@ -2,6 +2,7 @@ package com.reg21meme.jojo.registry;
 
 import com.reg21meme.jojo.CraftingRequiem;
 import com.reg21meme.jojo.entity.CalamityObject;
+import com.reg21meme.jojo.entity.LiftedBlock;
 import com.reg21meme.jojo.entity.StandEntity;
 import com.reg21meme.jojo.entity.ThrownKnife;
 import com.reg21meme.jojo.entity.TrainingDummy;
@@ -50,6 +51,22 @@ public final class ModEntities {
                     .updateInterval(1)
                     .setShouldReceiveVelocityUpdates(false)
                     .build("calamity_object"));
+
+    /**
+     * A block Wonder of U's Object Strike tore out: it floats beside its user, then flies at a chaser (see
+     * {@link LiftedBlock}). Never saved; its position sent every tick once it flies (clients move it themselves while
+     * it floats).
+     */
+    public static final DeferredHolder<EntityType<?>, EntityType<LiftedBlock>> LIFTED_BLOCK =
+            ENTITY_TYPES.register("lifted_block", () -> EntityType.Builder.<LiftedBlock>of(LiftedBlock::new, MobCategory.MISC)
+                    .sized(0.8f, 0.8f)
+                    .noSave()
+                    .noSummon()
+                    .fireImmune()
+                    .clientTrackingRange(8)
+                    .updateInterval(1)
+                    .setShouldReceiveVelocityUpdates(false)
+                    .build("lifted_block"));
 
     /** The Training Dummy: a player's size and eye height, saved with the world like an armor stand. */
     public static final DeferredHolder<EntityType<?>, EntityType<TrainingDummy>> TRAINING_DUMMY =

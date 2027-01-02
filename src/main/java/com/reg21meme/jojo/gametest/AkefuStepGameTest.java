@@ -204,7 +204,10 @@ public class AkefuStepGameTest {
         helper.runAfterDelay(3, () -> {
             faceTheUser(husk);
             StandCombat.setInput(player, false, false, false, husk.getId(), false);
-            helper.assertTrue(step(player) == StandAbilities.Result.USED, "the step at the chasing husk failed");
+            boolean chasing = Calamity.isChasing(player, husk);
+            StandAbilities.Result result = step(player);
+            helper.assertTrue(result == StandAbilities.Result.USED, "the step at the chasing husk failed: " + result
+                    + ", chasing " + chasing + ", husk at " + husk.position() + " facing " + husk.getYHeadRot());
             husk.discard(); // its part is done (and no bad luck comes to it meanwhile)
             helper.assertTrue(AkefuStep.isHiddenFrom(player, bystander), "the user isn't hidden from the bystander");
             bystander.setTarget(player);

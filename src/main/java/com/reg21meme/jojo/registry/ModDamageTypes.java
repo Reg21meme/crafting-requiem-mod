@@ -40,6 +40,11 @@ public final class ModDamageTypes {
     public static final ResourceKey<DamageType> MADE_IN_HEAVEN_UNIVERSE_RESET = key("made_in_heaven_universe_reset");
     /** Wonder of U's Cane Strikes, all three blows (the finisher too): a Stand attack, which Block stops. */
     public static final ResourceKey<DamageType> WONDER_OF_U_CANE = key("wonder_of_u_cane");
+    /**
+     * A block flung by Wonder of U's Object Strike: a projectile (Block halves it like an arrow), with no hurt cooldown
+     * (a blow just before doesn't eat it) and its own knockback along its flight.
+     */
+    public static final ResourceKey<DamageType> WONDER_OF_U_OBJECT_STRIKE = key("wonder_of_u_object_strike");
 
     /**
      * Wonder of U's Calamity: bad luck, one damage type each (the death message names it). No attacker and no position

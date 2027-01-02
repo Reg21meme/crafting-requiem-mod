@@ -124,14 +124,14 @@ Satoru Akefu's Stand (JoJolion). Theme: **you can't chase it.** Anyone who goes 
 | Left-click | **Cane** | C | Sword speed | A 3-hit combo: two quick taps with a walking stick, then a hook that trips them. ~1 heart a hit; each hit fills their misfortune meter by a quarter. Works on anyone |
 | Right-click | **Block** | C | None | The same Block every Stand has |
 | Z | **Akefu Step** (built) | A | ~12s | Teleport behind the chaser you're looking at (up to ~16 blocks), with a puff of particles and a quiet cane tap. Then for ~4 s, you're invisible to anyone who isn't chasing you, so nothing new can start chasing you. Hitting something makes it chase you, so it sees you again |
-| X | **Object Strike** | B | ~6s | **Press once:** the block you're looking at (up to ~8 blocks), or one right beside you (never the one under your feet), is torn out for real and floats next to you. **Press again:** it hurls itself at the chaser you're aiming at, curving a little toward them. Unthrown for ~5 s, it drops |
+| X | **Object Strike** (built) | B | ~6s | **Press once:** the block you're looking at (up to ~8 blocks), or one right beside you (never the one under your feet), is torn out for real and floats next to you. **Press again:** it hurls itself at the chaser you're aiming at, curving a little toward them. Unthrown for ~5 s, it drops |
 | C | **Rainfall** | B | ~30s | It rains within 32 blocks of you for 15 s (local, like Accelerated World's weather; the real weather doesn't change). The passive's bullet raindrops hit every chaser under the open sky, and their meters fill twice as fast. Free to start. Not in the Nether or the End |
 | V | **Flow of Calamity** | S | ~60s | For 12 s, bad luck hits everyone within 32 blocks who has chased you, faster every second, and nothing can make you its target. It ends with one big disaster each (a dripstone storm, lightning, an anvil, the ground giving way). Needs at least one chaser in range |
 
 - **The misfortune meter:** each chaser fills a hidden meter, faster the closer they get. When it's full, bad luck strikes and it empties. If they stop chasing, it drains.
 - **Bad luck has no attacker** (nobody did it), so Block doesn't stop it and Epitaph can't dodge it. The kill still goes to the Wonder of U user, like Bleeding.
 - **Z, X and V only work on chasers.** Pressed at anyone else, they're refused ("*<name>* isn't chasing you.") and start no cooldown.
-- **Object Strike** leaves a hole where the block was, and the block drops as an item where it smashes. It's a projectile, handled like an arrow: Block halves it, Epitaph sidesteps it, Afterimages let it fly through. It can't take bedrock, water or lava, or blocks that hold items. Damage by block: to decide.
+- **Object Strike** leaves a hole where the block was, and the block drops as an item where it smashes. It's a projectile, handled like an arrow: Block halves it, Epitaph sidesteps it, Afterimages let it fly through. It can't take bedrock, water or lava, or blocks that hold items. **Damage by block, decided with the user:** 2 + 0.8 x log2(4 + the block's TNT resistance) hearts, no cap (dirt 3.7, stone 4.7, obsidian 10.2); a block that fills less than a whole block (a slab, a flower) adds less over the 2.
 
 **Calamity, decided with the user** (being built first, before the moves):
 - **Strength: medium.** A chaser right next to you is hit about every 4 s, for 2-3 hearts; further off it takes longer (about every 10 s at 30 blocks). A zombie chasing you dies in about 15 s.
@@ -204,12 +204,11 @@ Satoru Akefu's Stand (JoJolion). Theme: **you can't chase it.** Anyone who goes 
 ### Still undecided
 - Does everyone see Wonder of U (the manga: it walks around as the hospital director), or only Stand users?
 - Does an Omamori snap if a protected player hits you?
-- Object Strike's damage by block.
 
 ### Look
 The old man in the long coat and hat (Satoru Akefu), from the user's reference pictures. The walking stick is in the references too (in his left hand); the basic attack uses it.
 
-**It is in the game** with its model and animations (summon, idle, unsummon, block), Calamity, its cane and Akefu Step (the rest of the kit above isn't yet): `python tools/wonder_of_u/make_wonder_of_u.py`, previews in `previews/wonder_of_u/`. See CLAUDE.md, "Wonder of U".
+**It is in the game** with its model and animations (summon, idle, unsummon, block), Calamity, its cane, Akefu Step and Object Strike (the rest of the kit above isn't yet): `python tools/wonder_of_u/make_wonder_of_u.py`, previews in `previews/wonder_of_u/`. See CLAUDE.md, "Wonder of U".
 
 ---
 

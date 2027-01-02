@@ -249,6 +249,11 @@ STANDS = [
                  + cfg("seconds", "akefuStepHiddenTicks") + " after, only those who were chasing you can see you, so no "
                  "one new can start. Whoever you hit sees you again."
                  + footer(cfg("seconds", "akefuStepCooldownTicks"), cfg("blocks", "akefuStepReach"))),
+            text("Object Strike",
+                 head("X", "B") + "You tear out the block you look at, or one beside you, and it floats at your side. "
+                 "Press again and it flies at someone chasing you.$(br2)The better a block stands up to TNT, the harder "
+                 "it hits. Dirt hits for " + cfg("strike", "0.5") + " and obsidian for " + cfg("strike", "1200") + "."
+                 + footer(cfg("seconds", "objectStrikeCooldownTicks"), cfg("blocks", "objectStrikeRange"))),
         ],
         "facts": [
             "Wonder of U is the Stand of $(l)Toru$(), in $(o)JoJolion$(). It walks around as an old man in a bowler "

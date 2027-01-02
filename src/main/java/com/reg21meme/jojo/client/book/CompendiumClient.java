@@ -7,6 +7,7 @@ import com.reg21meme.jojo.registry.ModStands;
 import com.reg21meme.jojo.stand.AbilityTier;
 import com.reg21meme.jojo.stand.StandTier;
 import com.reg21meme.jojo.stand.StandType;
+import com.reg21meme.jojo.stand.wonderofu.ObjectStrike;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
@@ -142,7 +143,9 @@ public final class CompendiumClient {
      * {@code $(jojo:<format>:<config name>)}: a COMMON config setting, written for the page. Formats: {@code value}
      * (the number), {@code hearts} (half-hearts as hearts), {@code seconds} (ticks as seconds), {@code blocks},
      * {@code width} (a half width as the whole width, in blocks), {@code percent} (a share), {@code times} (a speed
-     * bonus as how many times as fast: 1.5 is "2.5x") and {@code x} (a rate: 2 is "2x"). The name can be a sum, for a
+     * bonus as how many times as fast: 1.5 is "2.5x"), {@code x} (a rate: 2 is "2x") and {@code strike} (what a block
+     * of that TNT resistance does flung by Object Strike, in hearts to the nearest half: {@code $(jojo:strike:1200)} is
+     * obsidian's "10 hearts"). The name can be a sum, for a
      * reach: {@code $(jojo:blocks:reach+standExtraReach+kingCrimsonChopExtraReach)}, where {@code reach} is a player's
      * own melee reach (3 blocks in survival).
      */
@@ -166,6 +169,7 @@ public final class CompendiumClient {
             case "percent" -> number(value * 100) + "%";
             case "times" -> number(1 + value) + "x";
             case "x" -> number(value) + "x";
+            case "strike" -> hearts(Math.round(ObjectStrike.damage(value, 1)) / 2.0);
             default -> number(value);
         };
     }

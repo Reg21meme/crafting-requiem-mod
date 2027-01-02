@@ -354,5 +354,22 @@
   "craftingrequiem.configuration.akefuStepAimDegrees": "Akefu Step Aim Angle",
   "craftingrequiem.configuration.akefuStepBehindGap": "Akefu Step Behind Gap",
   "craftingrequiem.configuration.akefuStepCooldownTicks": "Akefu Step Cooldown (ticks)",
-  "craftingrequiem.configuration.akefuStepHiddenTicks": "Akefu Step Hidden Time (ticks)"
+  "craftingrequiem.configuration.akefuStepHiddenTicks": "Akefu Step Hidden Time (ticks)",
+  "ability.craftingrequiem.object_strike": "Object Strike",
+  "entity.craftingrequiem.lifted_block": "Lifted Block",
+  "death.attack.craftingrequiem.wonder_of_u_object_strike": "%1$s was struck by a block flung by %2$s's Wonder of U",
+  "death.attack.craftingrequiem.wonder_of_u_object_strike.player": "%1$s was struck by a block flung by %2$s's Wonder of U",
+  "message.craftingrequiem.object_strike.cant_move": "%s can't be moved.",
+  "message.craftingrequiem.object_strike.nothing": "Nothing here to lift.",
+  "message.craftingrequiem.object_strike.not_chasing": "%s isn't chasing you.",
+  "message.craftingrequiem.object_strike.no_chaser": "No one there is chasing you.",
+  "craftingrequiem.configuration.objectStrikeReach": "Object Strike Block Reach",
+  "craftingrequiem.configuration.objectStrikeRange": "Object Strike Range",
+  "craftingrequiem.configuration.objectStrikeBaseDamage": "Object Strike Base Damage",
+  "craftingrequiem.configuration.objectStrikeResistanceDamage": "Object Strike Damage per Doubling",
+  "craftingrequiem.configuration.objectStrikeResistanceOffset": "Object Strike Resistance Offset",
+  "craftingrequiem.configuration.objectStrikeSpeed": "Object Strike Speed",
+  "craftingrequiem.configuration.objectStrikeKnockback": "Object Strike Knockback",
+  "craftingrequiem.configuration.objectStrikeHoldTicks": "Object Strike Float Time (ticks)",
+  "craftingrequiem.configuration.objectStrikeCooldownTicks": "Object Strike Cooldown (ticks)"
 }

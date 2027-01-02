@@ -4,6 +4,7 @@ import com.mojang.logging.LogUtils;
 import com.reg21meme.jojo.CraftingRequiem;
 import com.reg21meme.jojo.config.ModCommonConfig;
 import com.reg21meme.jojo.effect.Bleeding;
+import com.reg21meme.jojo.entity.LiftedBlock;
 import com.reg21meme.jojo.entity.StandEntity;
 import com.reg21meme.jojo.entity.TrainingDummy;
 import com.reg21meme.jojo.item.StandDiscItem;
@@ -66,6 +67,7 @@ import com.reg21meme.jojo.registry.ModEffects;
 import com.reg21meme.jojo.stand.wonderofu.AkefuStep;
 import com.reg21meme.jojo.stand.wonderofu.BadLuck;
 import com.reg21meme.jojo.stand.wonderofu.Calamity;
+import com.reg21meme.jojo.stand.wonderofu.ObjectStrike;
 import com.reg21meme.jojo.stand.wonderofu.Surroundings;
 import java.util.function.BiConsumer;
 import net.minecraft.core.Direction;
@@ -158,6 +160,14 @@ final class ScreenshotTour {
      */
     private static final int AKEFU_AT = CALAMITY_DONE;
     private static final int AKEFU_DONE = AKEFU_AT + 72;
+    /**
+     * Wonder of U's Object Strike after Akefu Step, on the same platform: a husk made to chase the user 10 blocks ahead
+     * and a stone block at their feet two blocks ahead; X (the real key) tears the stone out (shots as it rises and
+     * floats at their left), the view turns to the husk, X again flings it (shots as it flies and hits); first from the
+     * user's eyes, then from behind them.
+     */
+    private static final int OBJECT_STRIKE_AT = AKEFU_DONE;
+    private static final int OBJECT_STRIKE_DONE = OBJECT_STRIKE_AT + 100;
 
     private static final List<Stage> STAGES = List.of(
             new Stage("rush", 0, 106),
@@ -171,7 +181,8 @@ final class ScreenshotTour {
             new Stage("book", 972, BOOK_DONE + 2),
             new Stage("glove", GLOVE_AT, GLOVE_DONE),
             new Stage("calamity", CALAMITY_AT, CALAMITY_DONE),
-            new Stage("akefu", AKEFU_AT, AKEFU_DONE));
+            new Stage("akefu", AKEFU_AT, AKEFU_DONE),
+            new Stage("objectstrike", OBJECT_STRIKE_AT, OBJECT_STRIKE_DONE));
     private static final Set<String> CHOSEN = chosenStages();
 
     private static int tick = -1;
@@ -564,12 +575,13 @@ final class ScreenshotTour {
                 shot(mc, "99h_glove_back");
                 mc.options.setCameraType(CameraType.FIRST_PERSON);
             }
-            case AKEFU_DONE -> LOGGER.info("Screenshot tour: done");
-            case AKEFU_DONE + 2 -> mc.stop();
+            case OBJECT_STRIKE_DONE -> LOGGER.info("Screenshot tour: done");
+            case OBJECT_STRIKE_DONE + 2 -> mc.stop();
             default -> {
                 bookPages(mc, tick - SETTLE);
                 calamity(mc, tick - SETTLE);
                 akefu(mc, tick - SETTLE);
+                objectStrike(mc, tick - SETTLE);
             }
         }
     }
@@ -1665,6 +1677,78 @@ final class ScreenshotTour {
                     + (husk == null ? "gone" : husk.position()) + ", chasing " + (husk != null && Calamity.isChasing(player, husk))
                     + ", hidden " + AkefuStep.isHidden(player) + ", ready in "
                     + (StandManager.data(player).cooldownReadyAt(AkefuStep.SLOT) - player.level().getGameTime()) + " ticks");
+        });
+    }
+
+    // ---------------------------------------------------------------- Object Strike
+
+    private static void objectStrike(Minecraft mc, int t) {
+        int s = t - OBJECT_STRIKE_AT;
+        if (s < 0 || t >= OBJECT_STRIKE_DONE) {
+            return;
+        }
+        switch (s) {
+            case 0 -> {
+                holdView = false;
+                mc.options.setCameraType(CameraType.FIRST_PERSON);
+                onServer(mc, player -> {
+                    calamitySetUp(player); // Wonder of U, creative, the platform high over the start
+                    if (StandManager.getSummoned(player) == null) {
+                        StandManager.toggleSummon(player);
+                    }
+                });
+            }
+            case 8, 56 -> objectStrikeScene(mc, s == 8 ? CameraType.FIRST_PERSON : CameraType.THIRD_PERSON_BACK);
+            case 16 -> shot(mc, "b00_strike_before");
+            case 18, 64 -> KeyMapping.click(ModKeyMappings.ability(AbilitySlot.ABILITY_2).getKey()); // tear it out
+            case 19 -> shot(mc, "b01_strike_torn");
+            case 22 -> shot(mc, "b02_strike_rising");
+            case 27, 70 -> {
+                shot(mc, s == 27 ? "b03_strike_floating" : "b10_strike_back_floating");
+                logObjectStrike(mc);
+            }
+            case 29, 72 -> heldPitch = (float) Math.toDegrees(Math.atan2(1.62 - 1.0, AKEFU_DISTANCE)); // at the husk
+            case 33 -> shot(mc, "b04_strike_aiming");
+            case 35, 76 -> KeyMapping.click(ModKeyMappings.ability(AbilitySlot.ABILITY_2).getKey()); // fling it
+            case 36 -> shot(mc, "b05_strike_flung");
+            case 38, 79 -> shot(mc, s == 38 ? "b06_strike_flying" : "b11_strike_back_flying");
+            case 40, 81 -> shot(mc, s == 40 ? "b07_strike_flying_2" : "b12_strike_back_flying_2");
+            case 43, 84 -> shot(mc, s == 43 ? "b08_strike_hit" : "b13_strike_back_hit");
+            case 48, 92 -> {
+                shot(mc, s == 48 ? "b09_strike_after" : "b14_strike_back_after");
+                logObjectStrike(mc);
+            }
+            case 96 -> mc.options.setCameraType(CameraType.FIRST_PERSON);
+            default -> {}
+        }
+    }
+
+    /**
+     * Akefu Step's scene (a husk chasing the user {@link #AKEFU_DISTANCE} ahead), with a stone block at the user's feet two
+     * blocks ahead and the view on it.
+     */
+    private static void objectStrikeScene(Minecraft mc, CameraType camera) {
+        akefuScene(mc, camera);
+        heldPitch = (float) Math.toDegrees(Math.atan2(1.62 - 0.5, 2.0));
+        onServer(mc, player -> {
+            ServerLevel level = player.serverLevel();
+            ObjectStrike.drop(player);
+            BlockPos stone = BlockPos.containing(platform.getX() + 0.5, platform.getY(), platform.getZ() + 0.5 + AKEFU_DISTANCE / 2 - 2);
+            level.setBlock(stone, Blocks.STONE.defaultBlockState(), Block.UPDATE_ALL);
+        });
+    }
+
+    private static void logObjectStrike(Minecraft mc) {
+        onServer(mc, player -> {
+            Entity husk = player.serverLevel().getEntity(sceneChaser);
+            LiftedBlock lifted = ObjectStrike.lifted(player);
+            long items = player.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
+                    new AABB(platform).inflate(16)).size();
+            log("object strike", "user at " + player.position() + ", floating " + (lifted == null ? "none"
+                    : lifted.getState() + " at " + lifted.position() + " (" + lifted.getDamage() + " damage)")
+                    + ", husk health " + (husk instanceof LivingEntity living ? living.getHealth() : -1f)
+                    + ", items " + items + ", ready in "
+                    + (StandManager.data(player).cooldownReadyAt(ObjectStrike.SLOT) - player.level().getGameTime()) + " ticks");
         });
     }
 

@@ -45,6 +45,11 @@
     },
     {
       "type": "patchouli:text",
+      "text": "$(l)$(k:craftingrequiem.ability_2)$() · Tier $(#E06A00)$(l)B$()$(br2)You tear out the block you look at, or one beside you, and it floats at your side. Press again and it flies at someone chasing you.$(br2)The better a block stands up to TNT, the harder it hits. Dirt hits for $(jojo:strike:0.5) and obsidian for $(jojo:strike:1200).$(br2)Cooldown $(jojo:seconds:objectStrikeCooldownTicks)$(br)Range $(jojo:blocks:objectStrikeRange)",
+      "title": "Object Strike"
+    },
+    {
+      "type": "patchouli:text",
       "text": "Wonder of U is the Stand of $(l)Toru$(), in $(o)JoJolion$(). It walks around as an old man in a bowler hat, $(l)Satoru Akefu$(), head of the TG University Hospital.$(br2)Its name points to $(o)The Wonder of You$(), the song Elvis Presley made famous.",
       "title": "Did You Know?"
     },

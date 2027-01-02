@@ -419,6 +419,37 @@ public final class ModCommonConfig {
             .comment("Akefu Step: ticks its user stays hidden from everyone who wasn't chasing them at the step (80 = 4 s). Whoever they hit sees them again.")
             .defineInRange("akefuStepHiddenTicks", 80, 0, 1200);
 
+    // Wonder of U's Object Strike (X): a block torn out and flung at a chaser. Its damage, in half-hearts, is
+    // base + perDoubling x log2(offset + the block's TNT resistance), the part after the base scaled by how much of a
+    // block it fills (the user's equation: 2 + 0.8 x log2(4 + resistance) hearts; stone 4.7, obsidian 10.2)
+    public static final ModConfigSpec.DoubleValue OBJECT_STRIKE_REACH = BUILDER
+            .comment("Object Strike: how far away (blocks) the block its user looks at can be torn out. With none there, one right beside them is.")
+            .defineInRange("objectStrikeReach", 8.0, 1.0, 32.0);
+    public static final ModConfigSpec.DoubleValue OBJECT_STRIKE_RANGE = BUILDER
+            .comment("Object Strike: how far away (blocks) the chaser it is flung at can be.")
+            .defineInRange("objectStrikeRange", 24.0, 2.0, 64.0);
+    public static final ModConfigSpec.DoubleValue OBJECT_STRIKE_BASE_DAMAGE = BUILDER
+            .comment("Object Strike: the damage every block does at least, in half-hearts (4 = 2 hearts).")
+            .defineInRange("objectStrikeBaseDamage", 4.0, 0.0, 100.0);
+    public static final ModConfigSpec.DoubleValue OBJECT_STRIKE_RESISTANCE_DAMAGE = BUILDER
+            .comment("Object Strike: half-hearts added each time (offset + the block's TNT resistance) doubles (1.6 = 0.8 hearts).")
+            .defineInRange("objectStrikeResistanceDamage", 1.6, 0.0, 20.0);
+    public static final ModConfigSpec.DoubleValue OBJECT_STRIKE_RESISTANCE_OFFSET = BUILDER
+            .comment("Object Strike: the number added to a block's TNT resistance before its log is taken (4: a flower still hits for 3.6 hearts).")
+            .defineInRange("objectStrikeResistanceOffset", 4.0, 1.0, 1000.0);
+    public static final ModConfigSpec.DoubleValue OBJECT_STRIKE_SPEED = BUILDER
+            .comment("Object Strike: how fast the flung block flies, in blocks a tick.")
+            .defineInRange("objectStrikeSpeed", 1.5, 0.2, 3.5);
+    public static final ModConfigSpec.DoubleValue OBJECT_STRIKE_KNOCKBACK = BUILDER
+            .comment("Object Strike: how hard the block knocks back whatever it hits.")
+            .defineInRange("objectStrikeKnockback", 0.5, 0.0, 5.0);
+    public static final ModConfigSpec.IntValue OBJECT_STRIKE_HOLD_TICKS = BUILDER
+            .comment("Object Strike: ticks the torn-out block floats beside its user before it drops if it isn't flung (100 = 5 s).")
+            .defineInRange("objectStrikeHoldTicks", 100, 1, 1200);
+    public static final ModConfigSpec.IntValue OBJECT_STRIKE_COOLDOWN = BUILDER
+            .comment("Object Strike's cooldown, in ticks (120 = 6 s), from when the block is flung (or drops unflung).")
+            .defineInRange("objectStrikeCooldownTicks", 120, 0, 72000);
+
     // Stand Discs: every Wandering Trader sells one random Stand's disc and Empty Discs, for emerald blocks
     public static final ModConfigSpec.IntValue STAND_DISC_PRICE_F = discPrice("F", 1);
     public static final ModConfigSpec.IntValue STAND_DISC_PRICE_D = discPrice("D", 2);

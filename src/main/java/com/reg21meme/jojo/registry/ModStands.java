@@ -22,6 +22,7 @@ import com.reg21meme.jojo.stand.madeinheaven.RapidStrikes;
 import com.reg21meme.jojo.stand.wonderofu.AkefuStep;
 import com.reg21meme.jojo.stand.wonderofu.Calamity;
 import com.reg21meme.jojo.stand.wonderofu.CaneStrikes;
+import com.reg21meme.jojo.stand.wonderofu.ObjectStrike;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.core.Registry;
@@ -96,7 +97,10 @@ public final class ModStands {
     public static final DeferredHolder<StandType, StandType> WONDER_OF_U = STANDS.register("wonder_of_u",
             () -> new StandType(StandTier.S, ModEntities.WONDER_OF_U, StandType.Sounds.NONE, CaneStrikes.basicAttack(),
                     Map.of(AbilitySlot.ABILITY_1, new StandAbility("akefu_step", AbilityTier.A,
-                            ModCommonConfig.AKEFU_STEP_COOLDOWN::get, false, AkefuStep::use, null, null, AkefuStep::reach)),
+                                    ModCommonConfig.AKEFU_STEP_COOLDOWN::get, false, AkefuStep::use, null, null, AkefuStep::reach),
+                            AbilitySlot.ABILITY_2, new StandAbility("object_strike", AbilityTier.B,
+                                    ModCommonConfig.OBJECT_STRIKE_COOLDOWN::get, false, ObjectStrike::use, ObjectStrike.TOGGLE,
+                                    null, ObjectStrike::reach)),
                     List.of(Calamity.PASSIVE)).withGreeting("greet"));
 
     public static void register(IEventBus modEventBus) {

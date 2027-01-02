@@ -60,7 +60,7 @@ public class StandCompendiumGameTest {
      * sum ("reach+standExtraReach").
      */
     private static final Pattern CONFIG_TEXT = Pattern.compile("\\$\\(jojo:([a-z]+):([A-Za-z0-9+.]+)\\)");
-    private static final Set<String> FORMATS = Set.of("value", "hearts", "seconds", "blocks", "width", "percent", "times", "x");
+    private static final Set<String> FORMATS = Set.of("value", "hearts", "seconds", "blocks", "width", "percent", "times", "x", "strike");
 
     @SuppressWarnings("removal") // still the way to get a mock ServerPlayer in 1.21.1
     private static ServerPlayer survivalPlayer(GameTestHelper helper) {
