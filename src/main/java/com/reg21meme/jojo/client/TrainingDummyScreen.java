@@ -17,7 +17,7 @@ import net.minecraft.world.entity.player.Inventory;
 /**
  * A Training Dummy's menu, in vanilla's look: its armor slots and a view of it (turning after the mouse, like the
  * player's in the inventory) on the left, its settings on the right (how long hits stay on show, the hit list and the
- * total on or off, reset, pick up), the player's inventory below. The buttons only ask the server
+ * total on or off, whether it chases, reset, pick up), the player's inventory below. The buttons only ask the server
  * ({@link TrainingDummyMenu#clickMenuButton}); their labels follow the dummy's synced settings.
  */
 public class TrainingDummyScreen extends AbstractContainerScreen<TrainingDummyMenu> {
@@ -34,13 +34,14 @@ public class TrainingDummyScreen extends AbstractContainerScreen<TrainingDummyMe
     private static final int SETTINGS_X = 80;
     private static final int SETTINGS_WIDTH = 88;
     private static final int FIRST_ROW_Y = 17;
-    private static final int ROW_HEIGHT = 14;
-    private static final int ROW_STEP = 16;
+    private static final int ROW_HEIGHT = 13;
+    private static final int ROW_STEP = 14; // five rows, the last ending 4 above the inventory label
     private static final int SMALL_WIDTH = 16;
     private static final int HALF_WIDTH = 43;
 
     private Button replay;
     private Button total;
+    private Button chase;
 
     public TrainingDummyScreen(TrainingDummyMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
@@ -60,10 +61,11 @@ public class TrainingDummyScreen extends AbstractContainerScreen<TrainingDummyMe
                 "replay_longer"));
         replay = addRenderableWidget(button(replayText(), TrainingDummyMenu.TOGGLE_REPLAY, x, y + ROW_STEP, SETTINGS_WIDTH, "replay"));
         total = addRenderableWidget(button(totalText(), TrainingDummyMenu.TOGGLE_TOTAL, x, y + 2 * ROW_STEP, SETTINGS_WIDTH, "total"));
+        chase = addRenderableWidget(button(chaseText(), TrainingDummyMenu.TOGGLE_CHASE, x, y + 3 * ROW_STEP, SETTINGS_WIDTH, "chase"));
         addRenderableWidget(button(Component.translatable("gui.craftingrequiem.training_dummy.reset"), TrainingDummyMenu.RESET,
-                x, y + 3 * ROW_STEP, HALF_WIDTH, "reset"));
+                x, y + 4 * ROW_STEP, HALF_WIDTH, "reset"));
         addRenderableWidget(button(Component.translatable("gui.craftingrequiem.training_dummy.pick_up"), TrainingDummyMenu.PICK_UP,
-                x + SETTINGS_WIDTH - HALF_WIDTH, y + 3 * ROW_STEP, HALF_WIDTH, "pick_up"));
+                x + SETTINGS_WIDTH - HALF_WIDTH, y + 4 * ROW_STEP, HALF_WIDTH, "pick_up"));
     }
 
     private Button button(Component text, int id, int x, int y, int width, String key) {
@@ -89,6 +91,11 @@ public class TrainingDummyScreen extends AbstractContainerScreen<TrainingDummyMe
         return Component.translatable("gui.craftingrequiem.training_dummy.total", onOff(dummy != null && dummy.showsTotal()));
     }
 
+    private Component chaseText() {
+        TrainingDummy dummy = menu.dummy();
+        return Component.translatable("gui.craftingrequiem.training_dummy.chase", onOff(dummy != null && dummy.chases()));
+    }
+
     private static Component onOff(boolean on) {
         return on ? CommonComponents.OPTION_ON : CommonComponents.OPTION_OFF;
     }
@@ -98,6 +105,7 @@ public class TrainingDummyScreen extends AbstractContainerScreen<TrainingDummyMe
         super.containerTick();
         replay.setMessage(replayText());
         total.setMessage(totalText());
+        chase.setMessage(chaseText());
     }
 
     @Override
@@ -131,7 +139,7 @@ public class TrainingDummyScreen extends AbstractContainerScreen<TrainingDummyMe
         }
         // the replay time, between its - and +
         Component time = Component.translatable("gui.craftingrequiem.training_dummy.replay_time", dummy.getReplaySeconds());
-        graphics.drawString(font, time, SETTINGS_X + (SETTINGS_WIDTH - font.width(time)) / 2, FIRST_ROW_Y + 3,
+        graphics.drawString(font, time, SETTINGS_X + (SETTINGS_WIDTH - font.width(time)) / 2, FIRST_ROW_Y + 3, // in the row's middle
                 ModColors.TRAINING_DUMMY_MENU_TEXT, false);
         // the total so far, on the inventory label's line
         Component sum = Component.translatable("gui.craftingrequiem.training_dummy.total_so_far", TrainingDummyClient.number(dummy.getTotal()));

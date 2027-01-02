@@ -62,6 +62,8 @@ public class TrainingDummy extends LivingEntity {
     private static final EntityDataAccessor<Float> DATA_TOTAL = SynchedEntityData.defineId(TrainingDummy.class, EntityDataSerializers.FLOAT);
     /** Counts resets, so clients drop the hits they kept from before one. */
     private static final EntityDataAccessor<Integer> DATA_RESETS = SynchedEntityData.defineId(TrainingDummy.class, EntityDataSerializers.INT);
+    /** Whether it counts as chasing the Stand users near it (Wonder of U's Calamity), so their bad luck and moves work on it. */
+    private static final EntityDataAccessor<Boolean> DATA_CHASES = SynchedEntityData.defineId(TrainingDummy.class, EntityDataSerializers.BOOLEAN);
 
     private final NonNullList<ItemStack> armorItems = NonNullList.withSize(4, ItemStack.EMPTY);
     private final NonNullList<ItemStack> handItems = NonNullList.withSize(2, ItemStack.EMPTY);
@@ -85,6 +87,22 @@ public class TrainingDummy extends LivingEntity {
         builder.define(DATA_SHOWN, (byte) (SHOW_REPLAY | SHOW_TOTAL));
         builder.define(DATA_TOTAL, 0f);
         builder.define(DATA_RESETS, 0);
+        builder.define(DATA_CHASES, false);
+    }
+
+    // ---------------------------------------------------------------- chasing
+
+    /**
+     * Whether it chases the players near it, like a mob after them: Wonder of U's Calamity counts it as chasing its user
+     * within range, so bad luck, Akefu Step, Object Strike and Flow of Calamity can be tried on it. Off until its menu
+     * turns it on.
+     */
+    public boolean chases() {
+        return entityData.get(DATA_CHASES);
+    }
+
+    public void setChases(boolean chases) {
+        entityData.set(DATA_CHASES, chases);
     }
 
     // ---------------------------------------------------------------- the readouts
@@ -379,6 +397,12 @@ public class TrainingDummy extends LivingEntity {
         return false;
     }
 
+    /** It still falls, but nothing slides it along the ground (bad luck's trips and tumbles set the motion directly). */
+    @Override
+    public void setDeltaMovement(Vec3 motion) {
+        super.setDeltaMovement(new Vec3(0, motion.y, 0));
+    }
+
     /** It faces where it was placed: the body never turns after the head, nor the head after the body. */
     @Override
     protected float tickHeadTurn(float yRot, float animStep) {
@@ -424,6 +448,7 @@ public class TrainingDummy extends LivingEntity {
         tag.putBoolean("ShowReplay", showsReplay());
         tag.putBoolean("ShowTotal", showsTotal());
         tag.putFloat("TotalDamage", getTotal());
+        tag.putBoolean("Chases", chases());
     }
 
     @Override
@@ -451,5 +476,6 @@ public class TrainingDummy extends LivingEntity {
             setShowsTotal(tag.getBoolean("ShowTotal"));
         }
         entityData.set(DATA_TOTAL, tag.getFloat("TotalDamage"));
+        setChases(tag.getBoolean("Chases"));
     }
 }

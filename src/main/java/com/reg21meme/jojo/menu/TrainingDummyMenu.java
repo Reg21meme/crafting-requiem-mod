@@ -30,6 +30,7 @@ public class TrainingDummyMenu extends AbstractContainerMenu {
     public static final int TOGGLE_TOTAL = 3;
     public static final int RESET = 4;
     public static final int PICK_UP = 5;
+    public static final int TOGGLE_CHASE = 6;
 
     public static final int ARMOR_X = 8;
     public static final int ARMOR_Y = 8;
@@ -89,6 +90,7 @@ public class TrainingDummyMenu extends AbstractContainerMenu {
             case REPLAY_LONGER -> dummy.setReplaySeconds(TrainingDummy.stepReplaySeconds(dummy.getReplaySeconds(), 1));
             case TOGGLE_REPLAY -> dummy.setShowsReplay(!dummy.showsReplay());
             case TOGGLE_TOTAL -> dummy.setShowsTotal(!dummy.showsTotal());
+            case TOGGLE_CHASE -> dummy.setChases(!dummy.chases());
             case RESET -> dummy.resetDamage();
             case PICK_UP -> {
                 if (player instanceof ServerPlayer serverPlayer) {

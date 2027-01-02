@@ -3,6 +3,7 @@ package com.reg21meme.jojo.stand.wonderofu;
 import com.reg21meme.jojo.CraftingRequiem;
 import com.reg21meme.jojo.config.ModCommonConfig;
 import com.reg21meme.jojo.effect.Bleeding;
+import com.reg21meme.jojo.entity.TrainingDummy;
 import com.reg21meme.jojo.item.Omamori;
 import com.reg21meme.jojo.mixin.LivingEntityAccessor;
 import com.reg21meme.jojo.network.CalamityChasersPayload;
@@ -168,6 +169,7 @@ public final class Calamity implements StandPassive {
                 chase.lookUntil = now + ModCommonConfig.CALAMITY_LOOK_MEMORY_TICKS.get();
             }
             boolean chasing = entity instanceof Mob mob && mob.getTarget() == player
+                    || entity instanceof TrainingDummy dummy && dummy.chases() // its menu's Chase: after everyone near
                     || chase != null && (now < chase.lookUntil || now < chase.hitUntil);
             if (!chasing) {
                 continue;
@@ -224,7 +226,7 @@ public final class Calamity implements StandPassive {
 
     /** Whether {@code entity} can chase {@code user} at all (not their pet, friend, a spectator, ...). */
     public static boolean canChase(Player user, LivingEntity entity) {
-        if (!entity.isAlive() || !(entity instanceof Mob || entity instanceof Player)) { // not Stands, armor stands, dummies
+        if (!entity.isAlive() || !(entity instanceof Mob || entity instanceof Player || entity instanceof TrainingDummy)) { // not Stands or armor stands
             return false;
         }
         if (entity instanceof Player player && !(player instanceof ServerPlayer server
