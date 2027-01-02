@@ -86,14 +86,17 @@ FORMS = [
 ]
 HAIR_BONES = ("hair_base", "hair_super", "hair_ui")
 GLOWING_FORMS = ("ultra_instinct",)  # S tier: the only form that glows
-SHIRTLESS = ("ultra_instinct",)      # the gi top torn off
+SHIRTLESS = ("ultra_instinct",)      # the gi top torn off, nothing under it
+TORN_SHIRT = ("super_saiyan",)       # the gi top gone, the blue undershirt left, torn (the user's Namek picture)
+NO_GI_TOP = SHIRTLESS + TORN_SHIRT
+WHIS_GI = ("blue",)                  # Whis's symbol, no undershirt: bare chest in the V (the user's picture)
 FORM = "base"                        # the form being painted (painters read it)
 
 # ------------------------------------------------------------------ measurements
 V_BOTTOM = 18.2      # the bottom of the gi's V opening
 LAPEL_SLOPE = 0.44   # the overlapping edge: |x| per px of height (from the left of the neck to the right hip)
 BAND = 0.55          # the collar band along the lapel's edge
-EMBLEM = (2.55, 19.9, 1.3)       # the chest emblem: x (the wearer's left), y, radius
+EMBLEM = (2.6, 20.5, 1.3)        # the chest emblem: x (the wearer's left), y, radius; on the chest muscle
 BACK_EMBLEM = (0.0, 19.0, 2.3)
 BELT = (11.4, 13.1)              # the belt: bottom, top
 FLAP_TOP, FLAP_FRONT, FLAP_BACK = 11.5, 9.5, 9.3  # the gi top below the belt: hung from here down to its hem
@@ -129,9 +132,9 @@ MOUTH = (120, 54, 46)
 
 # per form: hair (deep, dark, mid, light, shine), the pupils
 HAIR = {
-    "base": ((8, 8, 14), (20, 20, 32), (36, 38, 58), (58, 64, 100), (96, 112, 170)),
+    "base": ((4, 4, 6), (14, 14, 18), (28, 28, 34), (48, 48, 58), (66, 68, 82)),   # black (the user's model)
     "super_saiyan": ((196, 118, 12), (236, 168, 22), (255, 212, 44), (255, 238, 112), (255, 253, 212)),
-    "blue": ((18, 78, 176), (38, 128, 228), (78, 188, 250), (148, 224, 255), (226, 250, 255)),
+    "blue": ((10, 52, 134), (24, 96, 192), (50, 150, 222), (112, 198, 242), (196, 238, 255)),
     "ultra_instinct": ((112, 104, 150), (158, 152, 196), (204, 200, 232), (234, 232, 250), (255, 255, 255)),
 }
 PUPIL = {"base": (10, 8, 14), "super_saiyan": (28, 168, 146), "blue": (44, 150, 232),
@@ -364,7 +367,9 @@ def curved_spike(name, parent, root, d1, d2, length, width, thick, normal=(0, 0,
 
 
 # ------------------------------------------------------------------ painters: hair
-HAIR_LIGHT = unit((0.0, 1.0, -0.5))  # cel-shaded as if lit from above and in front
+HAIR_LIGHT = unit((0.0, 1.0, 0.5))  # cel-shaded as if lit from above and from whichever side, front or back, the
+# face looks: the back the same as the front (lit from in front only, every blade facing back came out in the dark
+# tones, another colour; the user saw it)
 ENTITY_LIGHTS = [unit(v) for v in ((0.2, 1.0, -0.7), (-0.2, 1.0, 0.7))]
 
 
@@ -391,7 +396,7 @@ def hair_colour(normal, t, key, streak=None, scale=1.0):
     (inside the hair). streak: where across a broad face this is (-1..1), for the shine: a streak down its middle,
     pointed at both ends, on the lit faces only. scale brightens or darkens the result."""
     deep, dark, mid, light, shine = HAIR[FORM]
-    lum = float(np.dot(normal, HAIR_LIGHT))
+    lum = float(np.dot((normal[0], normal[1], abs(normal[2])), HAIR_LIGHT))
     # blended, not banded: the two halves of a bent spike face a little differently, and bands split them
     stops = ((-0.8, deep), (-0.3, dark), (0.15, mid), (0.6, light))
     colour = stops[0][1] if lum <= stops[0][0] else stops[-1][1]
@@ -402,7 +407,7 @@ def hair_colour(normal, t, key, streak=None, scale=1.0):
     if t < 0.18:
         colour = mix(colour, deep, 0.55 * (1 - t / 0.18))
     width = 0.0
-    if streak is not None and lum > 0.1 and SHINE_FROM < t < SHINE_TO:
+    if streak is not None and lum > 0.1 and normal[2] < 0.25 and SHINE_FROM < t < SHINE_TO:
         width = SHINE_WIDTH * math.sin(math.pi * (t - SHINE_FROM) / (SHINE_TO - SHINE_FROM))
     if abs(streak or 0.0) < width:
         colour, glow = shine, SHINE_GLOW
@@ -463,13 +468,13 @@ FACE_ROWS = [
     "s..bbbbbbbb.....",
     "s.....bbbbbbbb..",  # 29.0
     "s........bbbbb..",  #       ... the inner ends low, near the nose
-    "s.dddddddd......",  #       the upper lid, thick
-    "s.dddddddddd....",
-    "s.dwwwwwkkwd....",  # 28.0  small pupils, looking ahead
-    "s.dwwwwwkkwd....",
-    "s..dwwwwkkwd....",
-    "s...ddwwwwd.....",  #       rounded underneath
-    "s.....dddd......",  # 27.0
+    "s.ddddddddd.....",  #       the upper lid, thick, from a point at the outer corner ...
+    "s..ddddddddddd..",  #       ... sloping down to a point at the inner corner: sharp eyes (the user's ask)
+    "s...dwwwwkkwdd..",  # 28.0  small pupils under the lid
+    "s....dwwwkkwd...",
+    "s......ddddd....",  #       the lower lid, short
+    "s...............",
+    "s...............",  # 27.0
     "s...............",
     "s..............n",  #       the nose's shadow
     "s.............nn",
@@ -484,10 +489,10 @@ FACE_ROWS = [
     "SSSSssssss....ss",  # 24.0  under the chin
 ]
 assert all(len(r) == 16 for r in FACE_ROWS) and len(FACE_ROWS) == 32, [len(r) for r in FACE_ROWS]
-# Base Goku is happy (the user's ask): arched brows raised off the eyes, rounder eyes with a thin lid and bigger
-# pupils, and his wide open grin (a dark outline, a row of teeth, the mouth and tongue under them, the corners
-# turned up). The forms keep the serious face above.
-HAPPY_FACE_ROWS = [
+# Base Goku's own look (the user's picture: not a grin): thick brows angled down toward the nose, big eyes under a
+# heavy upper lid with big pupils (a glint in each), the faint blush strokes on his cheeks, a small closed smile.
+# The forms keep the serious face above.
+BASE_FACE_ROWS = [
     "hhhhhhhhhhhhhhhh",  # 32.0  in the hair's shadow
     "hhhhhhhhhhhhhhhh",
     "hhhhhhhhhhhhhhhh",
@@ -496,37 +501,147 @@ HAPPY_FACE_ROWS = [
     "ssssssssssssssss",
     "s...............",
     "s...............",  # 30.0
+    "s...............",
     "s...............",  #       (the bangs hang down to about here)
-    "s....bbbbbb.....",  #       eyebrows: arched, just over the eyes, under the bangs
-    "s..bbbbbbbbbb...",
-    "s.bbb.......bb..",  # 29.0
+    "s.bbbbb.........",  #       eyebrows: the outer ends high ...
+    "s...bbbbbbbb....",
+    "s.......bbbbbb..",  # 29.0  ... the inner ends low, near the nose
     "s...............",
-    "s..dddddddd.....",  #       a thin upper lid
-    "s.ddwwwkkkdd....",  #       the pupils up against it
+    "s.dddddddddd....",  #       a heavy upper lid
+    "s.ddwwwkkkdd....",
     "s.dwwwwekkwd....",  # 28.0  big pupils with a glint, looking ahead
-    "s.dwwwwkkkwd....",
-    "s.dwwwwkkkwd....",
-    "s..ddwwwwdd.....",  #       rounded underneath
-    "s....dddd.......",  # 27.0
-    "s...............",
-    "s..............n",  #       the nose's shadow
+    "s..dwwwkkkwd....",
+    "s...ddwwwwd.....",  #       rounded underneath
+    "s.....dddd......",
+    "s...pp.pp.......",  # 27.0  the blush: two short strokes
+    "s..pp.pp.......n",  #       the nose's shadow
     "s.............nn",
-    "s.......M.......",  # 26.0  the grin's corners, turned up
-    "ss.......MMMMMMM",
-    "ss.......Mtttttt",  #       the top teeth
-    "ss........Mooogg",  #       the mouth, the tongue
-    "sss........MMMMM",  # 25.0
+    "s...............",
+    "ss..........m...",  # 26.0  a small closed smile, its corners up
+    "ss...........mmm",
+    "ss..............",
+    "sss.............",  # 25.0
     "Sss.............",
     "SSss............",  #       the jaw narrowing to the chin
     "SSSsss..........",
     "SSSSssssss....ss",  # 24.0  under the chin
 ]
-assert all(len(r) == 16 for r in HAPPY_FACE_ROWS) and len(HAPPY_FACE_ROWS) == 32
-HAPPY_FORMS = ("base",)
-TEETH = (252, 250, 244)
-MOUTH_LINE = (74, 30, 28)
-MOUTH_INSIDE = (112, 28, 34)
-TONGUE = (220, 100, 100)
+assert all(len(r) == 16 for r in BASE_FACE_ROWS) and len(BASE_FACE_ROWS) == 32
+_TOP = ["hhhhhhhhhhhhhhhh"] * 4 + ["SSSSSSSSSSSSSSSS", "ssssssssssssssss"] + ["s..............."] * 4
+_JAW = ["Sss.............", "SSss............", "SSSsss..........", "SSSSssssss....ss"]
+# Each face: rows from y 32 down to 24, a quarter pixel each; a row is the character's right half, outer edge to
+# the middle (mirrored for the left), or (right, left), both written from the outer edge in, for a face that isn't
+# mirror-symmetric. t = the inside of an open mouth, u = the tongue, T = teeth. The pupils aren't in the rows: they
+# are drawn over the whites (w) where "pupil" says (the right eye's texels, col from the outer edge, row), moved by
+# a look, so the eyes can look left and right, the lids cutting a pupil off where it meets them.
+# From the user's pictures of Goku happy (the model sheets): big whites under a thick black upper line, small dot
+# pupils, brows arching up, an open D-shaped smile with the tongue showing, the eyes shut in a ^ when he laughs.
+_SHARP_EYE = [
+    "s.dddddddddd....",  #       a thick line from a point at the outer corner ...
+    "s.ddddddddddd...",  #       ... to a point at the inner corner
+    "s..dwwwwwwwwd...",
+    "s...dwwwwwwd....",
+    "s.....dddddd....",  #       the lower lid
+]
+_WIDE_EYE = _SHARP_EYE[:3] + ["s..dwwwwwwwwd...", "s...dwwwwwwd....", "s.....dddddd...."]
+_ANGLED_BROWS = ["s.bbbbb.........", "s..bbbbbbbbb....", "s.......bbbbbb.."]
+_ARCHED_BROWS = ["s....bbbbbbbb...", "s..bbbbbbbbbbb..", "s.bb............"]
+_DOT = [(8, 0), (9, 0), (8, 1), (9, 1)]   # a small dot pupil, from the eye's first row of white
+
+
+def _pupil(first_white_row):
+    return [(c, first_white_row + r) for c, r in _DOT]
+
+
+BASE_FACE_CANDIDATES = {
+    "1 smile": {"pupil": _pupil(17), "rows": _TOP + ["s..............."] + _ANGLED_BROWS + ["s..............."]
+                + _SHARP_EYE + [
+        "s...............",  # 27.0
+        "s..............n",  #       the nose
+        "s.............nn",
+        "s...............",
+        "ss.........m....",  # 26.0  a closed smile, its corners up
+        "ss..........mmmm",
+        "ss..............",
+        "sss.............",
+    ] + _JAW},
+    "2 open smile": {"pupil": _pupil(17), "rows": _TOP + _ARCHED_BROWS + ["s..............."] * 2 + _WIDE_EYE + [
+        "s..pp.pp.......n",  #       the blush, the nose
+        "s.............nn",
+        "s.........m.....",  # 26.25 an open smile
+        "ss.........mmmmm",
+        "ss.........mtttt",
+        "ss..........mtuu",
+        "sss..........mmm",
+    ] + _JAW},
+    "3 laugh": {"pupil": _pupil(16), "rows": _TOP + _ARCHED_BROWS + ["s..............."] + [
+        "s..dddddddddd...",  # 28.5  wide open
+        "s.dddddddddddd..",
+        "s..dwwwwwwwwwd..",
+        "s..dwwwwwwwwwd..",
+        "s...dwwwwwwwd...",
+        "s....ddddddd....",
+        "s..............n",
+        "s.............nn",
+        "s........m......",  # 26.5  laughing, the mouth wide open
+        "ss........mmmmmm",
+        "ss........mttttt",
+        "ss........mttttt",
+        "ss.........mtuuu",
+        "sss.........mmmm",
+    ] + _JAW},
+    "4 eyes shut": {"pupil": [], "rows": _TOP + _ARCHED_BROWS + ["s..............."] * 3 + [
+        "s....ddddddd....",  # 28.0  shut in a ^
+        "s..ddd.....ddd..",
+        "s.dd.........d..",
+        "s...............",
+        "s..pp.pp........",
+        "s..............n",
+        "s.............nn",
+        "s.........m.....",  # 26.25
+        "ss.........mmmmm",
+        "ss.........mtttt",
+        "ss..........mtuu",
+        "sss..........mmm",
+    ] + _JAW},
+    "5 grin": {"pupil": _pupil(17), "rows": _TOP + ["s..............."] + _ANGLED_BROWS + ["s..............."]
+               + _SHARP_EYE + [
+        "s...............",  # 27.0
+        "s..............n",
+        "s.............nn",
+        "s.........m.....",  # 26.25 a grin, its corners up, teeth together
+        "ss.........mmmmm",
+        "ss.........mTTTT",
+        "ss..........mmmm",
+        "sss.............",
+    ] + _JAW},
+}
+for _name, _face in BASE_FACE_CANDIDATES.items():
+    assert len(_face["rows"]) == 32, (_name, len(_face["rows"]))
+    for _r in _face["rows"]:
+        assert all(len(h) == 16 for h in (_r if isinstance(_r, tuple) else (_r,))), (_name, _r)
+    for _c, _row in _face["pupil"]:
+        assert _face["rows"][_row][_c] == "w", ("a pupil off the white", _name, _c, _row)
+
+
+def compose_face(face, look=(0, 0)):
+    """A candidate's rows with its pupils drawn in, moved by look (texels: + to the viewer's right, + down); each
+    row a (right, left) pair. A pupil texel only lands on white: the lids cut it off."""
+    out = [[list(r[0]), list(r[1])] if isinstance(r, tuple) else [list(r), list(r)] for r in face["rows"]]
+    dx, dy = look
+    for c, r in face["pupil"]:
+        for half, sx in ((0, dx), (1, -dx)):        # the left half runs from the outer edge in, the other way
+            cc, rr = c + sx, r + dy
+            if 0 <= rr < 32 and 0 <= cc < 16 and out[rr][half][cc] == "w":
+                out[rr][half][cc] = "k"
+    return [("".join(a), "".join(b)) for a, b in out]
+
+
+BASE_FACE_FORMS = ("base",)
+BLUSH = (240, 178, 156)
+MOUTH_INSIDE = (86, 28, 30)
+TONGUE = (214, 100, 96)
+TEETH = (246, 242, 232)
 
 
 def face_texel(ch, key):
@@ -537,19 +652,22 @@ def face_texel(ch, key):
         return deep                                              # in the hair's shadow
     if ch == "b":
         return mix(dark, deep, 0.5) if FORM == "base" else mix(dark, deep, 0.35)
-    return {"s": SKIN_SHADE, "S": SKIN_DEEP, "d": EYE_LINE, "n": SKIN_DEEP, "m": MOUTH, "M": MOUTH_LINE,
-            "t": TEETH, "o": MOUTH_INSIDE, "g": TONGUE, "e": EYE_WHITE,
+    return {"s": SKIN_SHADE, "S": SKIN_DEEP, "d": EYE_LINE, "n": SKIN_DEEP, "m": MOUTH, "p": BLUSH,
+            "e": EYE_WHITE, "t": MOUTH_INSIDE, "u": TONGUE, "T": TEETH,
             "w": glowing(EYE_WHITE, EYE_GLOW), "k": glowing(PUPIL[FORM], EYE_GLOW)}[ch]
 
 
 def paint_skull(face, x, y, z, c):
-    """The face in front (FACE_ROWS, or HAPPY_FACE_ROWS for Base); skin at the sides in front of the ears, hair colour where the hair covers."""
+    """The face in front (FACE_ROWS, or BASE_FACE_ROWS for Base); skin at the sides in front of the ears, hair colour where the hair covers."""
     key = k("skull", face, x, y, z)
     if face == "front":
         col = min(15, max(0, math.floor((4.0 - abs(x)) * HD)))
         row = min(31, max(0, math.floor((32.0 - y) * HD)))
-        rows = HAPPY_FACE_ROWS if FORM in HAPPY_FORMS else FACE_ROWS
-        return face_texel(rows[row][col], key)
+        rows = BASE_FACE_ROWS if FORM in BASE_FACE_FORMS else FACE_ROWS
+        r = rows[row]
+        if isinstance(r, tuple):
+            r = r[0] if x < 0 else r[1]
+        return face_texel(r[col], key)
     if face in ("top", "back"):
         return HAIR[FORM][0]
     if face == "bottom":
@@ -626,6 +744,8 @@ def paint_torso(face, x, y, z, c):
     V (the overlapping one on down to the right hip, with a fold shadow under it), ink folds and their shadows. Ultra
     Instinct: bare and muscular, a ragged strip of the gi left at the belt."""
     key = k("torso", face, x, y, z)
+    if FORM in TORN_SHIRT:
+        return paint_torn_shirt(face, x, y, z, key)
     if face == "bottom":
         return GI_DEEP
     ax = abs(x)
@@ -667,6 +787,13 @@ def paint_torso(face, x, y, z, c):
         if y > V_BOTTOM and -edge < x < edge:
             if x > edge - 0.26 or x < -edge + 0.26:
                 return INK                                       # the collar's inner edge
+            if FORM in WHIS_GI:                                  # no undershirt: his bare chest
+                if on_lines((ax, y), UNDERSHIRT_LINES):
+                    return mix(SKIN_SHADE, SKIN_DEEP, 0.4)
+                skin = mix(SKIN_SHADE, SKIN, smooth((23.6 - y) / 1.5))
+                if 20.3 < y < 22.6 and 0.3 < ax < 1.6:
+                    skin = mix(skin, SKIN_LIGHT, 0.35)
+                return jitter(skin, key, 2)
             if on_lines((ax, y), UNDERSHIRT_LINES):
                 return BLUE_DEEP
             blue = mix(BLUE_SHADE, BLUE, smooth((23.6 - y) / 1.5))  # in the collar's shadow at the top
@@ -703,6 +830,125 @@ def paint_torso(face, x, y, z, c):
     return colour
 
 
+PEC = (0.15, 3.9, 19.1, 23.0, 0.5)   # the chest muscles: |x| from, to; y from, to; how far out
+PEC_FRONT = -2.0 - PEC[4]
+
+
+def muscle_shade(colour, face, y, y0, y1, top=1.12, low=0.8):
+    """A raised muscle over what the body there shows (cloth or skin): lit across its top, in shadow along its
+    lower edge and under it."""
+    if colour is None:
+        return None
+    if face == "top":
+        return shade_by(colour, top)
+    if face == "bottom":
+        return shade_by(colour, 0.62)
+    t = (y - y0) / max(0.1, y1 - y0)
+    f = 1 + (top - 1) * smooth((t - 0.5) / 0.5) if t > 0.5 else 1 - (1 - low) * smooth((0.5 - t) / 0.5)
+    if face not in ("front", "back"):
+        f *= 0.9
+    return shade_by(colour, f)
+
+
+def on_surface(face, y, c):
+    """The height to look the body's own pattern up at: a top or bottom face's own edge."""
+    x0, x1, y0, y1, z0, z1 = box(c)
+    return min(y, y1 - 0.01) if face == "top" else max(y, y0 + 0.01) if face == "bottom" else y
+
+
+def paint_chest_muscle(face, x, y, z, c):
+    """The pecs (every form, the gi bulging over them), the abs and the shoulder blades (where the gi top is off):
+    the torso's own pattern at that spot, shaded as a raised muscle."""
+    x0, x1, y0, y1, z0, z1 = box(c)
+    side = c["data"]["side"]
+    if c["data"].get("bare_only") and FORM not in NO_GI_TOP:
+        return None
+    colour = paint_torso(side, x, on_surface(face, y, c), -2.0 if side == "front" else 2.0, c)
+    return muscle_shade(colour, face, y, y0, y1)
+
+
+def paint_arm_muscle(face, x, y, z, c):
+    """The deltoids (where the gi's sleeve caps are off), biceps and triceps: the arm's own pattern, raised. Under
+    Base's undersleeve there is no room: the muscle stops at its hem."""
+    x0, x1, y0, y1, z0, z1 = box(c)
+    if c["data"].get("bare_only") and FORM not in NO_GI_TOP:
+        return None
+    if FORM not in NO_GI_TOP + WHIS_GI and y > 20.1:
+        return None
+    colour = paint_arm(face, x, on_surface(face, y, c), z, c)
+    return muscle_shade(colour, face, y, y0, y1)
+
+
+# Super Saiyan's torn undershirt (the user's Namek picture): a wide torn neck, holes (face, centre u, y, rx, ry;
+# u = x on the front and back, z on the sides; a side hole is on the character's right, x < 0).
+SHIRT_HOLES = [("front", -2.2, 19.3, 1.4, 1.1), ("front", 1.7, 15.2, 1.1, 0.85), ("back", 1.3, 18.6, 1.5, 1.2),
+               ("back", -2.0, 15.0, 1.05, 0.8), ("right", 0.2, 17.2, 1.0, 1.3)]
+
+
+def torn_neck(x):
+    """The torn undershirt's neck, on the front: a wide ragged scoop."""
+    return 21.0 + 0.13 * x * x + saw(x * 1.4 + 0.2, 0.6, 0.3)
+
+
+def paint_torn_shirt(face, x, y, z, key):
+    """The blue undershirt alone, tight over the muscles, torn: a wide ragged neck, holes with skin showing."""
+    ax = abs(x)
+    if face == "top":
+        return BLUE_SHADE if ax > 1.6 else SKIN_SHADE          # the shoulders; the neck through its torn collar
+    if face == "bottom":
+        return BLUE_DEEP
+    u = x if face in ("front", "back") else z
+    side_ok = {"right": x < 0, "left": x > 0}.get(face, True)
+    hole = max((ragged_hole(u - hu, y - hy, rx, ry, hy) for f, hu, hy, rx, ry in SHIRT_HOLES
+                if f == face and side_ok), default=0.0)
+    if face == "front":
+        neck = torn_neck(x)
+        if y > neck + 0.3:
+            hole = 1.0
+        elif y > neck:
+            hole = max(hole, 0.5)
+    if hole == 1.0:
+        skin = mix(SKIN, SKIN_SHADE, 0.25 if face != "front" else 0.0)
+        if face == "front" and y > 22.6 and on_lines((ax, y), [[(0.5, 23.15), (1.9, 23.45)]]):
+            skin = mix(SKIN_SHADE, SKIN_DEEP, 0.4)             # a collarbone
+        return jitter(skin, key, 2)
+    if hole == 0.5:
+        return BLUE_INK
+    colour = mix(BLUE_SHADE, BLUE, smooth((y - 12.5) / 8.0))
+    if face == "front":
+        if 19.6 < y < 22.2 and 0.4 < ax < 3.3:
+            colour = mix(colour, BLUE_LIGHT, 0.3)              # the pecs under it
+        elif 14.2 < y < 18.8 and ax < 1.7:
+            colour = mix(colour, BLUE_LIGHT, 0.15)             # the abs
+        if on_lines((ax, y), [[(0.3, 19.5), (1.6, 19.2), (3.0, 19.5)]]):
+            return BLUE_SHADE                                  # under the pecs
+        if ax > 3.3:
+            colour = mix(colour, BLUE_SHADE, 0.5)
+    elif face == "back":
+        colour = mix(colour, BLUE_SHADE, 0.3)
+    else:
+        colour = mix(colour, BLUE_SHADE, 0.45)
+    return jitter(colour, key, 2)
+
+
+def whis_mask(texels):
+    """Whis's symbol, as on Goku's gi in Super: a thick ring with a curled stem rising from its top, in whole
+    texels, filling most of a square `texels` wide."""
+    n = texels
+    out = np.zeros((n, n), bool)
+    stem = [(0.6, 0.34), (0.61, 0.16), (0.52, 0.06), (0.38, 0.06), (0.3, 0.14)]
+    for r in range(n):
+        for c in range(n):
+            px, py = (c + 0.5) / n, (r + 0.5) / n
+            d = math.hypot(px - 0.5, py - 0.6)
+            out[r, c] = 0.19 < d < 0.36 or seg_path(px, py, stem) < 0.055
+    return out
+
+
+def seg_path(px, py, pts):
+    return min(seg_dist((px, py), a, b) for a, b in zip(pts, pts[1:]))
+
+
 def emblem_mask(texels):
     """The kanji drawn in whole texels (no smoothing), centred in a square `texels` wide, small enough to sit in
     the circle."""
@@ -719,16 +965,25 @@ _MASKS = {}
 
 
 def paint_emblem(face, x, y, z, c):
-    """The kanji in black in a white circle with a black ring, drawn so it reads from the side it faces. Gone
-    (see-through) with the gi top (Ultra Instinct)."""
+    """The kanji in black in a white circle with a black ring, drawn so it reads from the side it faces; on the
+    Whis gi (Blue) Whis's symbol in black straight on the orange. Gone (see-through) with the gi top."""
     d = c["data"]
-    if face != d["faces"] or FORM in SHIRTLESS:
+    if face != d["faces"] or FORM in NO_GI_TOP:
         return None
     cx, cy, r = d["centre"]
     dx, dy = x - cx, y - cy
     dist = math.hypot(dx, dy)
     if dist > r:
         return None
+    if FORM in WHIS_GI:                                          # Whis's symbol straight on the gi, no circle
+        n = round(2 * r * c["hd"][face])
+        key = ("whis", n)
+        if key not in _MASKS:
+            _MASKS[key] = whis_mask(n)
+        col = (x - (cx - r)) if face == "front" else ((cx + r) - x)
+        col = min(n - 1, max(0, math.floor(col / (2 * r) * n)))
+        row = min(n - 1, max(0, math.floor(((cy + r) - y) / (2 * r) * n)))
+        return INK if _MASKS[key][row, col] else None
     if dist > r - 0.16:
         return INK
     n = round(2 * r * c["hd"][face])
@@ -796,6 +1051,8 @@ def paint_flap(face, x, y, z, c):
     part = c["data"]["part"]
     hem = FLAP_BACK if part == "back" else FLAP_FRONT
     u = x if face in ("front", "back") else z
+    if FORM in TORN_SHIRT:
+        return None
     if FORM in SHIRTLESS:
         if face in ("bottom",):
             return None
@@ -823,8 +1080,8 @@ def paint_flap(face, x, y, z, c):
 
 
 def paint_sleeve(face, x, y, z, c):
-    """The gi's cap over the shoulder, inked round its edge. Gone with the gi top (Ultra Instinct)."""
-    if FORM in SHIRTLESS:
+    """The gi's cap over the shoulder, inked round its edge. Gone with the gi top (Super Saiyan, Ultra Instinct)."""
+    if FORM in NO_GI_TOP:
         return None
     key = k("sleeve", face, x, y, z)
     _, _, y0, _, _, _ = box(c)
@@ -843,9 +1100,9 @@ def paint_sleeve(face, x, y, z, c):
 
 
 def paint_undersleeve(face, x, y, z, c):
-    """The blue undershirt's short sleeve, showing under the orange cap: inked at its hem, a fold in it. Gone with
-    the gi top (Ultra Instinct)."""
-    if FORM in SHIRTLESS:
+    """The blue undershirt's short sleeve, showing under the orange cap: inked at its hem, a fold in it. Only under
+    the classic gi (Base): the Whis gi has no undershirt, and the torn one's sleeves are painted on the arm."""
+    if FORM in SHIRTLESS + TORN_SHIRT + WHIS_GI:
         return None
     key = k("undersleeve", face, x, y, z)
     _, _, y0, _, _, _ = box(c)
@@ -871,6 +1128,18 @@ def paint_arm(face, x, y, z, c):
     """Bare, muscular skin, the muscles' edges in shade: the deltoid (under the sleeves, bare in Ultra Instinct), the biceps and
     triceps, the forearm; lit on top and outside, shaded inside and behind."""
     key = k("arm", face, x, y, z)
+    if FORM in TORN_SHIRT and y > 17.9:
+        u = x if face in ("front", "back") else z
+        edge = (21.0 if x < 0 else 22.8) + saw(u * 1.3 + (0.0 if x < 0 else 0.7), 0.7, 0.32)
+        if face == "top" or y > edge + 0.26:
+            colour = mix(BLUE_SHADE, BLUE, 0.6)
+            if face == "top":
+                colour = mix(colour, BLUE_LIGHT, 0.25)
+            elif inner(face, x) or face == "back":
+                colour = mix(colour, BLUE_SHADE, 0.5)
+            return jitter(colour, key, 2)
+        if y > edge:
+            return BLUE_INK
     if face == "top":
         return SKIN_LIGHT
     if face == "bottom":
@@ -958,6 +1227,20 @@ TROUSER_BACK_INK = [[(-1.0, 11.0), (0.4, 9.2)], [(-0.6, 6.6), (0.9, 5.6)]]
 TROUSER_SIDE_INK = [[(-1.2, 11.2), (0.6, 9.4)], [(-0.4, 7.4), (1.0, 6.2)]]
 
 
+def ragged_hole(dx, dy, rx, ry, seed=0.0):
+    """A torn hole round (0, 0), rx by ry, its edge ragged: 0 outside, 1 inside, 0.5 its inked edge."""
+    r = math.hypot(dx / rx, dy / ry) + 0.16 * math.sin(dx * 9.0 + dy * 7.0 + seed) + 0.08 * math.sin(dx * 23.0 - dy * 17.0)
+    return 1.0 if r < 0.85 else (0.5 if r < 1.05 else 0.0)
+
+
+# the torn trousers: holes per leg (sign of x, centre a = |x| - LEG_MID, y, rx, ry), front faces
+TROUSER_HOLES = {
+    "ultra_instinct": [(-1, 0.0, 6.0, 1.25, 0.95), (1, 0.0, 6.0, 1.25, 0.95)],
+    "super_saiyan": [(-1, 0.85, 6.0, 1.05, 0.9), (-1, -0.3, 3.2, 0.75, 0.6), (1, 0.9, 9.3, 0.8, 0.7),
+                     (1, 0.2, 4.4, 1.15, 0.9)],   # clear of the belt's hanging ends
+}
+
+
 def knee_tear(a, y):
     """Ultra Instinct's torn knees: a ragged hole over the front of each knee. 0 outside, 1 inside, 0.5 its edge."""
     r = math.hypot(a / 1.25, (y - 6.0) / 0.95) + 0.18 * math.sin(a * 9.0 + y * 5.0)
@@ -965,15 +1248,17 @@ def knee_tear(a, y):
 
 
 def paint_trouser(face, x, y, z, c):
-    """Baggy orange trousers with inked folds, the inside of the leg darker. Ultra Instinct: torn at the knees."""
+    """Baggy orange trousers with inked folds, the inside of the leg darker. Super Saiyan and Ultra Instinct: torn
+    (TROUSER_HOLES)."""
     key = k("trouser", face, x, y, z)
     if face == "top":
         return GI_SHADE
     if face == "bottom":
         return GI_DEEP
     a = abs(x) - LEG_MID
-    if FORM in SHIRTLESS and face == "front":
-        tear = knee_tear(a, y)
+    if face == "front" and FORM in TROUSER_HOLES:
+        tear = max((ragged_hole(a - ha, y - hy, rx, ry, hy) for sign, ha, hy, rx, ry in TROUSER_HOLES[FORM]
+                    if sign * x > 0), default=0.0)
         if tear == 1.0:
             return jitter(mix(SKIN, SKIN_SHADE, 0.2), key, 2)
         if tear == 0.5:
@@ -1065,84 +1350,95 @@ def paint_sole(face, x, y, z, c):
 # the front. Character's right is -x (the viewer's left, seen from the front).
 UP, BACKWARD = (0, 1, 0), (0, 0, 1)
 OUT_RIGHT, OUT_LEFT = (-1, 0, 0), (1, 0, 0)
+def nape(y=26.6, lengths=(2.4, 2.9, 2.6, 2.2)):
+    """The jagged edge the hair ends in at the back of the neck: short points hanging down, broad side back."""
+    return [((x, y, 3.9), (0.05 * x, -1.0, 0.2), (-0.02 * x, -1.0, 0.05), l, 2.6, 1.0, BACKWARD)
+            for x, l in zip((-3.0, -1.0, 1.0, 3.0), lengths)]
+
+
+# Base: one solid mass of broad blades (the user's 3D model, front and back), sweeping up and over to his right;
+# the roots sit inside the head, so the blades grow out of the mass. At the back they point out to the sides and up
+# with their broad side to the back (pointing straight back, a blade is seen end on: a blob), over a jagged nape.
 BASE_HAIR = [
-    # the crown: two big spikes standing up
-    ((-0.8, 31.9, 0.0), (-0.12, 1.0, 0.1), (0.2, 1.0, 0.15), 8.5, 4.6, 3.6),
-    ((1.9, 31.7, 0.2), (0.5, 1.0, 0.1), (0.9, 0.75, 0.1), 7.5, 4.2, 3.4),
-    # its right: three long spikes sweeping out
-    ((-3.0, 31.5, 0.5), (-0.6, 1.0, 0.1), (-1.0, 0.7, 0.1), 9.0, 4.4, 3.4),
-    ((-3.6, 30.0, 0.7), (-1.0, 0.25, 0.15), (-1.0, 0.5, 0.1), 9.0, 4.0, 3.2),
-    ((-3.7, 28.4, 1.1), (-1.0, -0.3, 0.2), (-1.0, 0.0, 0.2), 7.0, 3.4, 2.8),
-    # its left: two
-    ((3.4, 31.0, 0.6), (1.0, 0.55, 0.1), (1.0, 0.25, 0.1), 8.5, 4.2, 3.2),
-    ((3.7, 29.0, 0.9), (1.0, -0.15, 0.2), (1.0, -0.45, 0.2), 6.5, 3.4, 2.8),
-    # smaller ones over the front
-    ((-1.6, 31.7, -2.0), (-0.45, 1.0, -0.35), (-0.8, 0.8, -0.1), 5.5, 3.6, 2.8),
-    ((1.2, 31.7, -2.2), (0.35, 1.0, -0.35), (0.6, 0.9, -0.05), 4.5, 3.2, 2.6),
-    # the back: spikes going back and down
-    ((0.0, 31.0, 2.5), (0.0, 0.35, 1.0), (0.0, -0.05, 1.0), 6.0, 4.4, 3.4, UP),
-    ((-2.6, 29.6, 3.0), (-0.5, 0.05, 1.0), (-0.7, -0.3, 1.0), 5.5, 3.8, 3.0, UP),
-    ((2.6, 29.6, 3.0), (0.5, 0.05, 1.0), (0.7, -0.3, 1.0), 5.5, 3.8, 3.0, UP),
-    ((0.0, 27.6, 3.4), (0.0, -1.0, 0.35), (0.0, -1.0, 0.1), 4.2, 4.0, 2.6, BACKWARD),
-    ((-2.4, 26.9, 3.4), (-0.3, -0.9, 0.5), (-0.15, -1.0, 0.2), 3.2, 3.0, 2.3, BACKWARD),
-    ((2.4, 26.9, 3.4), (0.3, -0.9, 0.5), (0.15, -1.0, 0.2), 3.2, 3.0, 2.3, BACKWARD),
-    # the bangs: five pointed locks over the forehead, the middle one down between the eyes
-    ((-3.0, 31.8, -4.0), (-0.3, -1.0, -0.3), (0.1, -1.0, -0.1), 2.4, 2.6, 1.2),
-    ((-1.5, 31.9, -4.0), (-0.1, -1.0, -0.35), (0.3, -1.0, -0.1), 2.6, 2.6, 1.2),
-    ((0.0, 31.9, -4.0), (0.05, -1.0, -0.35), (-0.1, -1.0, -0.1), 3.2, 2.2, 1.1),
-    ((1.5, 31.9, -4.0), (0.15, -1.0, -0.35), (-0.25, -1.0, -0.1), 2.5, 2.6, 1.2),
-    ((3.0, 31.8, -4.0), (0.35, -1.0, -0.3), (0.0, -1.0, -0.1), 2.3, 2.4, 1.2),
-    # the temples
-    ((-4.1, 30.3, -2.6), (-0.2, -1.0, -0.15), (0.05, -1.0, 0.0), 3.0, 1.9, 1.0, OUT_RIGHT),
-    ((4.1, 30.3, -2.6), (0.2, -1.0, -0.15), (-0.05, -1.0, 0.0), 3.0, 1.9, 1.0, OUT_LEFT),
+    # the crown: the big blade rising and curling over to his right
+    ((-0.6, 31.4, 0.6), (0.05, 1.0, 0.12), (-0.75, 0.75, 0.1), 10.5, 6.0, 3.6),
+    # his right: three broad blades sweeping out and up, layered
+    ((-2.6, 31.0, 0.4), (-0.55, 1.0, 0.1), (-1.0, 0.42, 0.08), 11.5, 6.0, 3.3),
+    ((-3.3, 29.6, 0.8), (-1.0, 0.35, 0.12), (-1.0, 0.12, 0.15), 11.0, 5.6, 3.0),
+    ((-3.5, 28.0, 1.2), (-1.0, -0.15, 0.2), (-1.0, -0.38, 0.25), 8.5, 4.6, 2.6),
+    # his left: shorter blades out to the side
+    ((2.3, 31.2, 0.5), (0.4, 1.0, 0.1), (0.85, 0.65, 0.12), 8.5, 5.2, 3.0),
+    ((3.3, 29.6, 0.9), (1.0, 0.3, 0.2), (1.0, 0.05, 0.28), 8.5, 5.0, 2.8),
+    ((3.4, 28.0, 1.3), (1.0, -0.25, 0.3), (1.0, -0.5, 0.35), 6.0, 4.0, 2.4),
+    # over the forehead: two rising from the hairline behind the bangs
+    ((-1.4, 31.6, -2.3), (-0.3, 1.0, -0.2), (-0.65, 0.85, 0.05), 6.5, 5.0, 3.0),
+    ((1.6, 31.6, -2.3), (0.3, 1.0, -0.2), (0.6, 0.85, 0.08), 5.5, 4.4, 2.8),
+    # the back: broad side to the back, out to both sides and up, layered
+    ((0.0, 30.6, 3.1), (-0.05, 1.0, 0.25), (-0.45, 0.9, 0.3), 8.0, 5.6, 2.8, BACKWARD),
+    ((-2.0, 29.6, 3.1), (-1.0, 0.3, 0.35), (-1.0, 0.12, 0.25), 10.0, 5.4, 2.6, BACKWARD),
+    ((-2.2, 27.7, 3.3), (-1.0, -0.1, 0.3), (-1.0, -0.32, 0.22), 8.0, 4.6, 2.4, BACKWARD),
+    ((2.0, 29.8, 3.1), (1.0, 0.25, 0.35), (1.0, 0.05, 0.25), 8.0, 5.0, 2.6, BACKWARD),
+    ((2.2, 27.8, 3.3), (1.0, -0.15, 0.3), (1.0, -0.38, 0.22), 6.5, 4.2, 2.4, BACKWARD),
+    *nape(),
+    # the bangs: pointed locks over the forehead, the middle one down between the eyes
+    ((-3.1, 31.7, -3.9), (-0.3, -1.0, -0.3), (0.1, -1.0, -0.1), 2.6, 2.6, 1.2),
+    ((-1.5, 31.9, -4.0), (-0.1, -1.0, -0.35), (0.25, -1.0, -0.1), 2.9, 2.6, 1.2),
+    ((0.1, 31.9, -4.0), (0.05, -1.0, -0.35), (-0.1, -1.0, -0.1), 3.6, 2.4, 1.1),
+    ((1.6, 31.9, -4.0), (0.15, -1.0, -0.35), (-0.25, -1.0, -0.1), 2.7, 2.6, 1.2),
+    ((3.1, 31.7, -3.9), (0.35, -1.0, -0.3), (0.0, -1.0, -0.1), 2.4, 2.4, 1.2),
+    # the sideburns: long locks at the temples, down past the eyes
+    ((-4.1, 30.6, -2.5), (-0.2, -1.0, -0.15), (0.05, -1.0, 0.0), 3.8, 2.2, 1.0, OUT_RIGHT),
+    ((4.1, 30.6, -2.5), (0.2, -1.0, -0.15), (-0.05, -1.0, 0.0), 3.8, 2.2, 1.0, OUT_LEFT),
 ]
 SUPER_HAIR = [
-    # standing straight up in a tall fan
-    ((0.0, 32.0, 0.2), (0.0, 1.0, 0.1), (0.0, 1.0, 0.3), 10.0, 5.0, 3.8),
-    ((-2.2, 31.8, 0.3), (-0.3, 1.0, 0.1), (-0.55, 1.0, 0.25), 9.0, 4.6, 3.6),
-    ((2.2, 31.8, 0.3), (0.3, 1.0, 0.1), (0.55, 1.0, 0.25), 9.0, 4.6, 3.6),
-    ((-3.6, 31.0, 0.5), (-0.7, 1.0, 0.1), (-1.0, 0.8, 0.2), 8.0, 4.2, 3.2),
-    ((3.6, 31.0, 0.5), (0.7, 1.0, 0.1), (1.0, 0.8, 0.2), 8.0, 4.2, 3.2),
-    ((-3.9, 29.4, 0.8), (-1.0, 0.35, 0.15), (-1.0, 0.75, 0.2), 6.0, 3.6, 2.8),
-    ((3.9, 29.4, 0.8), (1.0, 0.35, 0.15), (1.0, 0.75, 0.2), 6.0, 3.6, 2.8),
+    # standing straight up in a tall fan of broad blades
+    ((0.0, 31.6, 0.2), (0.0, 1.0, 0.1), (0.0, 1.0, 0.3), 10.4, 5.8, 3.8),
+    ((-2.2, 31.5, 0.3), (-0.3, 1.0, 0.1), (-0.55, 1.0, 0.25), 9.3, 5.2, 3.6),
+    ((2.2, 31.5, 0.3), (0.3, 1.0, 0.1), (0.55, 1.0, 0.25), 9.3, 5.2, 3.6),
+    ((-3.5, 30.8, 0.5), (-0.7, 1.0, 0.1), (-1.0, 0.8, 0.2), 8.2, 4.8, 3.2),
+    ((3.5, 30.8, 0.5), (0.7, 1.0, 0.1), (1.0, 0.8, 0.2), 8.2, 4.8, 3.2),
+    ((-3.7, 29.3, 0.8), (-1.0, 0.35, 0.15), (-1.0, 0.75, 0.2), 6.4, 4.2, 2.8),
+    ((3.7, 29.3, 0.8), (1.0, 0.35, 0.15), (1.0, 0.75, 0.2), 6.4, 4.2, 2.8),
     # over the forehead, swept up
-    ((-1.5, 31.8, -2.2), (-0.15, 1.0, -0.15), (-0.3, 1.0, 0.15), 7.0, 4.0, 3.0),
-    ((1.5, 31.8, -2.2), (0.2, 1.0, -0.15), (0.35, 1.0, 0.15), 6.6, 4.0, 3.0),
+    ((-1.5, 31.6, -2.2), (-0.15, 1.0, -0.15), (-0.3, 1.0, 0.15), 7.0, 4.6, 3.0),
+    ((1.5, 31.6, -2.2), (0.2, 1.0, -0.15), (0.35, 1.0, 0.15), 6.6, 4.6, 3.0),
     # the spiky hairline
-    ((-3.0, 31.0, -3.3), (-0.3, 1.0, 0.0), (-0.55, 1.0, 0.25), 4.8, 3.2, 2.5),
-    ((3.0, 31.0, -3.3), (0.3, 1.0, 0.0), (0.55, 1.0, 0.25), 4.8, 3.2, 2.5),
-    ((0.0, 31.3, -3.4), (0.0, 1.0, 0.0), (0.1, 1.0, 0.25), 5.2, 3.4, 2.6),
-    # the back
-    ((0.0, 31.4, 2.6), (0.0, 1.0, 0.7), (0.0, 0.8, 1.0), 7.5, 4.6, 3.4),
-    ((-2.6, 30.6, 3.0), (-0.5, 0.9, 0.8), (-0.65, 0.6, 1.0), 6.5, 4.0, 3.0),
-    ((2.6, 30.6, 3.0), (0.5, 0.9, 0.8), (0.65, 0.6, 1.0), 6.5, 4.0, 3.0),
-    ((0.0, 27.5, 3.4), (0.0, -1.0, 0.35), (0.0, -1.0, 0.1), 3.6, 3.8, 2.4, BACKWARD),
-    ((-2.3, 27.0, 3.4), (-0.3, -0.8, 0.6), (-0.15, -1.0, 0.3), 2.8, 2.8, 2.2, BACKWARD),
-    ((2.3, 27.0, 3.4), (0.3, -0.8, 0.6), (0.15, -1.0, 0.3), 2.8, 2.8, 2.2, BACKWARD),
-    # the one lock on the forehead
-    ((-1.0, 31.9, -4.0), (-0.2, -1.0, -0.35), (0.2, -1.0, -0.1), 3.2, 2.4, 1.1),
+    ((-3.0, 31.0, -3.3), (-0.3, 1.0, 0.0), (-0.55, 1.0, 0.25), 4.8, 3.4, 2.5),
+    ((3.0, 31.0, -3.3), (0.3, 1.0, 0.0), (0.55, 1.0, 0.25), 4.8, 3.4, 2.5),
+    ((0.0, 31.3, -3.4), (0.0, 1.0, 0.0), (0.1, 1.0, 0.25), 5.2, 3.6, 2.6),
+    # the back: broad side to the back, standing up and back, layered
+    ((0.0, 31.0, 3.1), (0.0, 1.0, 0.25), (0.0, 1.0, 0.45), 8.5, 5.8, 2.8, BACKWARD),
+    ((-2.4, 30.4, 3.1), (-0.5, 1.0, 0.25), (-0.85, 0.85, 0.35), 7.5, 5.2, 2.6, BACKWARD),
+    ((2.4, 30.4, 3.1), (0.5, 1.0, 0.25), (0.85, 0.85, 0.35), 7.5, 5.2, 2.6, BACKWARD),
+    ((-2.6, 28.4, 3.3), (-1.0, 0.45, 0.25), (-1.0, 0.75, 0.25), 6.5, 4.6, 2.4, BACKWARD),
+    ((2.6, 28.4, 3.3), (1.0, 0.45, 0.25), (1.0, 0.75, 0.25), 6.5, 4.6, 2.4, BACKWARD),
+    *nape(lengths=(2.2, 2.6, 2.4, 2.1)),
+    # the one big lock falling over the forehead
+    ((-0.8, 31.9, -4.0), (-0.2, -1.0, -0.35), (0.25, -1.0, -0.1), 4.2, 2.8, 1.2),
     # the temples
-    ((-4.1, 30.3, -2.5), (-0.2, -1.0, -0.15), (0.05, -1.0, 0.0), 2.2, 1.6, 1.0, OUT_RIGHT),
-    ((4.1, 30.3, -2.5), (0.2, -1.0, -0.15), (-0.05, -1.0, 0.0), 2.2, 1.6, 1.0, OUT_LEFT),
+    ((-4.1, 30.3, -2.5), (-0.2, -1.0, -0.15), (0.05, -1.0, 0.0), 2.4, 1.8, 1.0, OUT_RIGHT),
+    ((4.1, 30.3, -2.5), (0.2, -1.0, -0.15), (-0.05, -1.0, 0.0), 2.4, 1.8, 1.0, OUT_LEFT),
 ]
 UI_HAIR = [
     # swept up and back
-    ((0.0, 31.8, 0.5), (0.0, 1.0, 0.3), (0.0, 0.75, 0.8), 8.0, 4.8, 3.6),
-    ((-2.4, 31.6, 0.6), (-0.4, 1.0, 0.3), (-0.7, 0.75, 0.7), 7.2, 4.4, 3.4),
-    ((2.4, 31.6, 0.6), (0.4, 1.0, 0.3), (0.7, 0.75, 0.7), 7.2, 4.4, 3.4),
-    ((-3.8, 30.6, 0.8), (-0.9, 0.9, 0.3), (-1.0, 0.45, 0.6), 6.2, 3.8, 3.0),
-    ((3.8, 30.6, 0.8), (0.9, 0.9, 0.3), (1.0, 0.45, 0.6), 6.2, 3.8, 3.0),
-    ((-1.4, 31.6, -2.2), (-0.2, 1.0, 0.0), (-0.35, 0.8, 0.6), 6.4, 3.8, 3.0),
-    ((1.4, 31.6, -2.2), (0.2, 1.0, 0.0), (0.35, 0.8, 0.6), 6.0, 3.8, 3.0),
+    ((0.0, 31.6, 0.5), (0.0, 1.0, 0.3), (0.0, 0.75, 0.8), 8.2, 5.2, 3.6),
+    ((-2.4, 31.4, 0.6), (-0.4, 1.0, 0.3), (-0.7, 0.75, 0.7), 7.4, 4.8, 3.4),
+    ((2.4, 31.4, 0.6), (0.4, 1.0, 0.3), (0.7, 0.75, 0.7), 7.4, 4.8, 3.4),
+    ((-3.7, 30.4, 0.8), (-0.9, 0.9, 0.3), (-1.0, 0.45, 0.6), 6.4, 4.2, 3.0),
+    ((3.7, 30.4, 0.8), (0.9, 0.9, 0.3), (1.0, 0.45, 0.6), 6.4, 4.2, 3.0),
+    ((-1.4, 31.5, -2.2), (-0.2, 1.0, 0.0), (-0.35, 0.8, 0.6), 6.4, 4.2, 3.0),
+    ((1.4, 31.5, -2.2), (0.2, 1.0, 0.0), (0.35, 0.8, 0.6), 6.0, 4.2, 3.0),
     # the hairline
-    ((-3.0, 31.0, -3.3), (-0.3, 1.0, 0.1), (-0.55, 0.8, 0.55), 4.2, 3.0, 2.4),
-    ((3.0, 31.0, -3.3), (0.3, 1.0, 0.1), (0.55, 0.8, 0.55), 4.2, 3.0, 2.4),
-    ((0.0, 31.3, -3.4), (0.0, 1.0, 0.1), (0.0, 0.8, 0.6), 4.6, 3.2, 2.5),
-    # the back
-    ((0.0, 31.0, 2.8), (0.0, 0.8, 1.0), (0.0, 0.35, 1.0), 6.5, 4.4, 3.2),
-    ((-2.6, 30.0, 3.0), (-0.5, 0.6, 1.0), (-0.65, 0.2, 1.0), 5.6, 3.8, 2.8),
-    ((2.6, 30.0, 3.0), (0.5, 0.6, 1.0), (0.65, 0.2, 1.0), 5.6, 3.8, 2.8),
-    ((0.0, 27.5, 3.4), (0.0, -1.0, 0.35), (0.0, -1.0, 0.1), 3.2, 3.6, 2.2, BACKWARD),
+    ((-3.0, 31.0, -3.3), (-0.3, 1.0, 0.1), (-0.55, 0.8, 0.55), 4.2, 3.2, 2.4),
+    ((3.0, 31.0, -3.3), (0.3, 1.0, 0.1), (0.55, 0.8, 0.55), 4.2, 3.2, 2.4),
+    ((0.0, 31.3, -3.4), (0.0, 1.0, 0.1), (0.0, 0.8, 0.6), 4.6, 3.4, 2.5),
+    # the back: broad side to the back, up and swept back, layered
+    ((0.0, 31.0, 3.1), (0.0, 1.0, 0.35), (0.0, 0.8, 0.55), 7.5, 5.4, 2.8, BACKWARD),
+    ((-2.4, 30.2, 3.1), (-0.5, 1.0, 0.35), (-0.75, 0.7, 0.5), 6.5, 5.0, 2.6, BACKWARD),
+    ((2.4, 30.2, 3.1), (0.5, 1.0, 0.35), (0.75, 0.7, 0.5), 6.5, 5.0, 2.6, BACKWARD),
+    ((-2.6, 28.4, 3.3), (-1.0, 0.4, 0.4), (-1.0, 0.55, 0.55), 5.5, 4.4, 2.4, BACKWARD),
+    ((2.6, 28.4, 3.3), (1.0, 0.4, 0.4), (1.0, 0.55, 0.55), 5.5, 4.4, 2.4, BACKWARD),
+    *nape(lengths=(2.0, 2.4, 2.2, 1.9)),
     # two short locks at the front
     ((-2.2, 31.9, -4.0), (-0.3, -1.0, -0.35), (0.05, -1.0, -0.1), 2.4, 2.2, 1.0),
     ((2.2, 31.9, -4.0), (0.35, -1.0, -0.35), (0.0, -1.0, -0.1), 2.1, 2.0, 1.0),
@@ -1178,6 +1474,9 @@ def arm_bones(side, sign):
     return [
         {"name": f"{side}_arm", "parent": "body", "pivot": [5 * sign, 22, 0], "cubes": m([
             cube(paint_arm, [-8, 18, -2], [4, 6, 4]),
+            cube(paint_arm_muscle, [-8.3, 21.2, -2.3], [4.6, 3.0, 4.6], bare_only=True),   # the deltoid
+            cube(paint_arm_muscle, [-7.5, 18.5, -2.4], [3.0, 2.6, 0.4]),                   # the biceps
+            cube(paint_arm_muscle, [-7.5, 18.7, 2.0], [3.0, 2.4, 0.35]),                   # the triceps
             cube(paint_undersleeve, [-8.2, 20.1, -2.2], [4.4, 2.0, 4.4]),
             cube(paint_sleeve, [-8.35, 21.7, -2.35], [4.7, 2.6, 4.7]),
         ])},
@@ -1220,8 +1519,13 @@ def build_bones():
     y0, y1 = BELT
     bones.append({"name": "body", "parent": "root", "pivot": [0, 12, 0], "cubes": [
         cube(paint_torso, [-4, 12, -2], [8, 12, 4]),
-        cube(paint_emblem, [ex - er, ey - er, -2.12], [2 * er, 2 * er, 0.12], {"front": EMBLEM_HD},
-             centre=EMBLEM, faces="front"),
+        cube(paint_emblem, [ex - er, ey - er, PEC_FRONT - 0.12], [2 * er, 2 * er, 0.12], {"front": EMBLEM_HD},
+             centre=EMBLEM, faces="front"),                       # on the chest muscle
+        *both(cube(paint_chest_muscle, [-PEC[1], PEC[2], PEC_FRONT], [PEC[1] - PEC[0], PEC[3] - PEC[2], PEC[4]],
+                   side="front")),
+        *[a for y0, h in ((17.3, 1.2), (16.0, 1.1), (14.7, 1.1))                 # a six-pack
+          for a in both(cube(paint_chest_muscle, [-1.75, y0, -2.3], [1.5, h, 0.3], side="front", bare_only=True))],
+        *both(cube(paint_chest_muscle, [-3.4, 19.9, 2.0], [2.9, 3.1, 0.35], side="back", bare_only=True)),
         cube(paint_emblem, [bx - br, by - br, 2.0], [2 * br, 2 * br, 0.12], {"back": BACK_EMBLEM_HD},
              centre=BACK_EMBLEM, faces="back"),
         cube(paint_belt, [-4.3, y0, -2.3], [8.6, y1 - y0, 4.6]),
@@ -1252,9 +1556,9 @@ def build_bones():
         cube(paint_skull, [-4, 24, -4], [8, 8, 8], {"front": HD}),
         *both(cube(paint_ear, [-4.5, 26.5, -0.5], [0.55, 1.9, 1.5])),
     ]})
-    bones += hair_bones("hair_base", BASE_HAIR, 25.4)
-    bones += hair_bones("hair_super", SUPER_HAIR, 26.0)
-    bones += hair_bones("hair_ui", UI_HAIR, 26.2)
+    bones += hair_bones("hair_base", BASE_HAIR, 26.3)   # the backs end where the nape's points hang from
+    bones += hair_bones("hair_super", SUPER_HAIR, 26.3)
+    bones += hair_bones("hair_ui", UI_HAIR, 26.3)
 
     bones += arm_bones("right", -1) + arm_bones("left", 1)
     bones += leg_bones("right", -1) + leg_bones("left", 1)
@@ -1509,7 +1813,45 @@ def main():
 
     img = textures["base"][0]
     img.resize((img.width * 3, img.height * 3), Image.NEAREST).save(os.path.join(PREVIEW_DIR, "texture.png"))
+
+    if "--faces" in sys.argv:
+        face_candidates(bones, textures)
     print("wrote previews to", os.path.relpath(PREVIEW_DIR, ROOT))
+
+
+def face_candidates(bones, textures):
+    """previews/goku/face_candidates.png: Base's head with each of BASE_FACE_CANDIDATES painted on, looking ahead,
+    to the viewer's left and right (the pupils moved), and turned a little, for the user to pick from."""
+    global FORM, BASE_FACE_ROWS
+    skull = next(c for b in bones if b["name"] == "head" for c in b["cubes"] if c["painter"] is paint_skull)
+    (ux, uy) = skull["uv"]["north"]["uv"]
+    kept = BASE_FACE_ROWS
+    FORM = "base"
+    tmp = os.path.join(PREVIEW_DIR, "_candidate.png")
+    views = [((0, 0), 0, "ahead"), ((-2, 0), 0, "looking left"), ((2, 0), 0, "looking right"), ((0, 0), 30, "turned")]
+    rows = []
+    for look, yaw, view in views:
+        images, labels = [], []
+        for name, face in BASE_FACE_CANDIDATES.items():
+            BASE_FACE_ROWS = compose_face(face, look)
+            img = textures["base"][0].copy()
+            px = img.load()
+            for r, row in enumerate(paint_face(skull, "front")):
+                for col, colour in enumerate(row):
+                    px[ux + col, uy + r] = tuple(colour) + (255,)
+            img.save(tmp)
+            if yaw:
+                images.append(geo_preview.render(GEO_OUT, tmp, yaw, pose=shown("base"), px_per_block=300,
+                                                 size=(300, 330), focus_y=1.95))
+            else:
+                images.append(geo_preview.render(GEO_OUT, tmp, 0, pose=shown("base"), px_per_block=420,
+                                                 size=(300, 260), focus_y=1.8))
+            labels.append(f"{name}, {view}")
+        rows.append(geo_preview.contact_sheet(images, labels))
+    BASE_FACE_ROWS = kept
+    os.remove(tmp)
+    stack(rows).save(os.path.join(PREVIEW_DIR, "face_candidates.png"))
+    print("wrote", os.path.relpath(os.path.join(PREVIEW_DIR, "face_candidates.png"), ROOT))
 
 
 if __name__ == "__main__":
